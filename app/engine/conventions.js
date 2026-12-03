@@ -183,6 +183,13 @@ export function isBridgeable(state, id, exclude) {
 function namesUniqueSuit(state, clue) {
     return clue.kind === 'suit' && state.config.uniqueSuits.includes(clue.suit);
 }
+/**
+ * The opening, before cards start cycling: nobody has discarded yet. The 1s rules
+ * (every 1 from a 1 clue is playable, chop-side 1 first) only hold here.
+ */
+export function isEarlyGame(state) {
+    return !state.history.some((h) => h.type === 'discard');
+}
 // ---------------------------------------------------------------- reading clues
 /**
  * How the receiver reads a clue. `before` is the state when the clue was given
@@ -291,8 +298,8 @@ export function analyzeGame(state) {
                     stacksAtClue: { ...g.stacks },
                     bluffSeat: r.bluffSeat,
                 });
-                // A 1 clue promises every 1 it newly touches is playable, not just the focus.
-                if (h.clue.kind === 'rank' && h.clue.rank === 1) {
+                // In the opening, a 1 clue promises every 1 it newly touches is playable, not just the focus.
+                if (h.clue.kind === 'rank' && h.clue.rank === 1 && isEarlyGame(g)) {
                     for (const o of r.newlyTouched) {
                         if (o === r.focus)
                             continue;
@@ -391,6 +398,7 @@ export function recommend(state) {
     }));
     const describe = (cands) => cands.map((c) => cardName(c.id)).join(', ');
     const myKnownPlay = [...mine.values()].some((m) => m.allPlayable);
+    const early = isEarlyGame(state);
     /** Does a teammate already know they have a play? Then they won't discard next turn. */
     const hasKnownPlay = (p) => state.hands[p].some((o) => {
         const cands = cardCandidates(state, o, p, notes, [p, me]);
@@ -419,14 +427,14 @@ export function recommend(state) {
             if (info.allPlayable) {
                 // Known 1s: play the one nearest the chop first. It's the one you'd lose next,
                 // so it's the more important 1. Other known plays go newest first.
-                const isOne = info.cands.every((c) => c.id.rank === 1);
+                const isOne = early && info.cands.every((c) => c.id.rank === 1);
                 const otherOnes = [...mine.values()].filter((m) => m !== info && m.allPlayable && m.cands.every((c) => c.id.rank === 1)).length;
                 return {
                     action: a,
                     kind: 'play',
                     score: isOne ? 84 + 4 * info.slot : 80 - info.slot * 0.5,
                     reason: isOne && otherOnes
-                        ? `Known playable 1 (${describe(info.cands)}). With several 1s, play the one nearest your chop first: it's the one you'd lose next.`
+                        ? `Known playable 1 (${describe(info.cands)}). In the opening, with several 1s, play the one nearest your chop first: it's the one you'd lose next.`
                         : `Known playable: it can only be ${describe(info.cands)}. Newest plays go first.`,
                 };
             }
@@ -553,11 +561,11 @@ export function recommend(state) {
                     (urgent ? ', and they are about to discard.' : '.'),
             };
         }
-        if (a.clue.kind === 'rank' && a.clue.rank === 1) {
+        if (a.clue.kind === 'rank' && a.clue.rank === 1 && early) {
             const dead = r.newlyTouched.find((o) => !isPlayable(state, state.cards[o]));
             if (dead !== undefined) {
                 return { action: a, kind: 'bad-clue', score: -55,
-                    reason: `${label} also touches the ${cardName(state.cards[dead])}, and every 1 a 1 clue touches gets played: a strike.` };
+                    reason: `${label} also touches the ${cardName(state.cards[dead])}. In the opening every 1 a 1 clue touches gets played: a strike.` };
             }
         }
         const holder = alreadyClued(focus, r.focus);

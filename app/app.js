@@ -25,7 +25,7 @@ const LESSONS = [
    rule:['A card is trash once its spot has already been played, or a card it needs is gone for good.','When clues tell you a card is trash, discard it ahead of your chop: it costs nothing.'],
    pick:p=>p.category==='discard-trash'},
   {id:'play', icon:'yellow', title:'Playing what you know', blurb:'Play cards the clues prove are playable.',
-   rule:['If every card your clues allow would be playable right now, play it.','With several known plays, play the newest first.'],
+   rule:['If every card your clues allow would be playable right now, play it.','With several known plays, play the newest first.','The opening is different, until anyone discards: every 1 a 1 clue touches is playable, and with several 1s you play the one nearest your chop first, since it’s the one you’d lose next.','Once cards start cycling, a 1 clue is like any other clue: only its focus is promised playable.'],
    pick:p=>p.category==='play'},
   {id:'playclue', icon:'blue', title:'Play clues and focus', blurb:'Every clue says “play this” unless it’s a save.',
    rule:['Colour clues and number clues are both play clues by default.','When a clue touches several new cards, the focus is the one most likely to be playable. Ties go to the newest.','A number clue that touches the chop focuses the chop.','Only the focus is promised playable; the other touched cards just learn something.'],

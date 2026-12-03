@@ -309,7 +309,7 @@ test('bluff: only the player right after the giver can be bluffed', () => {
   assert.match(bluff.reason, /player 1 will blind-play/);
 });
 
-test('several known 1s: play the one nearest the chop first', () => {
+test('opening, several known 1s: play the one nearest the chop first', () => {
   // Player 0 holds red 1 on the chop (order 0) and yellow 1 in the middle (order 2).
   let g = game([['r1', 'b2', 'y1', 'g4', 'p3'], ['y3', 'g3', 'b3', 'p4', 'y4']]);
   g = applyAction(g, clue(1, 3));
@@ -330,4 +330,31 @@ test('clued 1s stay known playable after another copy of one suit is played', ()
   g = applyAction(g, play(3));      // P0 plays green 1
   const p1 = recommend(g);
   assert.equal(p1[0]!.kind, 'play', 'P1 knows its 1s are playable');
+});
+
+test('once cards cycle, known 1s go back to newest first', () => {
+  let g = game([['r1', 'b2', 'y1', 'g4', 'p3'], ['y3', 'g3', 'b3', 'p4', 'y4']]);
+  g = applyAction(g, clue(1, 3));
+  g = applyAction(g, discard(5));   // the first discard: cards are cycling now
+  g = applyAction(g, clue(1, 4));
+  g = applyAction(g, clue(0, 1));   // touches both 1s
+  const [best] = recommend(g);
+  assert.equal(best!.kind, 'play');
+  assert.deepEqual(best!.action, play(2), 'newest first after the opening');
+  assert.doesNotMatch(best!.reason, /nearest your chop/);
+});
+
+test('once cards cycle, only the focus of a 1 clue is promised playable', () => {
+  // After a discard, P1 clues 1 to P0 touching red 1 (chop, the focus) and a yellow 1.
+  // A yellow 1 is already played, so the other 1 is unknown: it could be the dead yellow 1.
+  let g = game([['r1', 'b2', 'y1', 'g4', 'p3'], ['y3', 'g3', 'b3', 'p4', 'y4'], ['y1', 'g2', 'b4', 'p2', 'r3']]);
+  g = applyAction(g, clue(2, 1));   // P0 clues 1 to P2 (their yellow 1)
+  g = applyAction(g, discard(5));   // P1 discards: cards are cycling
+  g = applyAction(g, play(10));     // P2 plays yellow 1
+  g = applyAction(g, clue(1, 3));   // P0 clues
+  g = applyAction(g, clue(0, 1));   // P1 clues 1 to P0
+  g = applyAction(g, clue(1, 4));   // P2 clues
+  const moves = recommend(g);
+  assert.equal(find(moves, play(0)).kind, 'play', 'the focus (chop) is promised');
+  assert.notEqual(find(moves, play(2)).kind, 'play', 'the other 1 is not');
 });

@@ -60,7 +60,7 @@ It works offline after the first visit.
 ## The conventions
 
 1. **Discard** the oldest unclued card (the chop). No discarding at 8 clues.
-2. **Play** newest first, except 1s: with several known 1s, play the one nearest the chop first (it's the one you'd lose next). Every 1 a 1 clue touches is playable.
+2. **Play** newest first. In the opening (until anyone discards), every 1 a 1 clue touches is playable, and with several known 1s you play the one nearest the chop first, since it's the one you'd lose next. Once cards cycle, a 1 clue is like any other clue.
 3. **Every clue is a play clue** unless it's a save.
 4. **Save:** a number clue, or a rainbow clue on a rainbow card, that touches the chop and lands on a unique card. On a non-unique card it's still a play clue.
 5. **Focus:** the newly touched card most likely to be playable (ties go to the newest). A number clue on the chop focuses the chop.
