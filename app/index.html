@@ -208,6 +208,23 @@ input[type=range]{width:100%;margin:10px 0 4px;accent-color:var(--moon);min-heig
 .tl li.mark{padding:8px 0;color:var(--moon);font-weight:800;font-size:14px;border-bottom:1px dashed var(--moon)}
 .tlmove{display:block;width:100%;text-align:left;background:none;border:0;padding:7px 4px;border-radius:8px;min-height:36px;font-size:15px;color:var(--ink)}
 .tlmove.cur{background:#ffefc2;color:#0b2230;font-weight:700}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5em,1fr));gap:10px;margin-top:12px}
+.badge-tile{display:grid;justify-items:center;text-align:center;gap:4px;padding:12px 10px;border-radius:16px;background:#0b2230aa;border:1px solid var(--edge)}
+.badge-tile b{font-size:15px;line-height:1.2}
+.badge-tile span{font-size:13px;color:var(--dim);line-height:1.35}
+.badge-tile small{font-size:13px;color:var(--dim)}
+.badge-tile.got{border-color:#ffefc255}
+.badge-tile.got small{color:var(--good)}
+.medal{width:64px;height:64px}
+.medal.locked{filter:grayscale(1);opacity:.35}
+.prog{display:block;width:80%;height:6px;border-radius:3px;background:#0b2230}
+.prog i{display:block;height:100%;border-radius:3px;background:var(--moon)}
+#toast{position:fixed;left:50%;top:12px;z-index:20;transform:translate(-50%,-140%);display:flex;align-items:center;gap:12px;max-width:min(92vw,420px);padding:10px 16px 10px 10px;border-radius:18px;background:var(--deep);border:1px solid var(--moon);box-shadow:0 12px 30px #000a;transition:transform .35s}
+#toast.on{transform:translate(-50%,0)}
+#toast .medal{width:48px;height:48px;flex:none}
+#toast b{display:block}
+#toast span{font-size:14px;color:var(--dim)}
+@media(max-width:600px){.badges{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.badge-tile{padding:10px 6px}.badge-tile span{display:none}.badge-tile b{font-size:14px}.medal{width:52px;height:52px}.prog{width:90%}}
 </style>
 
 <main class="wrap">

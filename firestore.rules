@@ -13,7 +13,7 @@ service cloud.firestore {
     match /players/{uid} {
       allow read: if true;
       allow write: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'rating', 'n', 'solved', 'updated'])
+        && request.resource.data.keys().hasOnly(['name', 'rating', 'n', 'solved', 'badges', 'updated'])
         && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 24))
         && (!('rating' in request.resource.data) || isRating(request.resource.data.rating));
     }

@@ -78,7 +78,7 @@ export async function firebaseBackend(config) {
       });
     },
     async savePlayer(p) {
-      await F.setDoc(F.doc(db, 'players', me().uid), { name: defaultName(), rating: p.rating, n: p.n, solved: p.solved, updated: Date.now() });
+      await F.setDoc(F.doc(db, 'players', me().uid), { name: defaultName(), rating: p.rating, n: p.n, solved: p.solved, badges: p.badges ?? 0, updated: Date.now() });
     },
     async leaderboard() {
       const q = F.query(F.collection(db, 'players'), F.orderBy('rating', 'desc'), F.limit(25));

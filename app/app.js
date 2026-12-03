@@ -58,10 +58,11 @@ function animals(suit, rank, seed = 0){
 
 // ------------------------------------------------------------------ progress, ratings and storage
 const emptyRating = () => ({r: H.START_RATING, n: 0, hist: []});
-const emptyProgress = () => ({done:{}, stats:{}, daily:null, streak:{last:null, count:0}, rating: emptyRating(), updated:0});
+const emptyProgress = () => ({done:{}, stats:{}, daily:null, streak:{last:null, count:0, best:0}, rating: emptyRating(),
+  badges:{}, feats:{}, games:{played:0, best:0, perfect:0, rainbowPerfect:0}, run:{cur:0, best:0}, updated:0});
 let prog = emptyProgress();
 try { prog = {...emptyProgress(), ...JSON.parse(localStorage.getItem('waterrest-progress') || 'null')}; } catch {}
-prog.rating ||= emptyRating();
+prog = {...emptyProgress(), ...prog}; prog.rating ||= emptyRating();
 let backend = localBackend();
 let writeTimer = null;
 /** Puzzle ratings learned from everyone's answers (shared back ends only). */
@@ -77,7 +78,14 @@ function mergeProgress(a, b){
   const newer = (b.updated || 0) > (a.updated || 0) ? b : a;
   // The rating with more rated attempts behind it wins.
   const ra = a.rating || emptyRating(), rb = b.rating || emptyRating();
-  return {done, stats, daily: newer.daily, streak: newer.streak || a.streak, rating: rb.n > ra.n ? rb : ra, updated: Math.max(a.updated || 0, b.updated || 0)};
+  // Badges keep the earliest date; feats, games and best runs keep the best of both.
+  const badges = {...(b.badges || {})};
+  for (const [k, v] of Object.entries(a.badges || {})) badges[k] = Math.min(v, badges[k] ?? Infinity);
+  const ga = a.games || {}, gb = b.games || {};
+  const games = Object.fromEntries(['played', 'best', 'perfect', 'rainbowPerfect'].map(k => [k, Math.max(ga[k] || 0, gb[k] || 0)]));
+  const streak = {...(newer.streak || a.streak), best: Math.max(a.streak?.best || 0, b.streak?.best || 0, newer.streak?.count || 0)};
+  return {done, stats, daily: newer.daily, streak, rating: rb.n > ra.n ? rb : ra, badges, feats: {...a.feats, ...b.feats}, games,
+    run: {cur: newer.run?.cur || 0, best: Math.max(a.run?.best || 0, b.run?.best || 0)}, updated: Math.max(a.updated || 0, b.updated || 0)};
 }
 function saveProgress(){
   prog.updated = Date.now();
@@ -93,7 +101,8 @@ async function connectBackend(){
     backend = await connect();
     const saved = await backend.loadProgress().catch(() => null);
     if (saved) prog = mergeProgress(prog, saved);
-    prog.rating ||= emptyRating();
+    prog = {...emptyProgress(), ...prog}; prog.rating ||= emptyRating();
+    checkBadges(true);
     const pr = await backend.puzzleRatings().catch(() => new Map());
     pr.forEach((v, k) => puzzleRatings.set(k, v));
     saveProgress();
@@ -114,11 +123,15 @@ function record(P, verdict){
     prog.rating = {r: res.solver.r, n: res.solver.n, hist: [...(prog.rating.hist || []), [Date.now(), res.solver.r]].slice(-300)};
     puzzleRatings.set(P.id, res.puzzle);
     rated = {before, after: res.solver.r, delta: res.solver.r - before, puzzle: puzzle.r};
+    prog.run.cur = verdict === 'correct' ? prog.run.cur + 1 : 0;
+    prog.run.best = Math.max(prog.run.best, prog.run.cur);
+    if (verdict === 'correct' && puzzle.r - before >= 300) prog.feats.bigFish = true;
     backend.recordPuzzle(P.id, res.puzzleDelta, H.baseRating(P.difficulty)).catch(() => {});
   }
   if (prog.done[P.id] !== 'correct') prog.done[P.id] = verdict;
+  checkBadges();
   saveProgress();
-  if (first) backend.savePlayer({rating: prog.rating.r, n: prog.rating.n, solved: solvedCount()}).catch(() => {});
+  if (first) backend.savePlayer({rating: prog.rating.r, n: prog.rating.n, solved: solvedCount(), badges: Object.keys(prog.badges).length}).catch(() => {});
   return rated;
 }
 const accuracy = cat => { const s = prog.stats[cat]; return s && s.t >= 3 ? s.c / s.t : 0.5; };
@@ -559,7 +572,10 @@ function finishDailyIfDone(){
   d.finished = true;
   const y = new Date(); y.setDate(y.getDate() - 1);
   const yesterday = `${y.getFullYear()}-${String(y.getMonth()+1).padStart(2,'0')}-${String(y.getDate()).padStart(2,'0')}`;
-  prog.streak = {last: d.date, count: prog.streak?.last === yesterday ? (prog.streak.count || 0) + 1 : 1};
+  const count = prog.streak?.last === yesterday ? (prog.streak.count || 0) + 1 : 1;
+  prog.streak = {last: d.date, count, best: Math.max(prog.streak?.best || 0, count)};
+  if (d.ids.every(id => d.res[id] === 'correct')) prog.feats.perfectDaily = true;
+  checkBadges();
 }
 function renderDaily(){
   sheet(false);
@@ -578,6 +594,81 @@ function renderDaily(){
   };
   $('coach').innerHTML = `<h2>${answered === list.length ? 'Done for today' : 'Today’s set'}</h2>
     <p class="muted">${weak ? `Your weakest spot right now: ${esc(CAT[weak].toLowerCase())}s, so you’ll see more of those.` : 'Answer a few more puzzles and the set will start leaning toward your weak spots.'}</p>`;
+}
+
+// ------------------------------------------------------------------ Badges
+// Each check returns how far along you are: {have, need}. A badge is earned once have >= need, and stays earned.
+const peakRating = () => Math.max(H.START_RATING, ...(prog.rating.hist || []).map(([, r]) => r), prog.rating.r);
+const mastery = (...cats) => {
+  const t = cats.reduce((n, c) => n + (prog.stats[c]?.t || 0), 0), c = cats.reduce((n, k) => n + (prog.stats[k]?.c || 0), 0);
+  // Needs 10 first tries; progress shows correct answers toward 80% of what you've tried (at least 10).
+  return {have: t >= 10 && c / t >= 0.8 ? 1 : 0, need: 1, text: t ? `${Math.round(100 * c / t)}% over ${t} tries · need 80% over 10+` : 'not tried yet'};
+};
+const count = (have, need, unit) => ({have, need, text: `${Math.min(have, need)} of ${need}${unit ? ' ' + unit : ''}`});
+// Ratings start at 1200, so progress toward a rating badge is measured from there.
+const ratingGoal = need => { const peak = peakRating(), from = H.START_RATING;
+  return {have: Math.max(0, peak - from), need: need - from, text: `peak ${peak} of ${need}`}; };
+const BADGES = [
+  {id:'first', name:'First ripple', icon:'blue', tier:'bronze', desc:'Solve your first puzzle.', check: () => count(solvedCount(), 1)},
+  {id:'solve25', name:'School of fish', icon:'blue', tier:'silver', desc:'Solve 25 puzzles.', check: () => count(solvedCount(), 25)},
+  {id:'solve100', name:'Shoal', icon:'blue', tier:'gold', desc:'Solve 100 puzzles.', check: () => count(solvedCount(), 100)},
+  {id:'solveAll', name:'Whole ocean', icon:'rainbow', tier:'rainbow', desc:'Solve every puzzle in the set.', check: () => count(solvedCount(), all.length)},
+  {id:'r1300', name:'Tide pool', icon:'green', tier:'bronze', desc:'Reach a 1300 rating.', check: () => ratingGoal(1300)},
+  {id:'r1500', name:'Lagoon', icon:'green', tier:'silver', desc:'Reach a 1500 rating.', check: () => ratingGoal(1500)},
+  {id:'r1700', name:'Reef', icon:'green', tier:'gold', desc:'Reach a 1700 rating.', check: () => ratingGoal(1700)},
+  {id:'r1900', name:'Deep sea', icon:'rainbow', tier:'rainbow', desc:'Reach a 1900 rating.', check: () => ratingGoal(1900)},
+  {id:'run10', name:'Hot streak', icon:'red', tier:'silver', desc:'Get 10 first tries right in a row.', check: () => count(prog.run.best, 10, 'in a row')},
+  {id:'bigFish', name:'Big fish', icon:'blue', tier:'gold', desc:'Solve, first try, a puzzle rated 300+ above you.', check: () => count(prog.feats.bigFish ? 1 : 0, 1)},
+  {id:'streak3', name:'Three nights’ rest', icon:'yellow', tier:'bronze', desc:'Finish the Daily 10 three days running.', check: () => count(prog.streak.best || 0, 3, 'days')},
+  {id:'streak7', name:'Week of calm', icon:'yellow', tier:'silver', desc:'Finish the Daily 10 seven days running.', check: () => count(prog.streak.best || 0, 7, 'days')},
+  {id:'streak28', name:'Moon cycle', icon:'yellow', tier:'gold', desc:'Finish the Daily 10 28 days running.', check: () => count(prog.streak.best || 0, 28, 'days')},
+  {id:'perfectDaily', name:'Perfect ten', icon:'yellow', tier:'gold', desc:'Get all ten Daily puzzles right.', check: () => count(prog.feats.perfectDaily ? 1 : 0, 1)},
+  {id:'mSave', name:'Safe harbour', icon:'red', tier:'silver', desc:'80% first-try accuracy on saves (10+ tries).', check: () => mastery('save')},
+  {id:'mPlay', name:'Playmaker', icon:'purple', tier:'silver', desc:'80% first-try accuracy on play clues (10+ tries).', check: () => mastery('play-clue')},
+  {id:'mBridge', name:'Bridge builder', icon:'green', tier:'gold', desc:'80% first-try accuracy on bridges and bluffs (10+ tries).', check: () => mastery('bridge')},
+  {id:'mBluff', name:'Bluff caller', icon:'purple', tier:'gold', desc:'80% first-try accuracy giving bluffs (10+ tries).', check: () => mastery('bluff-clue')},
+  {id:'mDiscard', name:'Tidy shell', icon:'red', tier:'bronze', desc:'80% first-try accuracy on discards (10+ tries).', check: () => mastery('discard-chop', 'discard-trash')},
+  {id:'graduate', name:'Graduate', icon:'purple', tier:'gold', desc:'Finish all eight lessons.', check: () => count(LESSONS.filter(L => lessonScore(L).ok >= 2).length, LESSONS.length, 'lessons')},
+  {id:'game1', name:'First show', icon:'yellow', tier:'bronze', desc:'Finish a game against the bots.', check: () => count(prog.games.played, 1, 'game')},
+  {id:'game25', name:'Full show', icon:'red', tier:'gold', desc:'Score a perfect 25 against the bots.', check: () => count(prog.games.perfect, 1)},
+  {id:'game30', name:'Rainbow reef', icon:'rainbow', tier:'rainbow', desc:'Score a perfect 30 in a rainbow game.', check: () => count(prog.games.rainbowPerfect, 1)},
+];
+const TIER = {bronze:'#d08a4e', silver:'#cfdbe3', gold:'#f2c14b', rainbow:'url(#gbadge)'};
+function medal(b, earned){
+  return `<svg viewBox="0 0 64 64" class="medal ${earned ? '' : 'locked'}" aria-hidden="true">
+    <defs><linearGradient id="gbadge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a8a"/><stop offset=".3" stop-color="#ffd36b"/><stop offset=".55" stop-color="#6fd69a"/><stop offset=".8" stop-color="#7aa8ff"/><stop offset="1" stop-color="#c38bff"/></linearGradient></defs>
+    <circle cx="32" cy="32" r="30" fill="${TIER[b.tier]}"/><circle cx="32" cy="32" r="24" fill="${TINT[b.icon] && b.icon !== 'rainbow' ? TINT[b.icon] : '#ecdcff'}"/>
+    <path d="M10 40q5.5-3 11 0t11 0t11 0t11 0" stroke="#7fb6c9" stroke-width="1.6" fill="none" opacity=".7"/>
+    <use href="#a-${b.icon}-${b.id.length % 3}" x="14" y="12" width="36" height="36"/></svg>`;
+}
+let toastTimer = null;
+function toast(html){
+  let t = $('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
+  t.innerHTML = html; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 4200);
+}
+/** Awards any newly earned badges. Quiet when catching up after loading saved progress. */
+function checkBadges(quiet){
+  if (!all.length) return;
+  const fresh = BADGES.filter(b => !prog.badges[b.id] && b.check().have >= b.check().need);
+  for (const b of fresh) prog.badges[b.id] = Date.now();
+  if (fresh.length && !quiet) {
+    toast(`${medal(fresh[0], true)}<span><b>Badge earned: ${esc(fresh[0].name)}</b>${esc(fresh[0].desc)}${fresh.length > 1 ? ` <small>and ${fresh.length - 1} more</small>` : ''}</span>`);
+    backend.savePlayer({rating: prog.rating.r, n: prog.rating.n, solved: solvedCount(), badges: Object.keys(prog.badges).length}).catch(() => {});
+  }
+  if (fresh.length) saveProgress();
+}
+function badgesHTML(){
+  const earned = BADGES.filter(b => prog.badges[b.id]).length;
+  const date = t => new Date(t).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+  return `<h2 style="margin-top:22px">Badges <span class="muted" style="font-size:16px;font-weight:500">${earned} of ${BADGES.length}</span></h2>
+    <div class="badges">${BADGES.map(b => {
+      const got = prog.badges[b.id], c = b.check();
+      const pct = Math.min(100, Math.round(100 * c.have / c.need));
+      return `<div class="badge-tile ${got ? 'got' : ''}" title="${esc(b.desc)}">${medal(b, !!got)}<b>${esc(b.name)}</b><span>${esc(b.desc)}</span>
+        ${got ? `<small>Earned ${esc(date(got))}</small>` : `<small>${esc(c.text)}</small>${c.need > 1 ? `<i class="prog"><i style="width:${pct}%"></i></i>` : ''}`}</div>`;
+    }).join('')}</div>`;
 }
 
 // ------------------------------------------------------------------ Progress
@@ -608,8 +699,8 @@ function leaderboardHTML(){
   if (!backend.shared) return `<p class="muted">The leaderboard needs a shared database: open WaterRest on Claude, or turn on Firebase for your own hosting (see FIREBASE.md in the repo).</p>`;
   if (!board) return '<p class="muted">Loading the leaderboard…</p>';
   if (!board.length) return '<p class="muted">Nobody’s rated yet. Solve a puzzle to get on the board.</p>';
-  return `<div class="scroll"><table class="board"><thead><tr><th>#</th><th>Player</th><th class="num">Rating</th><th class="num">Solved</th></tr></thead><tbody>
-    ${board.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td class="num">${i + 1}</td><td>${esc(r.name || 'Someone')}${r.me ? ' (you)' : ''}</td><td class="num">${esc(r.rating)}</td><td class="num">${esc(r.solved ?? 0)}</td></tr>`).join('')}
+  return `<div class="scroll"><table class="board"><thead><tr><th>#</th><th>Player</th><th class="num">Rating</th><th class="num">Solved</th><th class="num">Badges</th></tr></thead><tbody>
+    ${board.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td class="num">${i + 1}</td><td>${esc(r.name || 'Someone')}${r.me ? ' (you)' : ''}</td><td class="num">${esc(r.rating)}</td><td class="num">${esc(r.solved ?? 0)}</td><td class="num">${esc(r.badges ?? 0)}</td></tr>`).join('')}
   </tbody></table></div>`;
 }
 function renderProgress(){
@@ -629,7 +720,8 @@ function renderProgress(){
     ${ratingChart()}
     <h2 style="margin-top:22px">Accuracy by lesson type</h2>
     <p class="muted">Counted on your first try at each puzzle.</p>
-    <div class="bars">${rows}</div>`;
+    <div class="bars">${rows}</div>
+    ${badgesHTML()}`;
   const c = $('coach');
   c.innerHTML = `<h2>Leaderboard</h2>${leaderboardHTML()}
     <h2 style="margin-top:18px">Your account</h2><p class="muted">${esc(backend.label())}</p>
@@ -666,11 +758,11 @@ function newGame(cfg){
   game = {setup, cfg, S: H.createGame(setup), sel: null, feedback: null, hint: null, timer: null};
   saveGame(); render(); botTurn();
 }
-function saveGame(){ try { localStorage.setItem('waterrest-game', JSON.stringify(game ? {setup: game.setup, cfg: game.cfg, actions: game.S.history.map(h => h.type === 'clue' ? {type:'clue', target:h.target, clue:h.clue} : {type:h.type, cardOrder:h.card.order})} : null)); } catch {} }
+function saveGame(){ try { localStorage.setItem('waterrest-game', JSON.stringify(game ? {setup: game.setup, cfg: game.cfg, recorded: !!game.recorded, actions: game.S.history.map(h => h.type === 'clue' ? {type:'clue', target:h.target, clue:h.clue} : {type:h.type, cardOrder:h.card.order})} : null)); } catch {} }
 function loadGame(){
   try {
     const g = JSON.parse(localStorage.getItem('waterrest-game') || 'null');
-    if (g) game = {setup: g.setup, cfg: g.cfg, S: H.replay(g.setup, g.actions), sel: null, feedback: null, hint: null, timer: null};
+    if (g) game = {setup: g.setup, cfg: g.cfg, recorded: !!g.recorded, S: H.replay(g.setup, g.actions), sel: null, feedback: null, hint: null, timer: null};
   } catch { game = null; }
 }
 function botTurn(){
@@ -724,6 +816,13 @@ function renderPlay(){
   const hz = humanizer(0);
   const fb = game.feedback;
   const fbHTML = fb ? `<div class="move ${fb.verdict === 'correct' ? 'best' : 'yours'}"><b>Your last move: ${VERDICT[fb.verdict]}</b>${hz(fb.chosen.reason)}${fb.verdict !== 'correct' ? `<br><span class="muted">Best was ${hz(H.describeAction(fb.before, fb.best.action)).replace(/^./, x => x.toLowerCase())}: ${hz(fb.best.reason)}</span>` : ''}</div>` : '';
+  if (over && !game.recorded) {
+    game.recorded = true;
+    const sc = H.score(S), max = H.maxPossibleScore(S.config);
+    prog.games.played++; prog.games.best = Math.max(prog.games.best, sc);
+    if (sc === max) { if (S.config.rainbowSuits.length) prog.games.rainbowPerfect++; else prog.games.perfect++; }
+    checkBadges(); saveProgress(); saveGame();
+  }
   const endText = {perfect: 'A perfect show: every stack complete.', strikeout: 'Three strikes. The animals woke up.', 'deck-out': 'The deck ran out and the final round is done.'}[S.status];
   c.innerHTML = `${over ? `<div class="verdict ${S.status === 'strikeout' ? 'v-mistake' : 'v-correct'}">Score ${H.score(S)}</div><p class="muted">${esc(endText || '')}</p>` : `<h2>${myTurn ? 'Your turn' : `P${S.currentPlayer} is thinking…`}</h2>`}
     ${fbHTML}
@@ -809,6 +908,7 @@ async function start(){
   all = JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
   for (const p of all) { p.code = puzzleCode(p.id); byCode.set(p.code, p); }
   if (byCode.size !== all.length) console.warn('Two puzzles share a code');
+  checkBadges(true);
   route();
   connectBackend();
 }

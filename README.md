@@ -36,6 +36,10 @@ Five modes:
 
 Each first attempt at a puzzle is an Elo "game" between you and the puzzle. A best move wins, a playable move draws, anything else loses. You start at 1200. Puzzles start from their difficulty (900 to 1700) and, on a shared back end, learn from everyone's answers. Daily 10 picks puzzles near your rating.
 
+### Badges
+
+23 badges in four tiers (bronze, silver, gold, rainbow): rating milestones by peak (1300 to 1900), puzzles solved (1, 25, 100, all), a 10-in-a-row run, beating a puzzle rated 300+ above you, Daily streaks (3, 7, 28 days) and a perfect Daily 10, 80% first-try mastery in saves, play clues, bridges, bluffs and discards, finishing all lessons, and bot-game results (first game, a perfect 25, a perfect rainbow 30). Earned badges never expire; locked ones show progress. The leaderboard shows each player's badge count.
+
 ### Where data lives
 
 | Hosted on | Progress | Puzzle ratings and leaderboard | Reports |

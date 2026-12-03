@@ -69,7 +69,7 @@ async function claudeBackend() {
         await ref.set({ r: clamp(cur.r + delta), n: (cur.n || 0) + 1 });
       });
     },
-    savePlayer(p) { return serial(() => db.doc(`players/${uid}`).set({ rating: p.rating, n: p.n, solved: p.solved, updated: Date.now() })); },
+    savePlayer(p) { return serial(() => db.doc(`players/${uid}`).set({ rating: p.rating, n: p.n, solved: p.solved, badges: p.badges ?? 0, updated: Date.now() })); },
     async leaderboard() {
       const snap = await db.collection('players').orderBy('rating', 'desc').limit(25).get();
       const rows = snap.docs.map((d) => ({ id: d.id, ...d.data(), me: d.id === uid }));
