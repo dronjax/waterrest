@@ -15,7 +15,7 @@
 //
 // Every function here reasons only from what the acting player can know:
 // their own cards through clues and conventions, everyone else's by sight.
-import { applyAction, copiesOf, createGame, isPlayable, isRainbow, legalActions, } from './engine.js';
+import { applyAction, copiesOf, clueableSuits, createGame, isPlayable, isRainbow, legalActions, } from './engine.js';
 import { isCritical, isTrash } from './analysis.js';
 // ---------------------------------------------------------------- helpers
 const sameId = (a, b) => a.suit === b.suit && a.rank === b.rank;
@@ -244,9 +244,7 @@ export function readClue(before, after, target, clue, hidden = []) {
     }
     const meaning = focus === chop ? 'play-or-save' : 'play';
     const cands = knowledgeCandidates(after, focus, viewHidden).map((c) => c.id);
-    const saveable = (id) => meaning === 'play-or-save' &&
-        isCritical(after, id) &&
-        (clue.kind === 'rank' || namesUniqueSuit(after, clue) || isRainbow(after.config, id.suit));
+    const saveable = (id) => isSave(after, meaning, clue, id);
     // Bluff: the player right after the giver (not the receiver) may blind-play
     // a playable card that doesn't connect. The clued card is then one away.
     const seat = (giver + 1) % after.config.numPlayers;
@@ -319,7 +317,18 @@ export function analyzeGame(state) {
 function isSave(state, meaning, clue, id) {
     return (meaning === 'play-or-save' &&
         isCritical(state, id) &&
+        !colorWouldSave(state, clue, id) &&
         (clue.kind === 'rank' || namesUniqueSuit(state, clue) || isRainbow(state.config, id.suit)));
+}
+/**
+ * A number clue (other than 5) doesn't save a card of a unique suit that has its
+ * own clue: the giver would have clued that color instead. So a 4 on the chop is
+ * never a rainbow 4 save; it's a play clue (or a save of a last-copy normal 4).
+ */
+function colorWouldSave(state, clue, id) {
+    return (clue.kind === 'rank' && clue.rank < 5 &&
+        state.config.uniqueSuits.includes(id.suit) &&
+        clueableSuits(state.config).includes(id.suit));
 }
 /**
  * Does the current player hold a missing card for someone else's play clue?
@@ -587,7 +596,7 @@ export function recommend(state) {
             }
             else if (playable) {
                 score -= 15;
-                why.push('they may read it as a save and hold it');
+                why.push("they can't tell it's playable yet, so they may wait for a bridge");
             }
             else {
                 score -= 8;

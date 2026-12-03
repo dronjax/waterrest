@@ -115,8 +115,19 @@ test('save: a rainbow clue on a rainbow chop card is a save', () => {
   const rb = find(moves, clue(1, 'rainbow'));
   assert.equal(rb.kind, 'save');
   assert.equal(rb.score, 90);
-  assert.equal(find(moves, clue(1, 3)).kind, 'save');
+  // A number clue doesn't save a rainbow card: the giver would have said rainbow.
+  assert.notEqual(find(moves, clue(1, 3)).kind, 'save');
   assert.equal(find(moves, clue(1, 'red')), undefined, 'red touches nothing, so it is not a legal clue');
+});
+
+test('save: a 4 on the chop is never read as a rainbow 4 save', () => {
+  const g = game([P0, ['b4', 'y3', 'g3', 'b3', 'p4']], RAINBOW_VARIANT, 6);
+  const r = readClue(g, applyAction(g, clue(1, 4)), 1, { kind: 'rank', rank: 4 }, [0]);
+  assert.ok(!r.allowed.some((id) => id.suit === 'rainbow' && id.rank === 4) || r.unclear);
+  assert.notEqual(find(recommend(g), clue(1, 4)).kind, 'save');
+  // 5s are still saved by number, rainbow 5 included.
+  const g5 = game([P0, ['m5', 'y3', 'g3', 'b3', 'p4']], RAINBOW_VARIANT, 6);
+  assert.equal(find(recommend(g5), clue(1, 5)).kind, 'save');
 });
 
 test('save: in multicolor, any color clue on a rainbow chop card is a save', () => {
