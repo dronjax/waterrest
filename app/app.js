@@ -159,6 +159,9 @@ function moveText(before, h){
   }
   const what = `${H.cardName(h.card)} from slot ${h.slot + 1}`;
   if (h.type === 'discard') return `${who} discards ${what}`;
+  // A play from a card with no clue on it is a blind play (a bridge or a bluff).
+  const blind = !before.knowledge[h.card.order]?.clued;
+  if (blind) return h.success ? `${who} blind-plays ${what}` : `${who} blind-plays ${what} and misses: strike`;
   return h.success ? `${who} plays ${what}` : `${who} misplays ${what}: strike`;
 }
 function knowText(S, o){
@@ -171,7 +174,7 @@ function knowText(S, o){
 // ------------------------------------------------------------------ table
 function face(S, o, cls){
   const c = S.cards[o], k = S.knowledge[o];
-  return `<span class="card f-${c.suit} ${k.clued ? 'clued' : ''} ${cls}" role="img" aria-label="${esc(H.cardName(c))}${k.clued ? ', clued' : ''}">${animals(c.suit, c.rank, o)}</span>`;
+  return `<span class="card f-${c.suit} ${k.clued ? 'clued' : ''} ${cls}" data-o="${o}" role="img" aria-label="${esc(H.cardName(c))}${k.clued ? ', clued' : ''}">${animals(c.suit, c.rank, o)}</span>`;
 }
 function back(S, o, cls){
   const k = S.knowledge[o];
@@ -182,7 +185,7 @@ function back(S, o, cls){
   const pips = k.possibleSuits.length < S.config.suits.length && !one ? `<span class="pips">${k.possibleSuits.map(s => `<i style="background:${HEX[s]}"></i>`).join('')}</span>` : '';
   const ranks = !rank && k.possibleRanks.length < 5 ? `<span class="ranks">${k.possibleRanks.join(' ')}</span>` : '';
   const label = `${one ?? 'unknown colour'}, ${rank || 'unknown number'}${k.clued ? ', clued' : ''}`;
-  return `<span class="card back ${one ? 'k-' + one : ''} ${k.clued ? 'clued' : ''} ${cls}" role="img" aria-label="${esc(label)}">${ghost}${kn}${ranks}${pips}</span>`;
+  return `<span class="card back ${one ? 'k-' + one : ''} ${k.clued ? 'clued' : ''} ${cls}" data-o="${o}" role="img" aria-label="${esc(label)}">${ghost}${kn}${ranks}${pips}</span>`;
 }
 
 /** Draws a table from `viewer`'s seat. opts: marks {ans, mine, hit, sel}, reveal (show your own cards), canAct, badge, caption, labels. */
@@ -199,7 +202,7 @@ function tableHTML(S, viewer, opts = {}){
   const spot = s => {
     const r = v.stacks[s];
     const pic = r ? `<span class="card f-${s}" role="img" aria-label="${esc(s)} up to ${r}">${animals(s, r, r)}</span>` : `<span class="pool" role="img" aria-label="no ${esc(s)} played yet">${icon(s)}</span>`;
-    return `<div class="spot">${pic}<span>${esc(s)}</span></div>`;
+    return `<div class="spot" data-suit="${esc(s)}">${pic}<span>${esc(s)}</span></div>`;
   };
   const disabled = opts.canAct ? '' : 'disabled';
   return `
@@ -212,11 +215,11 @@ function tableHTML(S, viewer, opts = {}){
     </div>
     <div class="stacks" style="--n:${v.suits.length}">${v.suits.map(spot).join('')}</div>
     ${order.map((p, i) => `
-      <div class="row">
+      <div class="row" data-p="${p}">
         <div class="who"><b>${esc(opts.labels?.[p] ?? 'P' + p)}</b>${i === 0 ? tag('next', 'next') : ''}${turnTag(p)}${lastClue && lastClue.player === p ? tag('gave the last clue', 'clued') : ''}</div>
         <div class="hand">${S.hands[p].map((o, j) => `<button class="slot" data-target="${p}" ${disabled} aria-label="Give P${p} a clue (slot ${j + 1})">${face(S, o, cls(o))}<small>${j + 1}</small></button>`).join('')}</div>
       </div>`).join('')}
-    <div class="row me">
+    <div class="row me" data-p="${viewer}">
       <div class="who"><b>You</b> <span class="lg">P${viewer}</span>${turnTag(viewer)}${opts.canAct ? '<span class="lg"> · tap a card to play or discard it</span>' : ''}</div>
       <div class="hand">${S.hands[viewer].map((o, j) => `<button class="slot" data-card="${o}" ${disabled} aria-label="Your slot ${j + 1}">${opts.reveal ? face(S, o, cls(o)) : back(S, o, cls(o))}<small>${j + 1}</small></button>`).join('')}</div>
     </div>
@@ -290,9 +293,15 @@ function openPuzzle(list, idx, ctx){
   const P = list[idx];
   if (ps?.tl?.timer) clearInterval(ps.tl.timer);
   sheetMin = false;
-  ps = {list, idx, P, S: H.loadPuzzle(P), sel: null, result: null, tl: null, report: null, rated: null, ctx};
+  ps = {list, idx, P, S: H.loadPuzzle(P), sel: null, result: null, tl: null, report: null, rated: null, ctx, log: puzzleLog(P)};
   if (ctx.kind === 'browse') history.replaceState(null, '', '#' + P.code);
   render(); scrollTo({top: 0});
+}
+
+/** Numbered, readable moves before the puzzle (rebuilt so blind plays are called out). */
+function puzzleLog(P){
+  let g = H.createGame({...P.setup});
+  return P.actions.map((a, i) => { const next = H.applyAction(g, a), line = `${i + 1}. ${moveText(g, next.history.at(-1))}`; g = next; return line; });
 }
 
 // ------------------------------------------------------------------ puzzle view (Puzzles, Learn, Daily)
@@ -354,22 +363,251 @@ function wirePid(){
   });
 }
 
-// ------------------------------------------------------------------ history pop-up
-let lastFocus = null;
-/** The current game's moves for the history pop-up: a puzzle's moves so far, or the live bot game. */
-function historySource(){
-  if (mode === 'play' && game) return {kind: 'game', S: game.S, viewer: 0, lines: gameLog().map((l, i) => `${i + 1}. ${l}`)};
-  if (ps?.tl && (mode === 'puzzles' || ps.ctx.kind === mode)) {
-    const T = ps.tl;
-    return {kind: 'puzzle', S: T.states[T.k], viewer: ps.P.viewer, lines: T.lines.map((l, i) => `${i + 1}. ${l}`), code: ps.P.code, current: T.k};
+// ------------------------------------------------------------------ timeline (shared by puzzles and bot games)
+// A timeline is every state of a game from the deal, stepped with pinned ‹ › controls.
+// T = {kind: 'puzzle'|'game', states, lines, start, k, timer, viewer, reveal, verified, labels}
+const phone = () => innerWidth < 600;
+const activeTL = () => (mode === 'play' ? game?.tl : (ps && (mode === 'puzzles' || ps.ctx.kind === mode) ? ps.tl : null)) || null;
+const toAction = h => h.type === 'clue' ? {type:'clue', target:h.target, clue:h.clue} : {type:h.type, cardOrder:h.card.order};
+
+function buildTL(setup, moves, extra){
+  let g = H.createGame({...setup});
+  const states = [g], lines = [];
+  for (const a of moves) { const next = H.applyAction(g, a); lines.push(moveText(g, next.history.at(-1))); states.push(next); g = next; }
+  return {states, lines, timer: null, ...extra};
+}
+/** A puzzle's timeline: the moves before it, and after answering, what came next. */
+function openTimeline(k, autoplay){
+  const P = ps.P;
+  ps.tl = buildTL(P.setup, ps.result ? [...P.actions, ...P.future] : [...P.actions],
+    {kind: 'puzzle', start: P.actions.length, viewer: P.viewer, reveal: !!ps.result, verified: ps.result ? P.verified : null});
+  ps.tl.k = k ?? ps.tl.start;
+  ps.sel = null;
+  render();
+  if (autoplay) timelineControl('auto');
+}
+/** A bot game's timeline. The bots wait while you look back. */
+function openGameTimeline(){
+  clearTimeout(game.timer);
+  const moves = game.S.history.map(toAction);
+  const labels = Object.fromEntries(Array.from({length: game.S.config.numPlayers}, (_, p) => [p, p === 0 ? 'You' : `Bot P${p}`]));
+  game.tl = buildTL(game.setup, moves, {kind: 'game', start: moves.length, viewer: 0, reveal: game.S.status !== 'ongoing', verified: null, labels});
+  game.tl.k = game.tl.start;
+  game.sel = null;
+  render();
+}
+function openHistoryView(){
+  if (mode === 'play' && game) return game.tl ? null : openGameTimeline();
+  if (ps && !ps.tl) openTimeline(ps.P.actions.length, false);
+}
+
+function timelineStage(){
+  const T = activeTL(), k = T.k, N = T.states.length - 1, hz = humanizer(T.viewer);
+  const marks = {hit: new Set()};
+  let caption = `The deal<small>Move 0 of ${N}</small>`;
+  if (k > 0) {
+    const h = T.states[k].history.at(-1);
+    if (h.type === 'clue') h.touched.forEach(o => marks.hit.add(o));
+    caption = `${hz(T.lines[k - 1])}<small>${tlNotes(T).join(' · ')}</small>`;
   }
-  if (ps && (mode === 'puzzles' || ps.ctx.kind === mode)) return {kind: 'puzzle', S: ps.S, viewer: ps.P.viewer, lines: ps.P.log, code: ps.P.code};
+  const phase = T.kind === 'game' ? (k === T.start ? 'Now' : 'Earlier') : k < T.start ? 'Earlier' : k === T.start ? 'Puzzle position' : 'After the answer';
+  $('stage').innerHTML = tableHTML(T.states[k], T.viewer, {marks, reveal: T.reveal, labels: T.labels, badge: `Timeline · ${phase}`, caption});
+}
+function tlNotes(T){
+  const N = T.states.length - 1, notes = [`Move ${T.k} of ${N}`];
+  if (T.kind === 'puzzle') {
+    if (T.k === T.start) notes.push('puzzle position');
+    else if (T.k === T.start + 1) notes.push('the answer');
+    if (T.verified && T.k === N && N > T.start) notes.push(`paid off: ${humanizer(T.viewer)(T.verified)}`);
+  } else if (T.k === T.start) notes.push('now');
+  return notes;
+}
+
+/** The pinned player: big ‹ › at the sides, the move in the middle, and a row of smaller controls. */
+function timelineBar(){
+  const T = activeTL(), N = T.states.length - 1, hz = humanizer(T.viewer);
+  const text = T.k === 0 ? 'The deal' : hz(T.lines[T.k - 1]);
+  const jump = T.kind === 'puzzle' ? 'Jump to the puzzle position' : 'Jump to now';
+  $('coach').innerHTML = `<div class="tlbar">
+      <div class="tlnav">
+        <button class="ib big" data-t="prev" aria-label="Previous move" ${T.k === 0 ? 'disabled' : ''}>‹</button>
+        <div class="tltext"><b>${text}</b><small>${tlNotes(T).join(' · ')}</small></div>
+        <button class="ib big" data-t="next" aria-label="Next move" ${T.k === N ? 'disabled' : ''}>›</button>
+      </div>
+      <input type="range" id="tlRange" min="0" max="${N}" step="1" value="${T.k}" aria-label="Move number">
+      <div class="tlbtns">
+        <button class="ib main" data-t="auto" aria-label="${T.timer ? 'Pause' : 'Play'}">${T.timer ? '❚❚' : '▶'}</button>
+        <button class="ib" data-t="start" aria-label="${jump}">⤓</button>
+        <button class="ib" data-t="list" aria-label="All moves and the discard pile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4" cy="6" r="1.4" fill="currentColor"/><circle cx="4" cy="12" r="1.4" fill="currentColor"/><circle cx="4" cy="18" r="1.4" fill="currentColor"/></svg></button>
+        <button class="ib" data-t="close" aria-label="Close the timeline">×</button>
+      </div></div>`;
+  const c = $('coach');
+  c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => b.dataset.t === 'list' ? openHistory() : timelineControl(b.dataset.t));
+  $('tlRange').oninput = e => timelineControl('seek', +e.target.value);
+}
+/** On wider screens the coach panel holds the same player plus the full move list. */
+function timelineCoach(head){
+  const T = activeTL(), N = T.states.length - 1, hz = humanizer(T.viewer);
+  const markText = T.kind === 'puzzle' ? 'Your puzzle starts here' : 'Now';
+  const items = T.lines.map((l, i) => `${i === T.start && T.kind === 'puzzle' ? `<li class="mark">${markText}</li>` : ''}<li><button class="tlmove" data-k="${i + 1}">${i + 1}. ${hz(l)}</button></li>`).join('')
+    + (T.start === T.lines.length && T.kind === 'puzzle' ? `<li class="mark">${markText}</li>` : '');
+  const closeText = T.kind === 'game' ? 'Back to the game' : ps.result ? 'Back to the answer' : 'Back to the puzzle';
+  $('coach').innerHTML = `${head}<h2>Timeline</h2>
+    <div class="tlbar flat">
+      <div class="tlnav"><button class="ib big" data-t="prev" aria-label="Previous move">‹</button><div class="tltext"><b id="tlMove"></b><small id="tlText"></small></div><button class="ib big" data-t="next" aria-label="Next move">›</button></div>
+      <input type="range" id="tlRange" min="0" max="${N}" step="1" aria-label="Move number">
+      <div class="tlbtns"><button class="ib main" data-t="auto" aria-label="Play">▶</button><button class="ib" data-t="start" aria-label="${T.kind === 'puzzle' ? 'Jump to the puzzle position' : 'Jump to now'}">⤓</button></div>
+    </div>
+    <ol class="log tl"><li><button class="tlmove" data-k="0">0. The deal</button></li>${items}</ol>
+    <div class="go"><button class="alt" data-t="close">${closeText}</button></div>`;
+  const c = $('coach');
+  c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => timelineControl(b.dataset.t));
+  c.querySelectorAll('[data-k]').forEach(b => b.onclick = () => timelineControl('seek', +b.dataset.k));
+  $('tlRange').oninput = e => timelineControl('seek', +e.target.value);
+  timelineCoachState();
+}
+function timelineCoachState(){
+  const T = activeTL(), N = T.states.length - 1, c = $('coach'), hz = humanizer(T.viewer);
+  const r = $('tlRange'); if (r) r.value = T.k;
+  const m = $('tlMove'); if (m) m.innerHTML = T.k === 0 ? 'The deal' : hz(T.lines[T.k - 1]);
+  const t = $('tlText'); if (t) t.innerHTML = tlNotes(T).join(' · ');
+  c.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('cur', +b.dataset.k === T.k));
+  const prev = c.querySelector('[data-t="prev"]'), next = c.querySelector('[data-t="next"]'), auto = c.querySelector('[data-t="auto"]');
+  if (prev) prev.disabled = T.k === 0;
+  if (next) next.disabled = T.k === N;
+  if (auto) { auto.textContent = T.timer ? '❚❚' : '▶'; auto.setAttribute('aria-label', T.timer ? 'Pause' : 'Play'); }
+  // Keep the current move in view inside the list only, never scrolling the page or the panel.
+  const cur = c.querySelector('.tlmove.cur'), list = c.querySelector('.tl');
+  if (cur && list) list.scrollTop = Math.max(0, cur.parentElement.offsetTop - list.clientHeight / 2);
+}
+function timelineControl(t, value){
+  const T = activeTL(); if (!T) return;
+  const N = T.states.length - 1, from = T.k;
+  const stop = () => { clearInterval(T.timer); T.timer = null; };
+  if (t === 'prev') { stop(); T.k = Math.max(0, T.k - 1); }
+  if (t === 'next') { stop(); T.k = Math.min(N, T.k + 1); }
+  if (t === 'seek') { stop(); T.k = Math.min(N, Math.max(0, value)); }
+  if (t === 'start') { stop(); T.k = T.start; }
+  if (t === 'close') {
+    stop();
+    if (T.kind === 'game') { game.tl = null; render(); botTurn(); } else { ps.tl = null; render(); }
+    return;
+  }
+  if (t === 'auto') {
+    if (T.timer) stop();
+    else {
+      if (T.k >= N) T.k = T.kind === 'puzzle' && T.verified ? T.start : 0;
+      T.timer = setInterval(() => {
+        if (activeTL() !== T) return clearInterval(T.timer);
+        const f = T.k; T.k++; if (T.k >= N) stop();
+        timelineRefresh(f);
+      }, 1500);
+    }
+  }
+  // Only single steps animate; jumps and slider drags just redraw.
+  timelineRefresh(t === 'prev' || t === 'next' ? from : null);
+}
+function timelineRefresh(from){
+  const T = activeTL(), rects = cardRects();
+  timelineStage();
+  if (phone()) timelineBar(); else timelineCoachState();
+  updateFab();
+  if (from != null && from === T.k - 1) animateMove(T.states[from], T.states[T.k], rects);
+  else document.querySelectorAll('.ghost').forEach(g => g.remove());
+}
+
+// ------------------------------------------------------------------ move animations
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cardRects = () => new Map([...$('stage').querySelectorAll('.card[data-o]')].map(e => [+e.dataset.o, e.getBoundingClientRect()]));
+/**
+ * Animates the move that took `before` to `after`, from card positions captured before the redraw:
+ * a played card flies to its stack, a misplay to the strike counter, a discard into the clue tokens,
+ * clued cards bounce under a tag naming the clue, and the drawn card slides in while the hand shuffles over.
+ */
+function animateMove(before, after, rects){
+  document.querySelectorAll('.ghost').forEach(g => g.remove());
+  if (calm() || !rects) return;
+  const h = after.history.at(-1), stage = $('stage');
+  if (!h) return;
+  const at = o => stage.querySelector(`.card[data-o="${o}"]`);
+  const pulse = sel => stage.querySelector(sel)?.animate([{transform: 'scale(1)'}, {transform: 'scale(1.25)'}, {transform: 'scale(1)'}], {duration: 450, delay: 380, easing: 'ease-out'});
+
+  function tag(sel, text, bg){
+    const row = stage.querySelector(sel); if (!row) return;
+    const chip = document.createElement('span');
+    chip.className = 'cluechip'; chip.textContent = text; if (bg) chip.style.background = bg;
+    row.append(chip);
+    chip.animate([{opacity: 0, transform: 'translate(-50%,8px) scale(.8)'}, {opacity: 1, transform: 'translate(-50%,0) scale(1)', offset: .2}, {opacity: 1, transform: 'translate(-50%,0) scale(1)', offset: .8}, {opacity: 0, transform: 'translate(-50%,-6px)'}],
+      {duration: 1300, easing: 'ease-out'}).onfinish = () => chip.remove();
+  }
+  if (h.type === 'clue') {
+    h.touched.forEach((o, i) => at(o)?.animate(
+      [{transform: 'translateY(0) scale(1)'}, {transform: 'translateY(-16px) scale(1.08)'}, {transform: 'translateY(-8px) scale(1)'}],
+      {duration: 520, delay: i * 70, easing: 'cubic-bezier(.3,1.4,.5,1)'}));
+    tag(`.row[data-p="${h.target}"] .hand`, `clue ${H.clueName(h.clue)}`, h.clue.kind === 'suit' ? HEX[h.clue.suit] : null);
+    pulse('.tokens');
+    return;
+  }
+
+  // A blind play gets a tag over the hand it came from.
+  if (h.type === 'play' && !before.knowledge[h.card.order]?.clued) tag(`.row[data-p="${h.player}"] .hand`, `blind · slot ${h.slot + 1}`, '#ffefc2');
+  // The card that left the hand flies from where it was.
+  const from = rects.get(h.card.order);
+  let target = h.type === 'play' && h.success ? stage.querySelector(`.spot[data-suit="${h.card.suit}"] .card`)
+    : stage.querySelector(h.type === 'play' ? '.fuse' : '.tokens');
+  if (from && target) {
+    const to = target.getBoundingClientRect();
+    const ghost = document.createElement('div');
+    ghost.className = 'ghost';
+    ghost.style.cssText = `left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px`;
+    ghost.innerHTML = face(before, h.card.order, '');
+    document.body.append(ghost);
+    const landing = h.type === 'play' && h.success;
+    if (landing) target.style.visibility = 'hidden';
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    const sc = landing ? to.width / from.width : 0.35;
+    const frames = h.type === 'play' && !h.success
+      ? [{transform: 'none'}, {transform: 'translate(-6px,0) rotate(-6deg)', offset: .12}, {transform: 'translate(6px,0) rotate(6deg)', offset: .24}, {transform: 'none', offset: .34}, {transform: `translate(${dx}px,${dy}px) scale(${sc}) rotate(12deg)`, opacity: .2}]
+      : [{transform: 'none'}, {transform: `translate(${dx * .5}px,${dy * .5 - 30}px) scale(${(1 + sc) / 2})`, offset: .5}, {transform: `translate(${dx}px,${dy}px) scale(${sc})`, opacity: landing ? 1 : .15}];
+    const ms = h.type === 'play' && !h.success ? 800 : 620;
+    let done = false;
+    const finish = () => {
+      if (done) return; done = true;
+      ghost.remove();
+      if (landing) { target.style.visibility = ''; target.animate([{transform: 'scale(1.15)'}, {transform: 'scale(1)'}], {duration: 260, easing: 'ease-out'}); }
+    };
+    ghost.animate(frames, {duration: ms, easing: 'cubic-bezier(.4,0,.2,1)'}).onfinish = finish;
+    setTimeout(finish, ms + 250); // in case the animation is interrupted
+    if (h.type === 'play' && !h.success) pulse('.fuse');
+    if (h.type === 'discard') pulse('.tokens');
+  }
+
+  // The hand slides over to close the gap, and the drawn card drops in.
+  const hand = after.hands[h.player];
+  for (const o of hand) {
+    const el = at(o), was = rects.get(o);
+    if (!el) continue;
+    if (o === h.drew || !was) {
+      el.animate([{opacity: 0, transform: 'translateY(-22px) scale(.9)'}, {opacity: 1, transform: 'none'}], {duration: 420, delay: 420, easing: 'ease-out', fill: 'backwards'});
+    } else {
+      const now = el.getBoundingClientRect(), dx = was.left - now.left;
+      if (Math.abs(dx) > 1) el.animate([{transform: `translateX(${dx}px)`}, {transform: 'none'}], {duration: 380, delay: 200, easing: 'ease-in-out', fill: 'backwards'});
+    }
+  }
+}
+
+// ------------------------------------------------------------------ history list (behind the list icon)
+let lastFocus = null;
+function historySource(){
+  const T = activeTL();
+  if (T) return {kind: T.kind, S: T.states[T.k], viewer: T.viewer, lines: T.lines.map((l, i) => `${i + 1}. ${l}`), code: T.kind === 'puzzle' ? ps.P.code : null, current: T.k};
+  if (mode === 'play' && game) return {kind: 'game', S: game.S, viewer: 0, lines: game.S.history.map((_, i) => String(i + 1))};
+  if (ps && (mode === 'puzzles' || ps.ctx.kind === mode)) return {kind: 'puzzle', S: ps.S, viewer: ps.P.viewer, lines: ps.log, code: ps.P.code};
   return null;
 }
 function updateFab(){
   const fab = $('fab'), src = historySource();
-  fab.hidden = !src || !src.lines.length;
-  // Sit above the bottom sheet when it's open on a phone.
+  fab.hidden = !src || !src.lines.length || !!activeTL();
   const coach = $('coach'), open = (coach.classList.contains('open') || coach.classList.contains('tlmode')) && innerWidth < 900;
   fab.style.bottom = open ? `${coach.offsetHeight + 14}px` : '';
 }
@@ -378,14 +616,14 @@ function openHistory(){
   const hz = humanizer(src.viewer), v = H.getPlayerView(src.S, src.viewer);
   const bySuit = v.suits.map(s => [s, v.discardPile.filter(d => d.suit === s).map(d => d.rank).sort()]).filter(([, r]) => r.length);
   const youRe = new RegExp(`\\bP${src.viewer}\\b`);
+  const lines = activeTL() ? src.lines : (src.kind === 'game' ? gameLog().map((l, i) => `${i + 1}. ${l}`) : src.lines);
   $('pop').innerHTML = `<div class="popcard" role="document">
-      <div class="pophead"><h2 id="popTitle">Game history</h2><button class="x" data-pop="close" aria-label="Close history">×</button></div>
+      <div class="pophead"><h2 id="popTitle">All moves</h2><button class="x" data-pop="close" aria-label="Close">×</button></div>
       ${src.code ? `<p class="pid">Puzzle ${codeChip(src.code)}</p>` : ''}
-      <p class="muted">${src.lines.length} moves${src.kind === 'puzzle' ? ' before your turn. Tap a move to open the timeline there.' : ' so far.'}</p>
-      <ol class="log hist">${src.lines.map((l, i) => `<li class="${youRe.test(l) ? 'you' : ''}">${src.kind === 'puzzle' ? `<button class="tlmove ${src.current === i + 1 ? 'cur' : ''}" data-hk="${i + 1}">${hz(l)}</button>` : hz(l)}</li>`).join('')}</ol>
+      <p class="muted">Tap a move to jump there.</p>
+      <ol class="log hist">${lines.map((l, i) => `<li class="${youRe.test(l) ? 'you' : ''}"><button class="tlmove ${src.current === i + 1 ? 'cur' : ''}" data-hk="${i + 1}">${hz(l)}</button></li>`).join('')}</ol>
       <h2 style="margin-top:14px;font-size:18px">Discard pile <span class="muted" style="font-weight:500">${v.discardPile.length}</span></h2>
       ${bySuit.length ? `<div class="discs">${bySuit.map(([s, ranks]) => `<div><span class="disc-ic" style="background:${TINT[s]}">${icon(s)}</span><b>${esc(s)}</b> ${ranks.join(' ')}</div>`).join('')}</div>` : '<p class="muted">Nothing discarded yet.</p>'}
-      ${src.kind === 'puzzle' ? '<div class="go"><button data-pop="timeline">Open the timeline</button></div>' : ''}
     </div>`;
   lastFocus = document.activeElement;
   $('pop').hidden = false; document.body.classList.add('popped');
@@ -393,13 +631,11 @@ function openHistory(){
   list.scrollTop = cur ? cur.parentElement.offsetTop - list.clientHeight / 2 : list.scrollHeight;
   $('pop').querySelector('.x').focus();
   wireCopy($('pop'));
-  $('pop').querySelectorAll('[data-pop]').forEach(b => b.onclick = () => {
-    closeHistory();
-    if (b.dataset.pop === 'timeline') openTimeline(ps.P.actions.length, false);
-  });
+  $('pop').querySelector('[data-pop]').onclick = closeHistory;
   $('pop').querySelectorAll('[data-hk]').forEach(b => b.onclick = () => {
     closeHistory();
-    if (ps?.tl) timelineControl('seek', +b.dataset.hk); else openTimeline(+b.dataset.hk, false);
+    if (!activeTL()) { if (mode === 'play') openGameTimeline(); else openTimeline(+b.dataset.hk, false); }
+    timelineControl('seek', +b.dataset.hk);
   });
 }
 function closeHistory(){
@@ -408,113 +644,18 @@ function closeHistory(){
   lastFocus?.focus?.();
 }
 
-// ------------------------------------------------------------------ timeline
-/** Builds the game from the deal: every move before the puzzle, and after answering, what came next. */
-function openTimeline(k, autoplay){
-  const P = ps.P;
-  const moves = ps.result ? [...P.actions, ...P.future] : [...P.actions];
-  let g = H.createGame({...P.setup});
-  const states = [g], lines = [];
-  for (const a of moves) { const next = H.applyAction(g, a); lines.push(moveText(g, next.history.at(-1))); states.push(next); g = next; }
-  ps.tl = {states, lines, start: P.actions.length, k: k ?? P.actions.length, timer: null};
-  ps.sel = null;
-  render();
-  if (autoplay) timelineControl('auto');
-}
-function timelineStage(){
-  const {P, result} = ps, T = ps.tl, k = T.k, N = T.states.length - 1, hz = humanizer(P.viewer);
-  const marks = {hit: new Set()};
-  let caption = `The deal<small>Move 0 of ${N}</small>`;
-  if (k > 0) {
-    const h = T.states[k].history.at(-1);
-    if (h.type === 'clue') h.touched.forEach(o => marks.hit.add(o));
-    const notes = [`Move ${k} of ${N}`];
-    if (k === T.start) notes.push('the puzzle position');
-    if (k === T.start + 1) notes.push('the answer');
-    if (result && k === N && N > T.start) notes.push(`where it paid off: ${hz(P.verified)}`);
-    caption = `${hz(T.lines[k - 1])}<small>${notes.join(' · ')}</small>`;
-  } else if (T.start === 0) caption = `The deal: this is the puzzle position<small>Move 0 of ${N}</small>`;
-  const phase = k < T.start ? 'Earlier' : k === T.start ? 'Puzzle position' : 'After the answer';
-  // Your own cards stay hidden until you've answered.
-  $('stage').innerHTML = tableHTML(T.states[k], P.viewer, {marks, reveal: !!result, badge: `Timeline · ${phase}`, caption});
-}
-function timelineCoachState(){
-  const T = ps.tl, N = T.states.length - 1;
-  const r = $('tlRange'); if (r) r.value = T.k;
-  const t = $('tlText'); if (t) t.textContent = `Move ${T.k} of ${N}`;
-  $('coach').querySelectorAll('[data-k]').forEach(b => b.classList.toggle('cur', +b.dataset.k === T.k));
-  const prev = $('coach').querySelector('[data-t="prev"]'), next = $('coach').querySelector('[data-t="next"]'), auto = $('coach').querySelector('[data-t="auto"]');
-  if (prev) prev.disabled = T.k === 0;
-  if (next) next.disabled = T.k === N;
-  if (auto) auto.textContent = T.timer ? 'Pause' : 'Play';
-  // Keep the current move in view inside the list only, never scrolling the page or the sheet.
-  const cur = $('coach').querySelector('.tlmove.cur'), list = $('coach').querySelector('.tl');
-  if (cur && list) list.scrollTop = Math.max(0, cur.parentElement.offsetTop - list.clientHeight / 2);
-}
-function timelineControl(t, value){
-  const T = ps?.tl; if (!T) return;
-  const N = T.states.length - 1;
-  const stop = () => { clearInterval(T.timer); T.timer = null; };
-  if (t === 'prev') { stop(); T.k = Math.max(0, T.k - 1); }
-  if (t === 'next') { stop(); T.k = Math.min(N, T.k + 1); }
-  if (t === 'seek') { stop(); T.k = Math.min(N, Math.max(0, value)); }
-  if (t === 'puzzle') { stop(); T.k = T.start; }
-  if (t === 'close') { stop(); ps.tl = null; return render(); }
-  if (t === 'auto') {
-    if (T.timer) stop();
-    else {
-      if (T.k >= N) T.k = ps.result ? T.start : 0;
-      T.timer = setInterval(() => {
-        if (ps?.tl !== T) return clearInterval(T.timer);
-        T.k++; if (T.k >= N) stop();
-        timelineRefresh();
-      }, 1400);
-    }
+/** Draws whichever timeline is open: a focus view with the pinned bar on phones, the coach panel elsewhere. */
+function renderTimeline(head = ''){
+  const c = $('coach');
+  if (phone()) {
+    sheet(false); c.classList.add('tlmode'); document.body.classList.add('tlview');
+    timelineStage(); timelineBar();
+    if (scrollY) scrollTo({top: 0});
+    return;
   }
-  timelineRefresh();
-}
-function timelineRefresh(){
-  timelineStage();
-  if (phone()) timelineBar(); else timelineCoachState();
-  updateFab();
-}
-function timelineCoach(head){
-  const {P, result} = ps, T = ps.tl, N = T.states.length - 1, hz = humanizer(P.viewer);
-  const items = T.lines.map((l, i) => `${i === T.start ? '<li class="mark">Your puzzle starts here</li>' : ''}<li><button class="tlmove" data-k="${i + 1}">${i + 1}. ${hz(l)}</button></li>`).join('')
-    + (T.start === T.lines.length ? '<li class="mark">Your puzzle starts here</li>' : '');
-  $('coach').innerHTML = `${head}<h2>Timeline</h2>
-    <p class="muted"><span id="tlText"></span> · the puzzle starts after move ${T.start}${result ? '' : '. Answer it to see what happened next.'}</p>
-    <input type="range" id="tlRange" min="0" max="${N}" step="1" aria-label="Move number">
-    <div class="go step"><button class="alt" data-t="prev" aria-label="Previous move">‹</button><button data-t="auto">Play</button><button class="alt" data-t="next" aria-label="Next move">›</button><button class="alt" data-t="puzzle">Puzzle position</button></div>
-    <ol class="log tl"><li><button class="tlmove" data-k="0">0. The deal</button></li>${items}</ol>
-    <div class="go"><button class="alt" data-t="close">${result ? 'Back to the answer' : 'Back to the puzzle'}</button></div>`;
-  const c = $('coach');
-  c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => timelineControl(b.dataset.t));
-  c.querySelectorAll('[data-k]').forEach(b => b.onclick = () => timelineControl('seek', +b.dataset.k));
-  $('tlRange').oninput = e => timelineControl('seek', +e.target.value);
-  timelineCoachState();
-}
-
-// ------------------------------------------------------------------ puzzle view
-const phone = () => innerWidth < 600;
-/** The phone timeline: a slim bar with the move, the controls, and a list icon for every move. */
-function timelineBar(){
-  const T = ps.tl, N = T.states.length - 1, hz = humanizer(ps.P.viewer);
-  const text = T.k === 0 ? 'The deal' : hz(T.lines[T.k - 1]);
-  $('coach').innerHTML = `<div class="tlbar">
-      <div class="tltext"><b>${text}</b><small>Move ${T.k} of ${N}${T.k === T.start ? ' · puzzle position' : T.k > T.start ? ' · after the answer' : ''}</small></div>
-      <input type="range" id="tlRange" min="0" max="${N}" step="1" value="${T.k}" aria-label="Move number">
-      <div class="tlbtns">
-        <button class="ib" data-t="prev" aria-label="Previous move" ${T.k === 0 ? 'disabled' : ''}>‹</button>
-        <button class="ib main" data-t="auto" aria-label="${T.timer ? 'Pause' : 'Play'}">${T.timer ? '❚❚' : '▶'}</button>
-        <button class="ib" data-t="next" aria-label="Next move" ${T.k === N ? 'disabled' : ''}>›</button>
-        <button class="ib" data-t="puzzle" aria-label="Jump to the puzzle position">⤓</button>
-        <button class="ib" data-t="list" aria-label="All moves"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4" cy="6" r="1.4" fill="currentColor"/><circle cx="4" cy="12" r="1.4" fill="currentColor"/><circle cx="4" cy="18" r="1.4" fill="currentColor"/></svg></button>
-        <button class="ib" data-t="close" aria-label="Close the timeline">×</button>
-      </div></div>`;
-  const c = $('coach');
-  c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => b.dataset.t === 'list' ? openHistory() : timelineControl(b.dataset.t));
-  $('tlRange').oninput = e => timelineControl('seek', +e.target.value);
+  sheet(true);
+  timelineStage(); timelineCoach(head);
+  if (activeTL().kind === 'puzzle') wirePid();
 }
 
 function renderPuzzle(){
@@ -524,18 +665,7 @@ function renderPuzzle(){
     : ctx.kind === 'daily' ? `<p class="muted">Daily 10 · puzzle ${ps.idx + 1}</p>${dailyDots()}` : '') + pidHTML(P);
   const c = $('coach');
 
-  if (ps.tl) {
-    if (phone()) {
-      // Focus view: the table and the control bar share the screen; the header steps aside.
-      sheet(false); c.classList.add('tlmode'); document.body.classList.add('tlview');
-      timelineStage(); timelineBar();
-      if (scrollY) scrollTo({top: 0});
-      return;
-    }
-    sheet(true);
-    timelineStage(); timelineCoach(head); wirePid();
-    return;
-  }
+  if (ps.tl) return renderTimeline(head);
   $('stage').innerHTML = tableHTML(S, P.viewer, {marks: marksFor(), canAct: !result, badge: result ? CAT[P.category] : 'Your move'});
   wireTable(t => { if (!ps.result) { ps.sel = {type:'clue', target:t, clue:null}; ps.report = null; sheetMin = false; render(); } },
             o => { if (!ps.result) { ps.sel = {type:'card', order:o}; ps.report = null; sheetMin = false; render(); } });
@@ -576,7 +706,7 @@ function renderPuzzle(){
     <p class="muted">Tap one of your cards to play or discard it, or tap a teammate’s hand to give a clue.</p>
     <p class="muted">Puzzle rating ${ratingOf(P).r}${prog.done[P.id] === undefined ? ` · you’re ${prog.rating.r}` : ' · already attempted, so not rated'}</p>
     <div class="go"><button class="alt" data-x="timeline">Replay the game so far</button></div>
-    ${lessonRule}${contextHTML(S, P.viewer, P.log, true)}`;
+    ${lessonRule}${contextHTML(S, P.viewer, ps.log, true)}`;
   c.querySelectorAll('[data-x]').forEach(b => b.onclick = () => resultAction(b.dataset.x));
   wirePid();
 }
@@ -882,24 +1012,25 @@ function loadGame(){
 }
 function botTurn(){
   clearTimeout(game?.timer);
-  if (!game || game.S.status !== 'ongoing' || game.S.currentPlayer === 0 || mode !== 'play') return;
+  if (!game || game.tl || game.S.status !== 'ongoing' || game.S.currentPlayer === 0 || mode !== 'play') return;
   game.timer = setTimeout(() => {
-    if (!game || mode !== 'play') return;
-    game.S = H.applyAction(game.S, H.recommend(game.S)[0].action);
-    saveGame(); render(); botTurn();
+    if (!game || game.tl || mode !== 'play') return;
+    const before = game.S, rects = cardRects();
+    game.S = H.applyAction(before, H.recommend(before)[0].action);
+    saveGame(); render(); animateMove(before, game.S, rects); botTurn();
   }, BOT_DELAY);
 }
 function playMove(action){
-  const before = game.S;
+  const before = game.S, rects = cardRects();
   game.feedback = game.cfg.coach ? {...H.gradeAction(before, action), before} : null;
   game.S = H.applyAction(before, action);
   game.sel = null; game.hint = null;
-  saveGame(); render(); botTurn();
+  saveGame(); render(); animateMove(before, game.S, rects); botTurn();
 }
 function renderPlay(){
   if (!game) {
     sheet(false);
-    const cfg = renderPlay.cfg ||= {players: 3, rainbow: false, coach: true};
+    const cfg = renderPlay.cfg ||= {players: 3, rainbow: true, coach: true};
     $('stage').innerHTML = `<h2>Play a game</h2>
       <p class="muted">You’re P0. The other seats are bots that play exactly by the table’s conventions.</p>
       <p><b>Players</b></p><div class="chips">${[2,3,4,5].map(n => `<button class="chip ${cfg.players === n ? 'on' : ''}" data-n="${n}">${n}</button>`).join('')}</div>
@@ -913,6 +1044,7 @@ function renderPlay(){
     $('coach').innerHTML = `<h2>Playing with bots</h2><p class="muted">Bots save, clue, bridge and bluff by the same rules the puzzles teach. Ask for a hint any time on your turn.</p>`;
     return;
   }
+  if (game.tl) return renderTimeline();
   const S = game.S, myTurn = S.status === 'ongoing' && S.currentPlayer === 0;
   const over = S.status !== 'ongoing';
   const labels = Object.fromEntries(Array.from({length: S.config.numPlayers}, (_, p) => [p, p === 0 ? 'You' : `Bot P${p}`]));
@@ -1005,6 +1137,7 @@ function route(){
   const h = location.hash.slice(1);
   const modes = ['puzzles','learn','daily','play','progress'];
   if (ps?.tl?.timer) clearInterval(ps.tl.timer);
+  if (game?.tl?.timer) clearInterval(game.tl.timer);
   if (game?.timer) clearTimeout(game.timer);
   if (modes.includes(h)) {
     mode = h;
@@ -1023,17 +1156,26 @@ function route(){
 }
 
 addEventListener('hashchange', () => { closeHistory(); route(); });
-$('fab').onclick = openHistory;
+$('fab').onclick = openHistoryView;
 // The phone layout puts the history button on the table's top line instead.
-$('stage').addEventListener('click', e => { if (e.target.closest('[data-hist]')) openHistory(); });
+$('stage').addEventListener('click', e => { if (e.target.closest('[data-hist]')) { if (activeTL()) openHistory(); else openHistoryView(); } });
+// Swipe the table left or right to step through the timeline.
+let swipe = null;
+$('stage').addEventListener('touchstart', e => { if (activeTL()) swipe = {x: e.touches[0].clientX, y: e.touches[0].clientY}; }, {passive: true});
+$('stage').addEventListener('touchend', e => {
+  if (!swipe || !activeTL()) return;
+  const dx = e.changedTouches[0].clientX - swipe.x, dy = e.changedTouches[0].clientY - swipe.y;
+  swipe = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) timelineControl(dx < 0 ? 'next' : 'prev');
+}, {passive: true});
 $('pop').onclick = e => { if (e.target === $('pop')) closeHistory(); };
 addEventListener('resize', updateFab);
 addEventListener('keydown', e => {
   if (e.target.closest('textarea,input,select')) return;
-  if (mode === 'puzzles' && ps && !ps.sel && !ps.tl) { if (e.key === 'ArrowRight') openPuzzle(ps.list, ps.idx + 1, ps.ctx); if (e.key === 'ArrowLeft') openPuzzle(ps.list, ps.idx - 1, ps.ctx); }
+  if (mode === 'puzzles' && ps && !ps.sel && !ps.tl && !activeTL()) { if (e.key === 'ArrowRight') openPuzzle(ps.list, ps.idx + 1, ps.ctx); if (e.key === 'ArrowLeft') openPuzzle(ps.list, ps.idx - 1, ps.ctx); }
   if (e.key === 'Escape' && !$('pop').hidden) return closeHistory();
-  if (e.key === 'Escape') { if (ps) { ps.sel = null; ps.report = null; if (ps.tl) return timelineControl('close'); } if (game) game.sel = null; render(); }
-  if (ps?.tl && mode !== 'play') { if (e.key === 'ArrowRight') { e.preventDefault(); timelineControl('next'); } if (e.key === 'ArrowLeft') { e.preventDefault(); timelineControl('prev'); } }
+  if (e.key === 'Escape') { if (activeTL()) return timelineControl('close'); if (ps) { ps.sel = null; ps.report = null; } if (game) game.sel = null; render(); }
+  if (activeTL()) { if (e.key === 'ArrowRight') { e.preventDefault(); timelineControl('next'); } if (e.key === 'ArrowLeft') { e.preventDefault(); timelineControl('prev'); } }
 });
 
 async function start(){

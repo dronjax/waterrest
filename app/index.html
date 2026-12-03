@@ -255,6 +255,18 @@ body:has(.coach.tlmode){padding-bottom:150px}
 .tltext small{color:var(--dim);font-size:13px}
 .tlbar input[type=range]{display:block;width:100%;margin:2px 0 2px;min-height:28px}
 .histbtn{display:none}
+.row{position:relative}
+.hand{position:relative}
+.cluechip{position:absolute;left:50%;top:-14px;z-index:4;transform:translate(-50%,0);padding:3px 12px;border-radius:99px;background:#1d5a6e;color:#0b2230;font-weight:800;font-size:14px;white-space:nowrap;box-shadow:0 4px 14px #0008;pointer-events:none;text-transform:none}
+.cluechip:not([style*=background]){color:var(--ink)}
+.ghost{position:fixed;z-index:15;pointer-events:none}
+.ghost .card{width:100%;height:100%}
+.tlnav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px}
+.tlnav .tltext{text-align:center}
+.ib.big{width:56px;min-height:56px;font-size:30px;border-color:var(--moon);color:var(--moon)}
+.tlbar.flat{margin:6px 0 4px}
+.tlbar.flat .tlbtns{justify-content:flex-start}
+.tlbar.flat .tlbtns .ib{flex:none;width:52px}
 .tlbtns{display:flex;gap:6px;justify-content:space-between}
 .ib{flex:1;min-width:44px;min-height:42px;border-radius:12px;border:1px solid var(--edge);background:transparent;font-size:20px;font-weight:800;display:grid;place-items:center}
 .ib.main{background:var(--moon);color:#0b2230;border-color:var(--moon)}

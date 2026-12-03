@@ -114,6 +114,10 @@ function describeEntry(before: GameState, h: HistoryEntry, after: GameState): st
   }
   const what = `${cardName(h.card)} from slot ${h.slot + 1}`;
   if (h.type === 'discard') return `${who} discards ${what}`;
+  // A play from a card with no clue on it is a blind play (a bridge or a bluff).
+  if (!before.knowledge[h.card.order]?.clued) {
+    return h.success ? `${who} blind-plays ${what}` : `${who} blind-plays ${what} and misses (strike ${after.strikes})`;
+  }
   return h.success ? `${who} plays ${what}` : `${who} misplays ${what} (strike ${after.strikes})`;
 }
 
