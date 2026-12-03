@@ -125,7 +125,7 @@ const accuracy = cat => { const s = prog.stats[cat]; return s && s.t >= 3 ? s.c 
 
 // ------------------------------------------------------------------ reports
 async function sendReport(P, chosen, note){
-  const item = {puzzle: P.id, move: H.actionKey(chosen.action), verdict: chosen.kind, note: note.slice(0, 1000), at: new Date().toString()};
+  const item = {code: P.code, puzzle: P.id, move: chosen ? H.actionKey(chosen.action) : null, verdict: chosen ? chosen.kind : null, note: note.slice(0, 1000), at: new Date().toString()};
   const saved = await backend.sendReport(item).catch(() => 'device');
   let all = [];
   try { all = JSON.parse(localStorage.getItem('waterrest-reports') || '[]'); } catch {}
@@ -273,8 +273,9 @@ function filtered(){
 function openPuzzle(list, idx, ctx){
   idx = (idx + list.length) % list.length;
   const P = list[idx];
-  ps = {list, idx, P, S: H.loadPuzzle(P), sel: null, result: null, replay: null, report: null, rated: null, ctx};
-  if (ctx.kind === 'browse') history.replaceState(null, '', '#' + P.id);
+  if (ps?.tl?.timer) clearInterval(ps.tl.timer);
+  ps = {list, idx, P, S: H.loadPuzzle(P), sel: null, result: null, tl: null, report: null, rated: null, ctx};
+  if (ctx.kind === 'browse') history.replaceState(null, '', '#' + P.code);
   render(); scrollTo({top: 0});
 }
 
@@ -290,40 +291,130 @@ function marksFor(){
   return m;
 }
 
-function renderPuzzle(){
-  const {P, S, result, sel, replay, ctx} = ps;
-  const hz = humanizer(P.viewer);
-  // Stage: the table, or a replay step.
-  if (replay) {
-    const k = replay.k, St = replay.states[k];
-    let caption = `Position before your move <small>Step 0 of ${replay.states.length - 1}</small>`;
-    const marks = {hit: new Set()};
-    if (k > 0) {
-      const h = St.history.at(-1);
-      if (h.type === 'clue') h.touched.forEach(o => marks.hit.add(o));
-      const last = k === replay.states.length - 1;
-      caption = `${hz(moveText(replay.states[k - 1], h))}${k === 1 ? ' (the answer)' : ''}<small>Step ${k} of ${replay.states.length - 1}${last ? ` · this is where it paid off: ${hz(P.verified)}` : ''}</small>`;
+// ------------------------------------------------------------------ puzzle codes
+// A short, stable code per puzzle (WR-7K3QX), derived from its id, for links and reports.
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function puzzleCode(id){
+  let h = 2166136261;
+  for (const ch of id) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  let out = '';
+  for (let i = 0; i < 5; i++) { out += CODE_CHARS[h % CODE_CHARS.length]; h = Math.floor(h / CODE_CHARS.length); }
+  return 'WR-' + out;
+}
+const byCode = new Map();
+function pidHTML(P){
+  return `<p class="pid">Puzzle <b>${esc(P.code)}</b> <button class="link" data-pid="copy">Copy code</button> · <button class="link" data-pid="report">Report a problem</button></p>`;
+}
+function wirePid(){
+  $('coach').querySelectorAll('[data-pid]').forEach(b => b.onclick = async () => {
+    if (b.dataset.pid === 'report') { ps.report = {}; ps.tl = null; return render(); }
+    try { await navigator.clipboard.writeText(ps.P.code); b.textContent = 'Copied'; } catch { b.textContent = ps.P.code; }
+  });
+}
+
+// ------------------------------------------------------------------ timeline
+/** Builds the game from the deal: every move before the puzzle, and after answering, what came next. */
+function openTimeline(k, autoplay){
+  const P = ps.P;
+  const moves = ps.result ? [...P.actions, ...P.future] : [...P.actions];
+  let g = H.createGame({...P.setup});
+  const states = [g], lines = [];
+  for (const a of moves) { const next = H.applyAction(g, a); lines.push(moveText(g, next.history.at(-1))); states.push(next); g = next; }
+  ps.tl = {states, lines, start: P.actions.length, k: k ?? P.actions.length, timer: null};
+  ps.sel = null;
+  render();
+  if (autoplay) timelineControl('auto');
+}
+function timelineStage(){
+  const {P, result} = ps, T = ps.tl, k = T.k, N = T.states.length - 1, hz = humanizer(P.viewer);
+  const marks = {hit: new Set()};
+  let caption = `The deal<small>Move 0 of ${N}</small>`;
+  if (k > 0) {
+    const h = T.states[k].history.at(-1);
+    if (h.type === 'clue') h.touched.forEach(o => marks.hit.add(o));
+    const notes = [`Move ${k} of ${N}`];
+    if (k === T.start) notes.push('the puzzle position');
+    if (k === T.start + 1) notes.push('the answer');
+    if (result && k === N && N > T.start) notes.push(`where it paid off: ${hz(P.verified)}`);
+    caption = `${hz(T.lines[k - 1])}<small>${notes.join(' · ')}</small>`;
+  } else if (T.start === 0) caption = `The deal: this is the puzzle position<small>Move 0 of ${N}</small>`;
+  const phase = k < T.start ? 'Earlier' : k === T.start ? 'Puzzle position' : 'After the answer';
+  // Your own cards stay hidden until you've answered.
+  $('stage').innerHTML = tableHTML(T.states[k], P.viewer, {marks, reveal: !!result, badge: `Timeline · ${phase}`, caption});
+}
+function timelineCoachState(){
+  const T = ps.tl, N = T.states.length - 1;
+  const r = $('tlRange'); if (r) r.value = T.k;
+  const t = $('tlText'); if (t) t.textContent = `Move ${T.k} of ${N}`;
+  $('coach').querySelectorAll('[data-k]').forEach(b => b.classList.toggle('cur', +b.dataset.k === T.k));
+  const prev = $('coach').querySelector('[data-t="prev"]'), next = $('coach').querySelector('[data-t="next"]'), auto = $('coach').querySelector('[data-t="auto"]');
+  if (prev) prev.disabled = T.k === 0;
+  if (next) next.disabled = T.k === N;
+  if (auto) auto.textContent = T.timer ? 'Pause' : 'Play';
+  // Keep the current move in view inside the list only, never scrolling the page or the sheet.
+  const cur = $('coach').querySelector('.tlmove.cur'), list = $('coach').querySelector('.tl');
+  if (cur && list) list.scrollTop = Math.max(0, cur.parentElement.offsetTop - list.clientHeight / 2);
+}
+function timelineControl(t, value){
+  const T = ps?.tl; if (!T) return;
+  const N = T.states.length - 1;
+  const stop = () => { clearInterval(T.timer); T.timer = null; };
+  if (t === 'prev') { stop(); T.k = Math.max(0, T.k - 1); }
+  if (t === 'next') { stop(); T.k = Math.min(N, T.k + 1); }
+  if (t === 'seek') { stop(); T.k = Math.min(N, Math.max(0, value)); }
+  if (t === 'puzzle') { stop(); T.k = T.start; }
+  if (t === 'close') { stop(); ps.tl = null; return render(); }
+  if (t === 'auto') {
+    if (T.timer) stop();
+    else {
+      if (T.k >= N) T.k = ps.result ? T.start : 0;
+      T.timer = setInterval(() => {
+        if (ps?.tl !== T) return clearInterval(T.timer);
+        T.k++; if (T.k >= N) stop();
+        timelineStage(); timelineCoachState();
+      }, 1400);
     }
-    $('stage').innerHTML = tableHTML(St, P.viewer, {marks, reveal: true, badge: 'Replay', caption});
-  } else {
-    $('stage').innerHTML = tableHTML(S, P.viewer, {marks: marksFor(), canAct: !result, badge: result ? CAT[P.category] : 'Your move'});
-    wireTable(t => { if (!ps.result) { ps.sel = {type:'clue', target:t, clue:null}; render(); } },
-              o => { if (!ps.result) { ps.sel = {type:'card', order:o}; render(); } });
   }
-
-  // Coach panel.
+  timelineStage(); timelineCoachState();
+}
+function timelineCoach(head){
+  const {P, result} = ps, T = ps.tl, N = T.states.length - 1, hz = humanizer(P.viewer);
+  const items = T.lines.map((l, i) => `${i === T.start ? '<li class="mark">Your puzzle starts here</li>' : ''}<li><button class="tlmove" data-k="${i + 1}">${i + 1}. ${hz(l)}</button></li>`).join('')
+    + (T.start === T.lines.length ? '<li class="mark">Your puzzle starts here</li>' : '');
+  $('coach').innerHTML = `${head}<h2>Timeline</h2>
+    <p class="muted"><span id="tlText"></span> · the puzzle starts after move ${T.start}${result ? '' : '. Answer it to see what happened next.'}</p>
+    <input type="range" id="tlRange" min="0" max="${N}" step="1" aria-label="Move number">
+    <div class="go step"><button class="alt" data-t="prev" aria-label="Previous move">‹</button><button data-t="auto">Play</button><button class="alt" data-t="next" aria-label="Next move">›</button><button class="alt" data-t="puzzle">Puzzle position</button></div>
+    <ol class="log tl"><li><button class="tlmove" data-k="0">0. The deal</button></li>${items}</ol>
+    <div class="go"><button class="alt" data-t="close">${result ? 'Back to the answer' : 'Back to the puzzle'}</button></div>`;
   const c = $('coach');
-  const head = ctx.kind === 'learn' ? `<p class="muted">${esc(lesson.L.title)} · practice ${ps.idx + 1} of ${ps.list.length}</p>`
-    : ctx.kind === 'daily' ? `<p class="muted">Daily 10 · puzzle ${ps.idx + 1}</p>${dailyDots()}` : '';
-  sheet(!!(sel || result));
+  c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => timelineControl(b.dataset.t));
+  c.querySelectorAll('[data-k]').forEach(b => b.onclick = () => timelineControl('seek', +b.dataset.k));
+  $('tlRange').oninput = e => timelineControl('seek', +e.target.value);
+  timelineCoachState();
+}
 
-  if (result && replay) {
-    const k = replay.k, last = replay.states.length - 1;
-    c.innerHTML = `${head}<h2>What happened next</h2>
-      <p class="muted">The real game, move by move. Your cards are shown face up.</p>
-      <div class="go step"><button class="alt" data-r="prev" ${k === 0 ? 'disabled' : ''} aria-label="Previous move">‹</button><button data-r="auto">${replay.timer ? 'Pause' : 'Play'}</button><button class="alt" data-r="next" ${k === last ? 'disabled' : ''} aria-label="Next move">›</button></div>
-      <div class="go"><button class="alt" data-r="close">Back to the answer</button></div>`;
-    c.querySelectorAll('[data-r]').forEach(b => b.onclick = () => replayControl(b.dataset.r));
+// ------------------------------------------------------------------ puzzle view
+function renderPuzzle(){
+  const {P, S, result, sel, ctx} = ps;
+  const hz = humanizer(P.viewer);
+  const head = (ctx.kind === 'learn' ? `<p class="muted">${esc(lesson.L.title)} · practice ${ps.idx + 1} of ${ps.list.length}</p>`
+    : ctx.kind === 'daily' ? `<p class="muted">Daily 10 · puzzle ${ps.idx + 1}</p>${dailyDots()}` : '') + pidHTML(P);
+  const c = $('coach');
+
+  if (ps.tl) {
+    sheet(true);
+    timelineStage(); timelineCoach(head); wirePid();
+    return;
+  }
+  $('stage').innerHTML = tableHTML(S, P.viewer, {marks: marksFor(), canAct: !result, badge: result ? CAT[P.category] : 'Your move'});
+  wireTable(t => { if (!ps.result) { ps.sel = {type:'clue', target:t, clue:null}; ps.report = null; render(); } },
+            o => { if (!ps.result) { ps.sel = {type:'card', order:o}; ps.report = null; render(); } });
+  sheet(!!(sel || result || ps.report));
+
+  if (ps.report) {
+    c.innerHTML = `${head}${reportHTML(ps.report)}`;
+    wireReport(); wirePid();
     return;
   }
   if (result) {
@@ -331,7 +422,6 @@ function renderPuzzle(){
     const best = P.answers.map(a => P.ranking.find(m => H.actionKey(m.action) === H.actionKey(a)));
     const others = P.ranking.filter(m => !P.answers.some(a => H.actionKey(a) === H.actionKey(m.action)) && H.actionKey(m.action) !== H.actionKey(yours.action) && m.kind !== 'fill-in-clue').slice(0, 3);
     const nextLabel = ctx.kind === 'learn' ? (ps.idx + 1 < ps.list.length ? 'Next practice' : 'Finish lesson') : ctx.kind === 'daily' ? (ps.idx + 1 < ps.list.length ? 'Next puzzle' : 'See results') : 'Next puzzle';
-    const report = ps.report;
     c.innerHTML = `${head}
       <div class="verdict v-${verdict}">${VERDICT[verdict]}</div>
       <p class="muted">${esc(CAT[P.category])} · difficulty ${P.difficulty} of 5</p>
@@ -340,27 +430,31 @@ function renderPuzzle(){
       ${best.map(m => `<div class="move best"><b>${verdict === 'correct' && H.actionKey(m.action) === H.actionKey(yours.action) ? 'Your move: ' : 'Best: '}${hz(H.describeAction(S, m.action))}</b>${hz(m.reason)}</div>`).join('')}
       <p class="muted">What happened in the game: ${hz(P.verified)}.</p>
       <div class="go"><button data-x="watch">Watch it play out</button><button class="alt" data-x="again">Try again</button><button class="alt" data-x="next">${nextLabel}</button></div>
+      <div class="go"><button class="alt" data-x="timeline">Whole game timeline</button></div>
       <details><summary>Why not the others</summary>${others.map(m => `<div class="move"><b>${hz(H.describeAction(S, m.action))}</b>${hz(m.reason)}</div>`).join('')}</details>
-      ${report ? reportHTML(report) : '<button class="link" data-x="report">This answer seems wrong</button>'}
       ${contextHTML(S, P.viewer, P.log, false)}`;
     c.querySelectorAll('[data-x]').forEach(b => b.onclick = () => resultAction(b.dataset.x));
-    if (report) wireReport();
+    wirePid();
     return;
   }
   if (sel) {
     c.innerHTML = head + pickerHTML(S, P.viewer, sel);
     wirePicker(c, sel, a => a ? answer(a) : (ps.sel = null, render()), render);
+    wirePid();
     return;
   }
   const lessonRule = ctx.kind === 'learn' ? `<details><summary>The rule</summary><ul>${lesson.L.rule.map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>` : '';
   c.innerHTML = `${head}<h2>What’s your move?</h2>
     <p class="muted">Tap one of your cards to play or discard it, or tap a teammate’s hand to give a clue.</p>
     <p class="muted">Puzzle rating ${ratingOf(P).r}${prog.done[P.id] === undefined ? ` · you’re ${prog.rating.r}` : ' · already attempted, so not rated'}</p>
+    <div class="go"><button class="alt" data-x="timeline">Replay the game so far</button></div>
     ${lessonRule}${contextHTML(S, P.viewer, P.log, true)}`;
+  c.querySelectorAll('[data-x]').forEach(b => b.onclick = () => resultAction(b.dataset.x));
+  wirePid();
 }
 
 function answer(action){
-  ps.result = H.checkAnswer(ps.P, action); ps.sel = null;
+  ps.result = H.checkAnswer(ps.P, action); ps.sel = null; ps.report = null;
   ps.rated = record(ps.P, ps.result.verdict);
   if (ps.ctx.kind === 'daily' && prog.daily) { prog.daily.res[ps.P.id] ??= ps.result.verdict; finishDailyIfDone(); saveProgress(); }
   render();
@@ -371,49 +465,29 @@ function answer(action){
   }
 }
 function resultAction(x){
-  if (x === 'again') { ps.result = null; ps.sel = null; ps.report = null; ps.rated = null; render(); }
-  if (x === 'watch') {
-    const states = [ps.S];
-    for (const a of ps.P.future) states.push(H.applyAction(states.at(-1), a));
-    ps.replay = {states, k: 0, timer: null};
-    render(); replayControl('auto');
-  }
-  if (x === 'report') { ps.report = {note: '', status: null}; render(); }
+  if (x === 'again') { ps.result = null; ps.sel = null; ps.report = null; ps.rated = null; ps.tl = null; render(); }
+  if (x === 'watch') openTimeline(ps.P.actions.length, true);
+  if (x === 'timeline') openTimeline(ps.result ? 0 : ps.P.actions.length, false);
   if (x === 'next') {
     if (ps.ctx.kind === 'learn' && ps.idx + 1 >= ps.list.length) { lesson.intro = 'done'; ps = null; return render(); }
     if (ps.ctx.kind === 'daily' && ps.idx + 1 >= ps.list.length) { ps = null; return render(); }
     openPuzzle(ps.list, ps.idx + 1, ps.ctx);
   }
 }
-function replayControl(r){
-  const R = ps.replay, last = R.states.length - 1;
-  const stop = () => { clearInterval(R.timer); R.timer = null; };
-  if (r === 'prev') { stop(); R.k = Math.max(0, R.k - 1); }
-  if (r === 'next') { stop(); R.k = Math.min(last, R.k + 1); }
-  if (r === 'close') { stop(); ps.replay = null; }
-  if (r === 'auto') {
-    if (R.timer) stop();
-    else {
-      if (R.k === last) R.k = 0;
-      R.timer = setInterval(() => { if (!ps?.replay) return clearInterval(R.timer); R.k++; if (R.k >= last) stop(); render(); }, 1600);
-    }
-  }
-  render();
-}
 function reportHTML(r){
-  if (r.status) return `<p class="muted">${esc(r.status)}</p>${r.copy ? '<div class="go"><button class="alt" data-rep="copy">Copy reports</button></div>' : ''}`;
-  return `<label for="reportNote"><b>What looks wrong?</b></label>
+  if (r.status) return `<h2>Thanks</h2><p class="muted">${esc(r.status)}</p><div class="go">${r.copy ? '<button class="alt" data-rep="copy">Copy reports</button>' : ''}<button data-rep="done">Back to the puzzle</button></div>`;
+  return `<h2>Report a problem</h2><p class="muted">Your report includes the puzzle code${ps.result ? ' and the move you chose' : ''}.</p><label for="reportNote"><b>What looks wrong?</b></label>
     <textarea id="reportNote" placeholder="For example: at our table this would be a save, not a play clue."></textarea>
     <div class="go"><button data-rep="send">Send report</button><button class="alt" data-rep="cancel">Cancel</button></div>`;
 }
 function wireReport(){
   $('coach').querySelectorAll('[data-rep]').forEach(b => b.onclick = async () => {
     const what = b.dataset.rep;
-    if (what === 'cancel') { ps.report = null; return render(); }
+    if (what === 'cancel' || what === 'done') { ps.report = null; return render(); }
     if (what === 'copy') { try { await navigator.clipboard.writeText(JSON.stringify(ps.report.copy, null, 1)); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } return; }
     const note = $('reportNote').value.trim();
     b.disabled = true;
-    const res = await sendReport(ps.P, ps.result.chosen, note);
+    const res = await sendReport(ps.P, ps.result?.chosen ?? null, note);
     ps.report = res.saved === 'cloud'
       ? {status: backend.kind === 'claude' ? 'Saved. Ask Claude to review your WaterRest reports and it can read them.' : 'Saved to the WaterRest database.'}
       : {status: 'Saved on this device. Copy your reports to send them to Claude.', copy: res.all};
@@ -701,7 +775,7 @@ function render(){
 function route(){
   const h = location.hash.slice(1);
   const modes = ['puzzles','learn','daily','play','progress'];
-  if (ps?.replay?.timer) clearInterval(ps.replay.timer);
+  if (ps?.tl?.timer) clearInterval(ps.tl.timer);
   if (game?.timer) clearTimeout(game.timer);
   if (modes.includes(h)) {
     mode = h;
@@ -710,6 +784,8 @@ function route(){
     if (mode === 'play' && !game) loadGame();
   } else {
     mode = 'puzzles';
+    const code = h.toUpperCase();
+    if (byCode.has(code)) { filter = 'all'; openPuzzle(all, all.indexOf(byCode.get(code)), {kind:'browse'}); return; }
     const i = filtered().findIndex(p => p.id === h);
     if (i >= 0) { openPuzzle(filtered(), i, {kind:'browse'}); return; }
   }
@@ -720,8 +796,9 @@ function route(){
 addEventListener('hashchange', route);
 addEventListener('keydown', e => {
   if (e.target.closest('textarea,input,select')) return;
-  if (mode === 'puzzles' && ps && !ps.sel) { if (e.key === 'ArrowRight') openPuzzle(ps.list, ps.idx + 1, ps.ctx); if (e.key === 'ArrowLeft') openPuzzle(ps.list, ps.idx - 1, ps.ctx); }
-  if (e.key === 'Escape') { if (ps) ps.sel = null; if (game) game.sel = null; render(); }
+  if (mode === 'puzzles' && ps && !ps.sel && !ps.tl) { if (e.key === 'ArrowRight') openPuzzle(ps.list, ps.idx + 1, ps.ctx); if (e.key === 'ArrowLeft') openPuzzle(ps.list, ps.idx - 1, ps.ctx); }
+  if (e.key === 'Escape') { if (ps) { ps.sel = null; ps.report = null; if (ps.tl) return timelineControl('close'); } if (game) game.sel = null; render(); }
+  if (ps?.tl && mode !== 'play') { if (e.key === 'ArrowRight') { e.preventDefault(); timelineControl('next'); } if (e.key === 'ArrowLeft') { e.preventDefault(); timelineControl('prev'); } }
 });
 
 async function start(){
@@ -730,6 +807,8 @@ async function start(){
   const reader = res.body.getReader(); const parts = []; let got = 0;
   for (;;) { const {done, value} = await reader.read(); if (done) break; parts.push(value); got += value.length; $('sub').textContent = `Loading puzzles… ${(got / 1024) | 0} KB${total ? ` of ${(total / 1024) | 0} KB` : ''}`; }
   all = JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+  for (const p of all) { p.code = puzzleCode(p.id); byCode.set(p.code, p); }
+  if (byCode.size !== all.length) console.warn('Two puzzles share a code');
   route();
   connectBackend();
 }

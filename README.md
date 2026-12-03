@@ -25,7 +25,8 @@ The cards are sleeping water animals: each suit's colour is its clue colour, and
 
 Five modes:
 
-- **Puzzles:** browse by type; after answering, *Watch it play out* replays the real game until the answer paid off. *This answer seems wrong* saves a report.
+- **Puzzles:** browse by type. Every puzzle has a short code (like `WR-N9G8M`) shown above it; open one directly with `#WR-N9G8M` in the URL. *Report a problem* sends a note with the code, before or after answering.
+- **Timeline:** scrub through the whole game from the deal to the puzzle position (your own cards stay hidden). After answering it continues into what happened next, so *Watch it play out* shows the answer paying off.
 - **Learn:** eight lessons (chop, trash, known plays, play clues and focus, saves, bridges and waiting, bluffs, rainbow), each with the rule and three practice puzzles.
 - **Daily 10:** a new set each day, weighted toward the categories you miss most, with a streak.
 - **Play:** full games against convention bots, with hints and optional coaching on every move.
