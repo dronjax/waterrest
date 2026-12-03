@@ -224,6 +224,74 @@ input[type=range]{width:100%;margin:10px 0 4px;accent-color:var(--moon);min-heig
 #toast .medal{width:48px;height:48px;flex:none}
 #toast b{display:block}
 #toast span{font-size:14px;color:var(--dim)}
+.code{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 10px;border-radius:10px;border:1px solid var(--edge);background:var(--bg);color:var(--ink);font-weight:800;letter-spacing:.05em;font-variant-numeric:tabular-nums;vertical-align:middle}
+.code .codetext{user-select:all}
+.code svg{width:16px;height:16px;color:var(--dim)}
+.code .copied{font-size:13px;font-weight:700;letter-spacing:0;color:var(--good)}
+.code.done{border-color:var(--good)}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:8;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 18px 0 14px;border-radius:26px;border:1px solid var(--moon);background:var(--deep);color:var(--moon);font-weight:800;font-size:16px;box-shadow:0 8px 24px #000a;transition:bottom .2s}
+.fab svg{width:24px;height:24px}
+.pop{position:fixed;inset:0;z-index:30;background:#04121bcc;display:grid;place-items:center;padding:16px}
+.pop[hidden]{display:none}
+.popcard{width:min(560px,100%);max-height:min(86vh,760px);overflow:auto;background:var(--deep);border:1px solid var(--edge);border-radius:22px;padding:16px 18px 18px;box-shadow:0 20px 50px #000c}
+.pophead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pophead h2{margin:0}
+.x{width:44px;height:44px;border-radius:12px;border:1px solid var(--edge);background:transparent;font-size:26px;line-height:1}
+.hist{max-height:42vh;overflow:auto;margin-top:6px}
+.hist li.you .tlmove,.hist li.you{color:var(--moon)}
+.discs{display:grid;gap:6px;margin-top:6px}
+.discs div{display:flex;align-items:center;gap:8px;font-size:15px}
+.disc-ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center}
+.disc-ic svg{width:26px;height:26px}
+body.popped{overflow:hidden}
+.who .sh{display:none}
+.grab{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:36px;margin:-6px 0 6px;background:none;border:0;color:var(--dim);font-size:13px}
+.grab i{width:40px;height:5px;border-radius:3px;background:var(--edge)}
+@media(max-width:899px){.coach.open.min{max-height:56px;overflow:hidden}body.sheet:has(.coach.min){padding-bottom:70px}}
+.coach.tlmode{position:fixed;left:0;right:0;bottom:0;z-index:6;border-radius:18px 18px 0 0;padding:8px 12px max(10px,env(safe-area-inset-bottom));box-shadow:0 -10px 30px #000a}
+body:has(.coach.tlmode){padding-bottom:150px}
+@media(max-width:600px){body:has(.coach.tlmode) .caption{display:none}body.tlview .top{display:none}body.tlview .wrap{padding-top:8px}}
+.tltext b{display:block;font-size:15px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tltext small{color:var(--dim);font-size:13px}
+.tlbar input[type=range]{display:block;width:100%;margin:2px 0 2px;min-height:28px}
+.histbtn{display:none}
+.tlbtns{display:flex;gap:6px;justify-content:space-between}
+.ib{flex:1;min-width:44px;min-height:42px;border-radius:12px;border:1px solid var(--edge);background:transparent;font-size:20px;font-weight:800;display:grid;place-items:center}
+.ib.main{background:var(--moon);color:#0b2230;border-color:var(--moon)}
+.ib:disabled{opacity:.35}
+.ib svg{width:22px;height:22px}
+@media(max-width:600px){
+  .top{padding-top:8px}
+  .toprow{flex-wrap:nowrap;gap:8px}
+  .brand{flex:none}.brand svg{width:38px;height:38px}.top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .nav{width:auto;flex:1;flex-wrap:nowrap;gap:6px}.nav select{min-width:0}.nav label{display:none}
+  .tabs{margin-top:4px}.tabs a{padding:8px 8px 10px;min-height:40px}
+  .wrap{padding:8px 10px 16px;gap:12px}
+  .stage{padding:10px 8px 12px;border-radius:18px}
+  .status{gap:4px 12px;font-size:13px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+  .tokens i,.fuse i{width:9px;height:9px}
+  .status .badge{display:none}
+  .stacks{margin:8px 0 2px;gap:4px}
+  .spot>span:last-child{display:none}
+  .spot .card,.spot .pool{width:auto;height:clamp(48px,8svh,64px)}
+  .row{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:6px;margin-top:6px}
+  .who{flex-direction:column;align-items:flex-start;gap:2px;margin:0;font-size:13px}
+  .who b{font-size:15px}
+  .who em{padding:0 5px;font-size:13px;line-height:1.4}
+  .who .lg{display:none}.who .sh{display:inline}
+  .hand{gap:5px}
+  .slot{flex:0 0 auto}
+  .hand .card{width:auto;height:min(10.4svh,calc((100vw - 96px) / 5 * 1.4));border-width:2px}
+  .row:not(.me) .slot small{display:none}
+  .me{margin-top:8px;padding-top:8px}
+  .me .slot small{font-size:12px;line-height:1}
+  .card.clued::after{top:-4px;height:5px}
+  .card.ans::before,.card.mine:not(.ans)::before{width:22px;height:22px;top:-10px;right:-8px;font-size:13px}
+  .caption{margin-top:8px;padding:8px 10px;font-size:14px}
+  .fab{display:none!important}
+  .histbtn{display:grid;place-items:center;flex:none;margin-left:auto;width:40px;height:36px;border-radius:10px;border:1px solid var(--moon);background:var(--deep);color:var(--moon)}
+  .histbtn svg{width:22px;height:22px}
+}
 @media(max-width:600px){.badges{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.badge-tile{padding:10px 6px}.badge-tile span{display:none}.badge-tile b{font-size:14px}.medal{width:52px;height:52px}.prog{width:90%}}
 </style>
 
@@ -231,6 +299,8 @@ input[type=range]{width:100%;margin:10px 0 4px;accent-color:var(--moon);min-heig
   <section class="stage" id="stage" aria-live="polite"><p class="muted">Loading puzzles…</p></section>
   <aside class="coach" id="coach"></aside>
 </main>
+<button id="fab" class="fab" aria-label="Game history" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>History</span></button>
+<div id="pop" class="pop" role="dialog" aria-modal="true" aria-labelledby="popTitle" hidden></div>
 <script type="module" src="app.js"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>

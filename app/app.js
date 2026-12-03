@@ -194,7 +194,8 @@ function tableHTML(S, viewer, opts = {}){
   const fuse = Array.from({length: v.maxStrikes}, (_, i) => `<i class="${i < v.strikes ? 'on' : ''}"></i>`).join('');
   const order = Array.from({length: n - 1}, (_, i) => (viewer + 1 + i) % n);
   const lastClue = [...S.history].reverse().find(h => h.type === 'clue');
-  const turnTag = p => S.status === 'ongoing' && S.currentPlayer === p ? '<em class="turn">to move</em>' : '';
+  const tag = (long, short, cls = '') => `<em class="${cls}"><span class="lg">${long}</span><span class="sh">${short}</span></em>`;
+  const turnTag = p => S.status === 'ongoing' && S.currentPlayer === p ? tag('to move', 'turn', 'turn') : '';
   const spot = s => {
     const r = v.stacks[s];
     const pic = r ? `<span class="card f-${s}" role="img" aria-label="${esc(s)} up to ${r}">${animals(s, r, r)}</span>` : `<span class="pool" role="img" aria-label="no ${esc(s)} played yet">${icon(s)}</span>`;
@@ -207,15 +208,16 @@ function tableHTML(S, viewer, opts = {}){
       <span class="fuse">Strikes${fuse}</span>
       <span>Deck <b>${v.drawPileSize}</b>${v.turnsLeft !== null ? ' · final round' : ''}</span>
       ${opts.badge ? `<span class="badge">${esc(opts.badge)}</span>` : ''}
+      <button class="histbtn" data-hist aria-label="Game history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <div class="stacks" style="--n:${v.suits.length}">${v.suits.map(spot).join('')}</div>
     ${order.map((p, i) => `
       <div class="row">
-        <div class="who"><b>${esc(opts.labels?.[p] ?? 'P' + p)}</b>${i === 0 ? '<em>next</em>' : ''}${turnTag(p)}${lastClue && lastClue.player === p ? '<em>gave the last clue</em>' : ''}</div>
+        <div class="who"><b>${esc(opts.labels?.[p] ?? 'P' + p)}</b>${i === 0 ? tag('next', 'next') : ''}${turnTag(p)}${lastClue && lastClue.player === p ? tag('gave the last clue', 'clued') : ''}</div>
         <div class="hand">${S.hands[p].map((o, j) => `<button class="slot" data-target="${p}" ${disabled} aria-label="Give P${p} a clue (slot ${j + 1})">${face(S, o, cls(o))}<small>${j + 1}</small></button>`).join('')}</div>
       </div>`).join('')}
     <div class="row me">
-      <div class="who"><b>You</b> P${viewer}${turnTag(viewer)}${opts.canAct ? ' · tap a card to play or discard it' : ''}</div>
+      <div class="who"><b>You</b> <span class="lg">P${viewer}</span>${turnTag(viewer)}${opts.canAct ? '<span class="lg"> · tap a card to play or discard it</span>' : ''}</div>
       <div class="hand">${S.hands[viewer].map((o, j) => `<button class="slot" data-card="${o}" ${disabled} aria-label="Your slot ${j + 1}">${opts.reveal ? face(S, o, cls(o)) : back(S, o, cls(o))}<small>${j + 1}</small></button>`).join('')}</div>
     </div>
     ${opts.caption ? `<div class="caption">${opts.caption}</div>` : ''}`;
@@ -287,6 +289,7 @@ function openPuzzle(list, idx, ctx){
   idx = (idx + list.length) % list.length;
   const P = list[idx];
   if (ps?.tl?.timer) clearInterval(ps.tl.timer);
+  sheetMin = false;
   ps = {list, idx, P, S: H.loadPuzzle(P), sel: null, result: null, tl: null, report: null, rated: null, ctx};
   if (ctx.kind === 'browse') history.replaceState(null, '', '#' + P.code);
   render(); scrollTo({top: 0});
@@ -315,14 +318,94 @@ function puzzleCode(id){
   return 'WR-' + out;
 }
 const byCode = new Map();
+const COPY_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6" y="6" width="10" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 13V5a2 2 0 0 1 2-2h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+function codeChip(code){
+  return `<button class="code" data-copy="${esc(code)}" aria-label="Copy puzzle code ${esc(code)}"><span class="codetext">${esc(code)}</span>${COPY_ICON}<span class="copied" aria-live="polite"></span></button>`;
+}
 function pidHTML(P){
-  return `<p class="pid">Puzzle <b>${esc(P.code)}</b> <button class="link" data-pid="copy">Copy code</button> · <button class="link" data-pid="report">Report a problem</button></p>`;
+  return `<p class="pid">Puzzle ${codeChip(P.code)} <button class="link" data-pid="report">Report a problem</button></p>`;
+}
+/** Copies text; if the browser refuses, selects it on screen so it can be copied by hand. */
+async function copyText(text, el){
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  try {
+    const t = document.createElement('textarea');
+    t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(t); t.select();
+    const ok = document.execCommand('copy'); t.remove();
+    if (ok) return true;
+  } catch {}
+  const span = el?.querySelector('.codetext');
+  if (span) { const r = document.createRange(); r.selectNodeContents(span); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+  return false;
+}
+function wireCopy(root){
+  root.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+    const ok = await copyText(b.dataset.copy, b);
+    b.querySelector('.copied').textContent = ok ? 'Copied' : 'Selected: copy it';
+    b.classList.add('done');
+    setTimeout(() => { b.classList.remove('done'); b.querySelector('.copied').textContent = ''; }, 1800);
+  });
 }
 function wirePid(){
-  $('coach').querySelectorAll('[data-pid]').forEach(b => b.onclick = async () => {
+  wireCopy($('coach'));
+  $('coach').querySelectorAll('[data-pid]').forEach(b => b.onclick = () => {
     if (b.dataset.pid === 'report') { ps.report = {}; ps.tl = null; return render(); }
-    try { await navigator.clipboard.writeText(ps.P.code); b.textContent = 'Copied'; } catch { b.textContent = ps.P.code; }
   });
+}
+
+// ------------------------------------------------------------------ history pop-up
+let lastFocus = null;
+/** The current game's moves for the history pop-up: a puzzle's moves so far, or the live bot game. */
+function historySource(){
+  if (mode === 'play' && game) return {kind: 'game', S: game.S, viewer: 0, lines: gameLog().map((l, i) => `${i + 1}. ${l}`)};
+  if (ps?.tl && (mode === 'puzzles' || ps.ctx.kind === mode)) {
+    const T = ps.tl;
+    return {kind: 'puzzle', S: T.states[T.k], viewer: ps.P.viewer, lines: T.lines.map((l, i) => `${i + 1}. ${l}`), code: ps.P.code, current: T.k};
+  }
+  if (ps && (mode === 'puzzles' || ps.ctx.kind === mode)) return {kind: 'puzzle', S: ps.S, viewer: ps.P.viewer, lines: ps.P.log, code: ps.P.code};
+  return null;
+}
+function updateFab(){
+  const fab = $('fab'), src = historySource();
+  fab.hidden = !src || !src.lines.length;
+  // Sit above the bottom sheet when it's open on a phone.
+  const coach = $('coach'), open = (coach.classList.contains('open') || coach.classList.contains('tlmode')) && innerWidth < 900;
+  fab.style.bottom = open ? `${coach.offsetHeight + 14}px` : '';
+}
+function openHistory(){
+  const src = historySource(); if (!src) return;
+  const hz = humanizer(src.viewer), v = H.getPlayerView(src.S, src.viewer);
+  const bySuit = v.suits.map(s => [s, v.discardPile.filter(d => d.suit === s).map(d => d.rank).sort()]).filter(([, r]) => r.length);
+  const youRe = new RegExp(`\\bP${src.viewer}\\b`);
+  $('pop').innerHTML = `<div class="popcard" role="document">
+      <div class="pophead"><h2 id="popTitle">Game history</h2><button class="x" data-pop="close" aria-label="Close history">×</button></div>
+      ${src.code ? `<p class="pid">Puzzle ${codeChip(src.code)}</p>` : ''}
+      <p class="muted">${src.lines.length} moves${src.kind === 'puzzle' ? ' before your turn. Tap a move to open the timeline there.' : ' so far.'}</p>
+      <ol class="log hist">${src.lines.map((l, i) => `<li class="${youRe.test(l) ? 'you' : ''}">${src.kind === 'puzzle' ? `<button class="tlmove ${src.current === i + 1 ? 'cur' : ''}" data-hk="${i + 1}">${hz(l)}</button>` : hz(l)}</li>`).join('')}</ol>
+      <h2 style="margin-top:14px;font-size:18px">Discard pile <span class="muted" style="font-weight:500">${v.discardPile.length}</span></h2>
+      ${bySuit.length ? `<div class="discs">${bySuit.map(([s, ranks]) => `<div><span class="disc-ic" style="background:${TINT[s]}">${icon(s)}</span><b>${esc(s)}</b> ${ranks.join(' ')}</div>`).join('')}</div>` : '<p class="muted">Nothing discarded yet.</p>'}
+      ${src.kind === 'puzzle' ? '<div class="go"><button data-pop="timeline">Open the timeline</button></div>' : ''}
+    </div>`;
+  lastFocus = document.activeElement;
+  $('pop').hidden = false; document.body.classList.add('popped');
+  const list = $('pop').querySelector('.hist'), cur = list.querySelector('.cur');
+  list.scrollTop = cur ? cur.parentElement.offsetTop - list.clientHeight / 2 : list.scrollHeight;
+  $('pop').querySelector('.x').focus();
+  wireCopy($('pop'));
+  $('pop').querySelectorAll('[data-pop]').forEach(b => b.onclick = () => {
+    closeHistory();
+    if (b.dataset.pop === 'timeline') openTimeline(ps.P.actions.length, false);
+  });
+  $('pop').querySelectorAll('[data-hk]').forEach(b => b.onclick = () => {
+    closeHistory();
+    if (ps?.tl) timelineControl('seek', +b.dataset.hk); else openTimeline(+b.dataset.hk, false);
+  });
+}
+function closeHistory(){
+  if ($('pop').hidden) return;
+  $('pop').hidden = true; document.body.classList.remove('popped');
+  lastFocus?.focus?.();
 }
 
 // ------------------------------------------------------------------ timeline
@@ -384,11 +467,16 @@ function timelineControl(t, value){
       T.timer = setInterval(() => {
         if (ps?.tl !== T) return clearInterval(T.timer);
         T.k++; if (T.k >= N) stop();
-        timelineStage(); timelineCoachState();
+        timelineRefresh();
       }, 1400);
     }
   }
-  timelineStage(); timelineCoachState();
+  timelineRefresh();
+}
+function timelineRefresh(){
+  timelineStage();
+  if (phone()) timelineBar(); else timelineCoachState();
+  updateFab();
 }
 function timelineCoach(head){
   const {P, result} = ps, T = ps.tl, N = T.states.length - 1, hz = humanizer(P.viewer);
@@ -408,6 +496,27 @@ function timelineCoach(head){
 }
 
 // ------------------------------------------------------------------ puzzle view
+const phone = () => innerWidth < 600;
+/** The phone timeline: a slim bar with the move, the controls, and a list icon for every move. */
+function timelineBar(){
+  const T = ps.tl, N = T.states.length - 1, hz = humanizer(ps.P.viewer);
+  const text = T.k === 0 ? 'The deal' : hz(T.lines[T.k - 1]);
+  $('coach').innerHTML = `<div class="tlbar">
+      <div class="tltext"><b>${text}</b><small>Move ${T.k} of ${N}${T.k === T.start ? ' · puzzle position' : T.k > T.start ? ' · after the answer' : ''}</small></div>
+      <input type="range" id="tlRange" min="0" max="${N}" step="1" value="${T.k}" aria-label="Move number">
+      <div class="tlbtns">
+        <button class="ib" data-t="prev" aria-label="Previous move" ${T.k === 0 ? 'disabled' : ''}>‹</button>
+        <button class="ib main" data-t="auto" aria-label="${T.timer ? 'Pause' : 'Play'}">${T.timer ? '❚❚' : '▶'}</button>
+        <button class="ib" data-t="next" aria-label="Next move" ${T.k === N ? 'disabled' : ''}>›</button>
+        <button class="ib" data-t="puzzle" aria-label="Jump to the puzzle position">⤓</button>
+        <button class="ib" data-t="list" aria-label="All moves"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4" cy="6" r="1.4" fill="currentColor"/><circle cx="4" cy="12" r="1.4" fill="currentColor"/><circle cx="4" cy="18" r="1.4" fill="currentColor"/></svg></button>
+        <button class="ib" data-t="close" aria-label="Close the timeline">×</button>
+      </div></div>`;
+  const c = $('coach');
+  c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => b.dataset.t === 'list' ? openHistory() : timelineControl(b.dataset.t));
+  $('tlRange').oninput = e => timelineControl('seek', +e.target.value);
+}
+
 function renderPuzzle(){
   const {P, S, result, sel, ctx} = ps;
   const hz = humanizer(P.viewer);
@@ -416,13 +525,20 @@ function renderPuzzle(){
   const c = $('coach');
 
   if (ps.tl) {
+    if (phone()) {
+      // Focus view: the table and the control bar share the screen; the header steps aside.
+      sheet(false); c.classList.add('tlmode'); document.body.classList.add('tlview');
+      timelineStage(); timelineBar();
+      if (scrollY) scrollTo({top: 0});
+      return;
+    }
     sheet(true);
     timelineStage(); timelineCoach(head); wirePid();
     return;
   }
   $('stage').innerHTML = tableHTML(S, P.viewer, {marks: marksFor(), canAct: !result, badge: result ? CAT[P.category] : 'Your move'});
-  wireTable(t => { if (!ps.result) { ps.sel = {type:'clue', target:t, clue:null}; ps.report = null; render(); } },
-            o => { if (!ps.result) { ps.sel = {type:'card', order:o}; ps.report = null; render(); } });
+  wireTable(t => { if (!ps.result) { ps.sel = {type:'clue', target:t, clue:null}; ps.report = null; sheetMin = false; render(); } },
+            o => { if (!ps.result) { ps.sel = {type:'card', order:o}; ps.report = null; sheetMin = false; render(); } });
   sheet(!!(sel || result || ps.report));
 
   if (ps.report) {
@@ -444,8 +560,7 @@ function renderPuzzle(){
       <p class="muted">What happened in the game: ${hz(P.verified)}.</p>
       <div class="go"><button data-x="watch">Watch it play out</button><button class="alt" data-x="again">Try again</button><button class="alt" data-x="next">${nextLabel}</button></div>
       <div class="go"><button class="alt" data-x="timeline">Whole game timeline</button></div>
-      <details><summary>Why not the others</summary>${others.map(m => `<div class="move"><b>${hz(H.describeAction(S, m.action))}</b>${hz(m.reason)}</div>`).join('')}</details>
-      ${contextHTML(S, P.viewer, P.log, false)}`;
+      <details><summary>Why not the others</summary>${others.map(m => `<div class="move"><b>${hz(H.describeAction(S, m.action))}</b>${hz(m.reason)}</div>`).join('')}</details>`;
     c.querySelectorAll('[data-x]').forEach(b => b.onclick = () => resultAction(b.dataset.x));
     wirePid();
     return;
@@ -467,7 +582,7 @@ function renderPuzzle(){
 }
 
 function answer(action){
-  ps.result = H.checkAnswer(ps.P, action); ps.sel = null; ps.report = null;
+  ps.result = H.checkAnswer(ps.P, action); ps.sel = null; ps.report = null; sheetMin = false;
   ps.rated = record(ps.P, ps.result.verdict);
   if (ps.ctx.kind === 'daily' && prog.daily) { prog.daily.res[ps.P.id] ??= ps.result.verdict; finishDailyIfDone(); saveProgress(); }
   render();
@@ -857,8 +972,23 @@ function renderNav(){
   $('prev').onclick = () => openPuzzle(ps.list, ps.idx - 1, ps.ctx);
   $('next').onclick = () => openPuzzle(ps.list, ps.idx + 1, ps.ctx);
 }
+let sheetMin = false;
 function render(){
   if (!all.length) return;
+  $('coach').classList.remove('tlmode'); document.body.classList.remove('tlview');
+  renderScreen();
+  addHandle();
+  updateFab();
+}
+/** On phones an open panel gets a handle to shrink it out of the way, and to bring it back. */
+function addHandle(){
+  const c = $('coach'), open = c.classList.contains('open') && innerWidth < 900;
+  c.classList.toggle('min', open && sheetMin);
+  if (!open) return;
+  c.insertAdjacentHTML('afterbegin', `<button class="grab" aria-label="${sheetMin ? 'Show the panel' : 'Shrink the panel'}" aria-expanded="${!sheetMin}"><i></i><span>${sheetMin ? 'Show panel' : 'Hide panel'}</span></button>`);
+  c.querySelector('.grab').onclick = () => { sheetMin = !sheetMin; c.classList.toggle('min', sheetMin); render(); };
+}
+function renderScreen(){
   document.querySelectorAll('.tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.mode === mode ? 'page' : 'false'));
   renderNav();
   const solved = solvedCount(), rt = `Rating ${prog.rating.r}`;
@@ -892,10 +1022,16 @@ function route(){
   if (mode === 'play') botTurn();
 }
 
-addEventListener('hashchange', route);
+addEventListener('hashchange', () => { closeHistory(); route(); });
+$('fab').onclick = openHistory;
+// The phone layout puts the history button on the table's top line instead.
+$('stage').addEventListener('click', e => { if (e.target.closest('[data-hist]')) openHistory(); });
+$('pop').onclick = e => { if (e.target === $('pop')) closeHistory(); };
+addEventListener('resize', updateFab);
 addEventListener('keydown', e => {
   if (e.target.closest('textarea,input,select')) return;
   if (mode === 'puzzles' && ps && !ps.sel && !ps.tl) { if (e.key === 'ArrowRight') openPuzzle(ps.list, ps.idx + 1, ps.ctx); if (e.key === 'ArrowLeft') openPuzzle(ps.list, ps.idx - 1, ps.ctx); }
+  if (e.key === 'Escape' && !$('pop').hidden) return closeHistory();
   if (e.key === 'Escape') { if (ps) { ps.sel = null; ps.report = null; if (ps.tl) return timelineControl('close'); } if (game) game.sel = null; render(); }
   if (ps?.tl && mode !== 'play') { if (e.key === 'ArrowRight') { e.preventDefault(); timelineControl('next'); } if (e.key === 'ArrowLeft') { e.preventDefault(); timelineControl('prev'); } }
 });
