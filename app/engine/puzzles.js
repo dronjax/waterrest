@@ -204,7 +204,7 @@ export function generatePuzzles(opts) {
     const minGap = opts.minGap ?? 10;
     const easy = new Set(['play', 'discard-chop']);
     const capFor = (k) => Math.max(1, Math.ceil(opts.count * (easy.has(k) ? (opts.easyShare ?? 0.15) : maxShare)));
-    const tag = opts.config?.rainbowSuits?.length ? 'rainbow' : 'std';
+    const tag = opts.config?.suits?.includes('rainbow') ? 'rainbow' : 'std';
     const puzzles = [];
     const perCategory = new Map();
     for (let i = 0; i < maxGames && puzzles.length < opts.count; i++) {

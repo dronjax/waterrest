@@ -14,7 +14,9 @@ const CAT = {'play':'Known play','play-clue':'Play clue','save':'Save','bridge':
 const STAT_CATS = ['play','discard-chop','discard-trash','play-clue','save','bridge','bluff-clue'];
 const VERDICT = {correct:'Correct',good:'Playable, not best',weak:'Weak',mistake:'Mistake'};
 
-const isRainbowGame = p => p.setup.config.rainbowSuits.length > 0;
+const isRainbowGame = p => p.setup.config.suits.includes('rainbow');
+const RAINBOW_BG = 'linear-gradient(135deg,#ff8a8a,#ffd36b,#6fd69a,#7aa8ff,#c38bff)';
+const clueBg = suit => suit === 'rainbow' ? RAINBOW_BG : HEX[suit];
 const LESSONS = [
   {id:'chop', icon:'green', title:'Your chop', blurb:'Discard the oldest unclued card.',
    rule:['Your chop is your oldest card that has no clue on it. When you discard, it’s always the chop.','You can’t discard while all 8 clue tokens are available, so a full clue bank means someone has to clue.','Discarding gives a clue token back, which is often the right move when nothing better is waiting.'],
@@ -29,7 +31,7 @@ const LESSONS = [
    rule:['Colour clues and number clues are both play clues by default.','When a clue touches several new cards, the focus is the one most likely to be playable. Ties go to the newest.','A number clue that touches the chop focuses the chop.','Only the focus is promised playable; the other touched cards just learn something.'],
    pick:p=>p.category==='play-clue'},
   {id:'save', icon:'red', title:'Saves', blurb:'Protect a unique card on someone’s chop.',
-   rule:['A number clue that touches the chop and lands on a unique card means “don’t discard this”.','A colour clue on a rainbow card on the chop is a save too: rainbow cards are all unique.','On a card that isn’t unique, the same clue is just a play clue.','Saved cards wait until they’re known to be playable.'],
+   rule:['A number clue that touches the chop and lands on a unique card means “don’t discard this”.','A rainbow clue on a rainbow card on the chop is a save too: every rainbow card is unique.','On a card that isn’t unique, the same clue is just a play clue.','Saved cards wait until they’re known to be playable.'],
    pick:p=>p.category==='save'},
   {id:'bridge', icon:'green', title:'Bridges and waiting', blurb:'Fill the gap under a clued card.',
    rule:['If a play clue lands on a card that isn’t playable yet, the missing cards are in other hands.','Whoever holds the next missing card plays it: from a clued card, or blind from the slot that was their newest when the clue was given.','Each missing card comes from a different player. Nobody blind-plays twice for one clue.','Reverse: if the clued player sees the bridge card in someone’s newest slot, they wait. If that player has their turn and doesn’t bridge, the clued card was a direct play.'],
@@ -37,8 +39,8 @@ const LESSONS = [
   {id:'bluff', icon:'purple', title:'Bluffs', blurb:'A blind play that doesn’t connect.',
    rule:['Only the player right after the clue giver can be bluffed.','From their seat a bluff looks like a bridge, so they blind-play their newest card.','If it plays but doesn’t connect, the clued card is one away from playable. Hold it.','Nobody else tries to bridge it afterwards.'],
    pick:p=>p.category==='bluff-clue' || (p.category==='bridge' && p.verified.startsWith('bluffed'))},
-  {id:'rainbow', icon:'rainbow', title:'Rainbow games', blurb:'Six suits, and every colour clue touches rainbow.',
-   rule:['The rainbow suit (the jellyfish) has one copy of each number, so every rainbow card is unique.','Every colour clue touches rainbow cards, and nobody can clue “rainbow” by name.','A card that responds to two different colour clues must be rainbow.'],
+  {id:'rainbow', icon:'rainbow', title:'Rainbow games', blurb:'A sixth colour where every card is unique.',
+   rule:['Rainbow (the jellyfish) is a sixth colour with its own clue. Red, yellow and the rest don’t touch it.','It has one copy of each number, so every rainbow card is unique: lose one and that stack stops there.','A rainbow clue on a rainbow card on the chop is a save, just like a number clue on a unique card.','Rainbow 5s and every other rainbow card on the chop need saving before anything else.'],
    pick:p=>isRainbowGame(p) && ['save','play-clue','play'].includes(p.category)},
 ];
 
@@ -239,12 +241,13 @@ function pickerHTML(S, viewer, sel){
   const same = (a, b) => a && b && a.kind === b.kind && (a.suit ?? a.rank) === (b.suit ?? b.rank);
   const chip = cl => {
     const n = H.clueTouches(S, t, cl).length;
-    const style = cl.kind === 'suit' ? `style="background:${HEX[cl.suit]}"` : '';
+    const style = cl.kind === 'suit' ? `style="background:${clueBg(cl.suit)}"` : '';
     return `<button class="chip ${cl.kind === 'suit' ? 'c' : ''} ${same(cl, sel.clue) ? 'on' : ''}" ${style} ${n && !none ? '' : 'disabled'} data-clue='${esc(JSON.stringify(cl))}' aria-label="${esc(H.clueName(cl))}">${esc(H.clueName(cl))}</button>`;
   };
   const touched = sel.clue ? H.clueTouches(S, t, sel.clue).map(o => S.hands[t].indexOf(o) + 1) : [];
   const name = sel.clue ? H.clueName(sel.clue) : '';
-  const rb = S.config.rainbowSuits.length ? ' Rainbow cards (jellyfish) are touched by every colour clue.' : '';
+  const rb = S.config.rainbowSuits.length ? ' Rainbow cards (jellyfish) are touched by every colour clue.'
+    : S.config.suits.includes('rainbow') ? ' Rainbow (the jellyfish) is its own colour, and every rainbow card is unique.' : '';
   return `<h2>Clue P${t}</h2>
     <p class="muted">${none ? 'No clue tokens left.' : sel.clue ? `${esc(name[0].toUpperCase() + name.slice(1))} touches slot${touched.length > 1 ? 's' : ''} ${touched.join(', ')}.` : 'Name a colour or a number. Options that touch nothing are greyed out.' + rb}</p>
     <div class="chips">${H.clueableSuits(S.config).map(s => chip({kind:'suit', suit:s})).join('')}</div>
@@ -544,7 +547,7 @@ function animateMove(before, after, rects){
     h.touched.forEach((o, i) => at(o)?.animate(
       [{transform: 'translateY(0) scale(1)'}, {transform: 'translateY(-16px) scale(1.08)'}, {transform: 'translateY(-8px) scale(1)'}],
       {duration: 520, delay: i * 70, easing: 'cubic-bezier(.3,1.4,.5,1)'}));
-    tag(`.row[data-p="${h.target}"] .hand`, `clue ${H.clueName(h.clue)}`, h.clue.kind === 'suit' ? HEX[h.clue.suit] : null);
+    tag(`.row[data-p="${h.target}"] .hand`, `clue ${H.clueName(h.clue)}`, h.clue.kind === 'suit' ? clueBg(h.clue.suit) : null);
     pulse('.tokens');
     return;
   }
@@ -1034,7 +1037,7 @@ function renderPlay(){
     $('stage').innerHTML = `<h2>Play a game</h2>
       <p class="muted">You’re P0. The other seats are bots that play exactly by the table’s conventions.</p>
       <p><b>Players</b></p><div class="chips">${[2,3,4,5].map(n => `<button class="chip ${cfg.players === n ? 'on' : ''}" data-n="${n}">${n}</button>`).join('')}</div>
-      <label class="toggle"><input type="checkbox" id="optRainbow" ${cfg.rainbow ? 'checked' : ''}> Rainbow suit (six suits, jellyfish)</label>
+      <label class="toggle"><input type="checkbox" id="optRainbow" ${cfg.rainbow ? 'checked' : ''}> Rainbow as a sixth colour (jellyfish, one of each number)</label>
       <label class="toggle"><input type="checkbox" id="optCoach" ${cfg.coach ? 'checked' : ''}> Coach me: grade each of my moves</label>
       <div class="go"><button data-start>Deal</button></div>`;
     $('stage').querySelectorAll('[data-n]').forEach(b => b.onclick = () => { cfg.players = +b.dataset.n; render(); });
@@ -1067,7 +1070,7 @@ function renderPlay(){
     game.recorded = true;
     const sc = H.score(S), max = H.maxPossibleScore(S.config);
     prog.games.played++; prog.games.best = Math.max(prog.games.best, sc);
-    if (sc === max) { if (S.config.rainbowSuits.length) prog.games.rainbowPerfect++; else prog.games.perfect++; }
+    if (sc === max) { if (S.config.suits.includes('rainbow')) prog.games.rainbowPerfect++; else prog.games.perfect++; }
     checkBadges(); saveProgress(); saveGame();
   }
   const endText = {perfect: 'A perfect show: every stack complete.', strikeout: 'Three strikes. The animals woke up.', 'deck-out': 'The deck ran out and the final round is done.'}[S.status];

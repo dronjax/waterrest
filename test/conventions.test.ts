@@ -11,6 +11,7 @@ import {
   gradeAction,
   legalActions,
   RAINBOW_VARIANT,
+  MULTICOLOR_VARIANT,
   readClue,
   recommend,
   score,
@@ -53,19 +54,27 @@ const clue = (target: number, v: string | number): Action => ({
 });
 const find = (moves: ReturnType<typeof recommend>, a: Action) => moves.find((m) => actionKey(m.action) === actionKey(a))!;
 
-test('rainbow: one copy each, touched by every color, never named', () => {
+test('rainbow: a sixth color with its own clue, one copy of each number', () => {
   const g = game([P0, ['m3', 'y3', 'g3', 'b3', 'p4']], RAINBOW_VARIANT);
   assert.equal(g.cards.length, 55);
   assert.equal(g.cards.filter((x) => x.suit === 'rainbow').length, 5);
-  assert.match(validateAction(g, clue(1, 'rainbow'))!, /cannot be named/);
+  assert.match(validateAction(g, clue(1, 'red'))!, /touch at least one/, 'red does not touch rainbow');
+  const after = applyAction(g, clue(1, 'rainbow'));
+  const h = after.history[0]!;
+  assert.ok(h.type === 'clue');
+  assert.deepEqual(h.touched, [5]);
+  assert.deepEqual(after.knowledge[5]!.possibleSuits, ['rainbow']);
+  assert.ok(!after.knowledge[6]!.possibleSuits.includes('rainbow'));
+});
 
+test('multicolor variant: every color touches rainbow, and it is never named', () => {
+  const g = game([P0, ['m3', 'y3', 'g3', 'b3', 'p4']], MULTICOLOR_VARIANT);
+  assert.match(validateAction(g, clue(1, 'rainbow'))!, /cannot be named/);
   const after = applyAction(g, clue(1, 'red'));
   const h = after.history[0]!;
   assert.ok(h.type === 'clue');
-  assert.deepEqual(h.touched, [5], 'red touches the rainbow 3 only');
+  assert.deepEqual(h.touched, [5]);
   assert.deepEqual(after.knowledge[5]!.possibleSuits, ['red', 'rainbow']);
-  assert.ok(!after.knowledge[6]!.possibleSuits.includes('rainbow'), 'untouched cards cannot be rainbow');
-  assert.ok(!after.knowledge[6]!.possibleSuits.includes('red'));
 });
 
 test('play clue: the best move clues a playable card', () => {
@@ -100,13 +109,24 @@ test('save: the receiver holds a saved card instead of playing it', () => {
   assert.ok(moves[0]!.score > find(moves, play(5)).score);
 });
 
-test('save: a color clue on a rainbow chop card is a save', () => {
+test('save: a rainbow clue on a rainbow chop card is a save', () => {
   const g = game([P0, ['m3', 'y3', 'g3', 'b3', 'p4']], RAINBOW_VARIANT, 6);
   const moves = recommend(g);
-  const red = find(moves, clue(1, 'red'));
-  assert.equal(red.kind, 'save');
-  assert.equal(red.score, 90);
+  const rb = find(moves, clue(1, 'rainbow'));
+  assert.equal(rb.kind, 'save');
+  assert.equal(rb.score, 90);
   assert.equal(find(moves, clue(1, 3)).kind, 'save');
+  assert.equal(find(moves, clue(1, 'red')), undefined, 'red touches nothing, so it is not a legal clue');
+});
+
+test('save: in multicolor, any color clue on a rainbow chop card is a save', () => {
+  const g = game([P0, ['m3', 'y3', 'g3', 'b3', 'p4']], MULTICOLOR_VARIANT, 6);
+  assert.equal(find(recommend(g), clue(1, 'red')).kind, 'save');
+});
+
+test('a color clue on a normal suit at the chop is still a play clue, not a save', () => {
+  const g = game([P0, ['y5', 'g3', 'b3', 'p4', 'y3']], RAINBOW_VARIANT, 6);
+  assert.notEqual(find(recommend(g), clue(1, 'yellow')).kind, 'save');
 });
 
 test('number clue on a non-unique chop card is a play clue', () => {
@@ -287,4 +307,27 @@ test('bluff: only the player right after the giver can be bluffed', () => {
   const bluff = find(recommend(g2), clue(3, 'red'));
   assert.equal(bluff.kind, 'bluff-clue');
   assert.match(bluff.reason, /player 1 will blind-play/);
+});
+
+test('several known 1s: play the one nearest the chop first', () => {
+  // Player 0 holds red 1 on the chop (order 0) and yellow 1 in the middle (order 2).
+  let g = game([['r1', 'b2', 'y1', 'g4', 'p3'], ['y3', 'g3', 'b3', 'p4', 'y4']]);
+  g = applyAction(g, clue(1, 3));
+  g = applyAction(g, clue(0, 1)); // touches both 1s
+  const [best] = recommend(g);
+  assert.equal(best!.kind, 'play');
+  assert.deepEqual(best!.action, play(0), 'the chop-side 1 goes first');
+  assert.match(best!.reason, /nearest your chop/);
+  assert.ok(find(recommend(g), play(2)).score < best!.score - 3, 'the newer 1 is a clear second choice');
+});
+
+test('clued 1s stay known playable after another copy of one suit is played', () => {
+  // Player 1 is clued 1 on three cards; then a green 1 elsewhere is played. Their 1s can't be green now.
+  let g = game([['b2', 'g4', 'y4', 'g1', 'p3'], ['y3', 'r1', 'b1', 'p4', 'y1'], ['g2', 'b4', 'p2', 'y2', 'b3']]);
+  g = applyAction(g, clue(1, 1));   // P0 clues 1 to P1: touches red 1, blue 1, yellow 1 (and the chop)
+  g = applyAction(g, clue(0, 1));   // P1 clues 1 to P0: the green 1
+  g = applyAction(g, discard(10));  // P2 discards
+  g = applyAction(g, play(3));      // P0 plays green 1
+  const p1 = recommend(g);
+  assert.equal(p1[0]!.kind, 'play', 'P1 knows its 1s are playable');
 });

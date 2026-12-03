@@ -2,7 +2,7 @@
 
 A Hanabi trainer built around one table's conventions. Puzzles come from real games played by a convention bot, so every answer can be checked against what actually happened.
 
-The cards are sleeping water animals: each suit's colour is its clue colour, and the number of dozing animals (plus the corner numbers) is its rank. Rainbow is the jellyfish.
+The cards are sleeping water animals: each suit's colour is its clue colour, and the number of dozing animals (plus the corner numbers) is its rank. Rainbow is the jellyfish: a sixth colour with its own clue and one copy of each number. (The multicolor variant, where every colour touches rainbow, is also supported as `MULTICOLOR_VARIANT`.)
 
 ## What's in here
 
@@ -60,13 +60,14 @@ It works offline after the first visit.
 ## The conventions
 
 1. **Discard** the oldest unclued card (the chop). No discarding at 8 clues.
-2. **Play** newest first.
+2. **Play** newest first, except 1s: with several known 1s, play the one nearest the chop first (it's the one you'd lose next). Every 1 a 1 clue touches is playable.
 3. **Every clue is a play clue** unless it's a save.
-4. **Save:** a number clue, or a colour clue on a rainbow card, that touches the chop and lands on a unique card. On a non-unique card it's still a play clue.
+4. **Save:** a number clue, or a rainbow clue on a rainbow card, that touches the chop and lands on a unique card. On a non-unique card it's still a play clue.
 5. **Focus:** the newly touched card most likely to be playable (ties go to the newest). A number clue on the chop focuses the chop.
 6. **Bridge:** if a play clue lands on a card that isn't playable yet, whoever holds the next missing card plays it, from a clued card or blind from the slot that was their newest when the clue was given. Each missing card comes from a different player.
 7. **Reverse (wait and see):** if the receiver sees the bridge card in someone's newest slot, they wait. If that player has their turn and doesn't bridge, it was a direct play.
-8. **Bluff:** only the player right after the clue giver can be bluffed. If their blind play plays but doesn't connect, the clued card is one away from playable.
+8. **Leave it to the next seat:** a play clue that isn't urgent can wait for a player between you and the receiver when you have a play of your own.
+9. **Bluff:** only the player right after the clue giver can be bluffed. If their blind play plays but doesn't connect, the clued card is one away from playable.
 
 Self-play with these conventions averages about 20 points across 2 to 4 players with no strikeouts.
 

@@ -1,7 +1,16 @@
 import { IllegalActionError, RANKS, RANK_COPIES, } from './types.js';
 export const DEFAULT_SUITS = ['red', 'yellow', 'green', 'blue', 'purple'];
-/** Five colors plus a rainbow suit: one copy of each rank, touched by every color clue. */
+/**
+ * The table's rainbow variant: rainbow is a sixth color with its own clue and
+ * one copy of each rank, so every rainbow card is unique. Red doesn't touch it.
+ */
 export const RAINBOW_VARIANT = {
+    suits: [...DEFAULT_SUITS, 'rainbow'],
+    rainbowSuits: [],
+    uniqueSuits: ['rainbow'],
+};
+/** The multicolor variant some tables play: every color clue touches rainbow, and it can't be named. */
+export const MULTICOLOR_VARIANT = {
     suits: [...DEFAULT_SUITS, 'rainbow'],
     rainbowSuits: ['rainbow'],
     uniqueSuits: ['rainbow'],

@@ -123,8 +123,10 @@ export function liveOptions(state, note) {
         const top = state.stacks[id.suit] ?? 0;
         if (id.rank === top + 1)
             return true; // playable now
+        // A convention-clued card is never one that's since been played: a play option is used up,
+        // and a saved card was the last copy, so nobody else could have played it.
         if (id.rank <= top)
-            return note.meaning !== 'play'; // a saved card can end up a duplicate
+            return false;
         if (isSave(state, note.meaning, note.clue, id))
             return true; // saved, not waiting on anything
         // Waiting on the next card of its suit. When did that card become needed?
@@ -176,6 +178,10 @@ export function isBridgeable(state, id, exclude) {
             return false;
     }
     return true;
+}
+/** A color clue naming a suit whose cards are all unique (rainbow) can be a save, like a number clue. */
+function namesUniqueSuit(state, clue) {
+    return clue.kind === 'suit' && state.config.uniqueSuits.includes(clue.suit);
 }
 // ---------------------------------------------------------------- reading clues
 /**
@@ -233,7 +239,7 @@ export function readClue(before, after, target, clue, hidden = []) {
     const cands = knowledgeCandidates(after, focus, viewHidden).map((c) => c.id);
     const saveable = (id) => meaning === 'play-or-save' &&
         isCritical(after, id) &&
-        (clue.kind === 'rank' || isRainbow(after.config, id.suit));
+        (clue.kind === 'rank' || namesUniqueSuit(after, clue) || isRainbow(after.config, id.suit));
     // Bluff: the player right after the giver (not the receiver) may blind-play
     // a playable card that doesn't connect. The clued card is then one away.
     const seat = (giver + 1) % after.config.numPlayers;
@@ -285,6 +291,17 @@ export function analyzeGame(state) {
                     stacksAtClue: { ...g.stacks },
                     bluffSeat: r.bluffSeat,
                 });
+                // A 1 clue promises every 1 it newly touches is playable, not just the focus.
+                if (h.clue.kind === 'rank' && h.clue.rank === 1) {
+                    for (const o of r.newlyTouched) {
+                        if (o === r.focus)
+                            continue;
+                        const ones = knowledgeCandidates(next, o, [h.target]).map((c) => c.id).filter((id) => isPlayable(next, id));
+                        if (ones.length === 0)
+                            continue;
+                        notes.set(o, { ...notes.get(r.focus), meaning: 'play', allowed: ones, unclear: false });
+                    }
+                }
             }
         }
         g = next;
@@ -295,7 +312,7 @@ export function analyzeGame(state) {
 function isSave(state, meaning, clue, id) {
     return (meaning === 'play-or-save' &&
         isCritical(state, id) &&
-        (clue.kind === 'rank' || isRainbow(state.config, id.suit)));
+        (clue.kind === 'rank' || namesUniqueSuit(state, clue) || isRainbow(state.config, id.suit)));
 }
 /**
  * Does the current player hold a missing card for someone else's play clue?
@@ -373,6 +390,7 @@ export function recommend(state) {
         ];
     }));
     const describe = (cands) => cands.map((c) => cardName(c.id)).join(', ');
+    const myKnownPlay = [...mine.values()].some((m) => m.allPlayable);
     /** Does a teammate already know they have a play? Then they won't discard next turn. */
     const hasKnownPlay = (p) => state.hands[p].some((o) => {
         const cands = cardCandidates(state, o, p, notes, [p, me]);
@@ -399,11 +417,17 @@ export function recommend(state) {
                 };
             }
             if (info.allPlayable) {
+                // Known 1s: play the one nearest the chop first. It's the one you'd lose next,
+                // so it's the more important 1. Other known plays go newest first.
+                const isOne = info.cands.every((c) => c.id.rank === 1);
+                const otherOnes = [...mine.values()].filter((m) => m !== info && m.allPlayable && m.cands.every((c) => c.id.rank === 1)).length;
                 return {
                     action: a,
                     kind: 'play',
-                    score: 80 - info.slot * 0.5,
-                    reason: `Known playable: it can only be ${describe(info.cands)}. Newest plays go first.`,
+                    score: isOne ? 84 + 4 * info.slot : 80 - info.slot * 0.5,
+                    reason: isOne && otherOnes
+                        ? `Known playable 1 (${describe(info.cands)}). With several 1s, play the one nearest your chop first: it's the one you'd lose next.`
+                        : `Known playable: it can only be ${describe(info.cands)}. Newest plays go first.`,
                 };
             }
             const note = notes.get(a.cardOrder);
@@ -529,6 +553,13 @@ export function recommend(state) {
                     (urgent ? ', and they are about to discard.' : '.'),
             };
         }
+        if (a.clue.kind === 'rank' && a.clue.rank === 1) {
+            const dead = r.newlyTouched.find((o) => !isPlayable(state, state.cards[o]));
+            if (dead !== undefined) {
+                return { action: a, kind: 'bad-clue', score: -55,
+                    reason: `${label} also touches the ${cardName(state.cards[dead])}, and every 1 a 1 clue touches gets played: a strike.` };
+            }
+        }
         const holder = alreadyClued(focus, r.focus);
         if (holder >= 0) {
             return {
@@ -559,6 +590,13 @@ export function recommend(state) {
             score += 3 * extra - 2 * junk;
             if (distance === 1)
                 score += 2;
+            // Not urgent, and someone sitting between you and the receiver can give it in time.
+            const between = Array.from({ length: distance - 1 }, (_, i) => (me + 1 + i) % n);
+            const urgent = r.focus === chopOf(state, t) || isCritical(state, focus);
+            if (!urgent && between.length > 0 && myKnownPlay) {
+                score -= 12;
+                why.push(`${between.map(playerName).join(' or ')} can give this clue before ${who}'s turn, and you have a play`);
+            }
             if (r.focusMargin > 1e-9 && r.focusMargin < 0.1) {
                 score -= 15;
                 why.push('but the focus is a close call and could be misread');

@@ -284,7 +284,7 @@ export function generatePuzzles(opts: GenerateOptions): Puzzle[] {
   const easy = new Set<MoveKind>(['play', 'discard-chop']);
   const capFor = (k: MoveKind) =>
     Math.max(1, Math.ceil(opts.count * (easy.has(k) ? (opts.easyShare ?? 0.15) : maxShare)));
-  const tag = opts.config?.rainbowSuits?.length ? 'rainbow' : 'std';
+  const tag = opts.config?.suits?.includes('rainbow') ? 'rainbow' : 'std';
 
   const puzzles: Puzzle[] = [];
   const perCategory = new Map<MoveKind, number>();
