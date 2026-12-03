@@ -1,0 +1,678 @@
+// WaterRest: Hanabi puzzles, lessons, a daily set, games against convention bots, and progress.
+import * as H from './engine/index.js';
+
+{
+// ------------------------------------------------------------------ constants
+const ANIMAL = {red:'crab',yellow:'duck',green:'turtle',blue:'whale',purple:'octopus',rainbow:'jellyfish'};
+const HEX = {red:'#e5484d',yellow:'#f2c14b',green:'#3fb36b',blue:'#3b82f6',purple:'#a463e0',rainbow:'#d9c8ff'};
+const TINT = {red:'#ffe1df',yellow:'#fff1c9',green:'#d9f4e2',blue:'#dbe8ff',purple:'#eee0fb',rainbow:'linear-gradient(135deg,#ffd6d6,#fff1c4,#d7f5df,#d9e6ff,#ecdcff)'};
+const INK = {red:'#a7262b',yellow:'#9a6a00',green:'#22713f',blue:'#1d4fb8',purple:'#6a2fa8',rainbow:'#6b4fb3'};
+const SPOTS = {1:[[25,36]],2:[[19,25],[31,47]],3:[[17,21],[25,36],[33,51]],4:[[17,24],[33,24],[17,48],[33,48]],5:[[17,21],[33,21],[25,36],[17,51],[33,51]]};
+const SIZE = {1:31,2:22,3:18,4:18,5:16};
+const CAT = {'play':'Known play','play-clue':'Play clue','save':'Save','bridge':'Bridge or bluff','bluff-clue':'Bluff','discard-chop':'Discard','discard-trash':'Discard trash'};
+const STAT_CATS = ['play','discard-chop','discard-trash','play-clue','save','bridge','bluff-clue'];
+const VERDICT = {correct:'Correct',good:'Playable, not best',weak:'Weak',mistake:'Mistake'};
+
+const isRainbowGame = p => p.setup.config.rainbowSuits.length > 0;
+const LESSONS = [
+  {id:'chop', icon:'green', title:'Your chop', blurb:'Discard the oldest unclued card.',
+   rule:['Your chop is your oldest card that has no clue on it. When you discard, it’s always the chop.','You can’t discard while all 8 clue tokens are available, so a full clue bank means someone has to clue.','Discarding gives a clue token back, which is often the right move when nothing better is waiting.'],
+   pick:p=>p.category==='discard-chop'},
+  {id:'trash', icon:'purple', title:'Known trash', blurb:'Throw away cards that can never be played.',
+   rule:['A card is trash once its spot has already been played, or a card it needs is gone for good.','When clues tell you a card is trash, discard it ahead of your chop: it costs nothing.'],
+   pick:p=>p.category==='discard-trash'},
+  {id:'play', icon:'yellow', title:'Playing what you know', blurb:'Play cards the clues prove are playable.',
+   rule:['If every card your clues allow would be playable right now, play it.','With several known plays, play the newest first.'],
+   pick:p=>p.category==='play'},
+  {id:'playclue', icon:'blue', title:'Play clues and focus', blurb:'Every clue says “play this” unless it’s a save.',
+   rule:['Colour clues and number clues are both play clues by default.','When a clue touches several new cards, the focus is the one most likely to be playable. Ties go to the newest.','A number clue that touches the chop focuses the chop.','Only the focus is promised playable; the other touched cards just learn something.'],
+   pick:p=>p.category==='play-clue'},
+  {id:'save', icon:'red', title:'Saves', blurb:'Protect a unique card on someone’s chop.',
+   rule:['A number clue that touches the chop and lands on a unique card means “don’t discard this”.','A colour clue on a rainbow card on the chop is a save too: rainbow cards are all unique.','On a card that isn’t unique, the same clue is just a play clue.','Saved cards wait until they’re known to be playable.'],
+   pick:p=>p.category==='save'},
+  {id:'bridge', icon:'green', title:'Bridges and waiting', blurb:'Fill the gap under a clued card.',
+   rule:['If a play clue lands on a card that isn’t playable yet, the missing cards are in other hands.','Whoever holds the next missing card plays it: from a clued card, or blind from the slot that was their newest when the clue was given.','Each missing card comes from a different player. Nobody blind-plays twice for one clue.','Reverse: if the clued player sees the bridge card in someone’s newest slot, they wait. If that player has their turn and doesn’t bridge, the clued card was a direct play.'],
+   pick:p=>p.category==='bridge' && p.verified.startsWith('bridged')},
+  {id:'bluff', icon:'purple', title:'Bluffs', blurb:'A blind play that doesn’t connect.',
+   rule:['Only the player right after the clue giver can be bluffed.','From their seat a bluff looks like a bridge, so they blind-play their newest card.','If it plays but doesn’t connect, the clued card is one away from playable. Hold it.','Nobody else tries to bridge it afterwards.'],
+   pick:p=>p.category==='bluff-clue' || (p.category==='bridge' && p.verified.startsWith('bluffed'))},
+  {id:'rainbow', icon:'rainbow', title:'Rainbow games', blurb:'Six suits, and every colour clue touches rainbow.',
+   rule:['The rainbow suit (the jellyfish) has one copy of each number, so every rainbow card is unique.','Every colour clue touches rainbow cards, and nobody can clue “rainbow” by name.','A card that responds to two different colour clues must be rainbow.'],
+   pick:p=>isRainbowGame(p) && ['save','play-clue','play'].includes(p.category)},
+];
+
+// ------------------------------------------------------------------ helpers
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const seeded = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const hashStr = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 2147483647, 7) || 1;
+const icon = suit => `<svg viewBox="0 0 40 40" aria-hidden="true"><use href="#a-${suit}-0"/></svg>`;
+
+function animals(suit, rank, seed = 0){
+  const s = SIZE[rank], ink = INK[suit];
+  const crowd = SPOTS[rank].map(([x, y], i) => `<use href="#a-${suit}-${(seed + i) % 3}" x="${x - s/2}" y="${y - s/2}" width="${s}" height="${s}"/>`).join('');
+  return `<svg viewBox="0 0 50 70" aria-hidden="true" font-family="M PLUS Rounded 1c, system-ui, sans-serif"><text x="5" y="13" font-size="11" font-weight="800" fill="${ink}">${rank}</text><text x="45" y="65" font-size="11" font-weight="800" fill="${ink}" text-anchor="end">${rank}</text>${crowd}</svg>`;
+}
+
+// ------------------------------------------------------------------ progress (device + synced)
+const emptyProgress = () => ({done:{}, stats:{}, daily:null, streak:{last:null, count:0}, updated:0});
+let prog = emptyProgress();
+try { prog = {...emptyProgress(), ...JSON.parse(localStorage.getItem('waterrest-progress') || 'null')}; } catch {}
+let cloud = null, uid = null, writing = false, pending = false, writeTimer = null, synced = false;
+
+function mergeProgress(a, b){
+  const rank = v => ({correct:3, good:2, weak:1, mistake:0}[v] ?? -1);
+  const done = {...a.done};
+  for (const [k, v] of Object.entries(b.done || {})) if (rank(v) > rank(done[k])) done[k] = v;
+  const stats = {...a.stats};
+  for (const [k, v] of Object.entries(b.stats || {})) if (!stats[k] || v.t > stats[k].t) stats[k] = v;
+  const newer = (b.updated || 0) > (a.updated || 0) ? b : a;
+  return {done, stats, daily: newer.daily, streak: newer.streak || a.streak, updated: Math.max(a.updated || 0, b.updated || 0)};
+}
+function saveProgress(){
+  prog.updated = Date.now();
+  try { localStorage.setItem('waterrest-progress', JSON.stringify(prog)); } catch {}
+  if (!cloud || !uid) return;
+  clearTimeout(writeTimer);
+  writeTimer = setTimeout(flush, 1200);
+}
+async function flush(){
+  if (writing) { pending = true; return; }
+  writing = true;
+  try { await cloud.doc(`data/users/${uid}/progress`).set(JSON.parse(JSON.stringify(prog))); }
+  catch { /* stays on this device */ }
+  writing = false;
+  if (pending) { pending = false; flush(); }
+}
+async function connectCloud(){
+  try {
+    const [db, user] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]);
+    if (!db || !user) return;
+    const id = await user.id();
+    if (!id) return;
+    cloud = db; uid = id;
+    const snap = await db.doc(`data/users/${uid}/progress`).get();
+    if (snap.exists) prog = mergeProgress(prog, snap.data());
+    synced = true;
+    saveProgress();
+    render();
+  } catch { /* progress stays on this device */ }
+}
+
+function record(P, verdict){
+  const first = prog.done[P.id] === undefined;
+  if (first) {
+    const s = prog.stats[P.category] ||= {t:0, c:0};
+    s.t++; if (verdict === 'correct') s.c++;
+  }
+  if (prog.done[P.id] !== 'correct') prog.done[P.id] = verdict;
+  saveProgress();
+}
+const accuracy = cat => { const s = prog.stats[cat]; return s && s.t >= 3 ? s.c / s.t : 0.5; };
+
+// ------------------------------------------------------------------ reports
+async function sendReport(P, chosen, note){
+  const item = {puzzle: P.id, move: H.actionKey(chosen.action), verdict: chosen.kind, note: note.slice(0, 1000), at: new Date().toString()};
+  let local = [];
+  try { local = JSON.parse(localStorage.getItem('waterrest-reports') || '[]'); } catch {}
+  local.push(item);
+  try { localStorage.setItem('waterrest-reports', JSON.stringify(local.slice(-200))); } catch {}
+  if (!cloud || !uid) return {saved: 'device', all: local};
+  try {
+    const ref = cloud.doc(`reports/${uid}`);
+    const snap = await ref.get();
+    const items = snap.exists ? [...(snap.data().items || [])] : [];
+    items.push(item);
+    await ref.set({items: items.slice(-200)});
+    return {saved: 'cloud', all: local};
+  } catch { return {saved: 'device', all: local}; }
+}
+
+// ------------------------------------------------------------------ text
+function humanizer(viewer){
+  return t => esc(t)
+    .replace(/\bplayer (\d)\b/g, (_, d) => +d === viewer ? 'you' : `P${d}`)
+    .replace(/\bP(\d)\b/g, (m, d) => +d === viewer ? `${m} (you)` : m);
+}
+function moveText(before, h){
+  const who = `P${h.player}`;
+  if (h.type === 'clue') {
+    const slots = before.hands[h.target].map((o, i) => h.touched.includes(o) ? i + 1 : 0).filter(Boolean);
+    return `${who} clues ${H.clueName(h.clue)} to P${h.target} (slot${slots.length > 1 ? 's' : ''} ${slots.join(', ')})`;
+  }
+  const what = `${H.cardName(h.card)} from slot ${h.slot + 1}`;
+  if (h.type === 'discard') return `${who} discards ${what}`;
+  return h.success ? `${who} plays ${what}` : `${who} misplays ${what}: strike`;
+}
+function knowText(S, o){
+  const k = S.knowledge[o];
+  const kinds = k.possibleSuits.length === S.config.suits.length ? 'any colour' : k.possibleSuits.join(' or ');
+  const counts = k.possibleRanks.length === 5 ? 'any number' : k.possibleRanks.join(', ');
+  return `${k.clued ? 'Clued. ' : 'Not clued. '}Could be ${kinds} · ${counts}.`;
+}
+
+// ------------------------------------------------------------------ table
+function face(S, o, cls){
+  const c = S.cards[o], k = S.knowledge[o];
+  return `<span class="card f-${c.suit} ${k.clued ? 'clued' : ''} ${cls}" role="img" aria-label="${esc(H.cardName(c))}${k.clued ? ', clued' : ''}">${animals(c.suit, c.rank, o)}</span>`;
+}
+function back(S, o, cls){
+  const k = S.knowledge[o];
+  const one = k.possibleSuits.length === 1 ? k.possibleSuits[0] : null;
+  const rank = k.possibleRanks.length === 1 ? k.possibleRanks[0] : 0;
+  const ghost = one ? `<svg class="ghost" viewBox="0 0 40 40" aria-hidden="true"><use href="#a-${one}-0"/></svg>` : '';
+  const kn = rank ? `<b class="kn">${rank}</b>` : '';
+  const pips = k.possibleSuits.length < S.config.suits.length && !one ? `<span class="pips">${k.possibleSuits.map(s => `<i style="background:${HEX[s]}"></i>`).join('')}</span>` : '';
+  const ranks = !rank && k.possibleRanks.length < 5 ? `<span class="ranks">${k.possibleRanks.join(' ')}</span>` : '';
+  const label = `${one ?? 'unknown colour'}, ${rank || 'unknown number'}${k.clued ? ', clued' : ''}`;
+  return `<span class="card back ${one ? 'k-' + one : ''} ${k.clued ? 'clued' : ''} ${cls}" role="img" aria-label="${esc(label)}">${ghost}${kn}${ranks}${pips}</span>`;
+}
+
+/** Draws a table from `viewer`'s seat. opts: marks {ans, mine, hit, sel}, reveal (show your own cards), canAct, badge, caption, labels. */
+function tableHTML(S, viewer, opts = {}){
+  const v = H.getPlayerView(S, viewer), n = v.numPlayers, m = opts.marks || {};
+  const has = (set, o) => set && set.has(o);
+  const cls = o => [has(m.ans, o) && 'ans', has(m.mine, o) && 'mine', has(m.hit, o) && 'hit', m.sel === o && 'sel'].filter(Boolean).join(' ');
+  const tokens = Array.from({length: v.maxClueTokens}, (_, i) => `<i class="${i < v.clueTokens ? 'on' : ''}"></i>`).join('');
+  const fuse = Array.from({length: v.maxStrikes}, (_, i) => `<i class="${i < v.strikes ? 'on' : ''}"></i>`).join('');
+  const order = Array.from({length: n - 1}, (_, i) => (viewer + 1 + i) % n);
+  const lastClue = [...S.history].reverse().find(h => h.type === 'clue');
+  const turnTag = p => S.status === 'ongoing' && S.currentPlayer === p ? '<em class="turn">to move</em>' : '';
+  const spot = s => {
+    const r = v.stacks[s];
+    const pic = r ? `<span class="card f-${s}" role="img" aria-label="${esc(s)} up to ${r}">${animals(s, r, r)}</span>` : `<span class="pool" role="img" aria-label="no ${esc(s)} played yet">${icon(s)}</span>`;
+    return `<div class="spot">${pic}<span>${esc(s)}</span></div>`;
+  };
+  const disabled = opts.canAct ? '' : 'disabled';
+  return `
+    <div class="status">
+      <span>Clues <span class="tokens">${tokens}</span> <b>${v.clueTokens}</b></span>
+      <span class="fuse">Strikes${fuse}</span>
+      <span>Deck <b>${v.drawPileSize}</b>${v.turnsLeft !== null ? ' · final round' : ''}</span>
+      ${opts.badge ? `<span class="badge">${esc(opts.badge)}</span>` : ''}
+    </div>
+    <div class="stacks" style="--n:${v.suits.length}">${v.suits.map(spot).join('')}</div>
+    ${order.map((p, i) => `
+      <div class="row">
+        <div class="who"><b>${esc(opts.labels?.[p] ?? 'P' + p)}</b>${i === 0 ? '<em>next</em>' : ''}${turnTag(p)}${lastClue && lastClue.player === p ? '<em>gave the last clue</em>' : ''}</div>
+        <div class="hand">${S.hands[p].map((o, j) => `<button class="slot" data-target="${p}" ${disabled} aria-label="Give P${p} a clue (slot ${j + 1})">${face(S, o, cls(o))}<small>${j + 1}</small></button>`).join('')}</div>
+      </div>`).join('')}
+    <div class="row me">
+      <div class="who"><b>You</b> P${viewer}${turnTag(viewer)}${opts.canAct ? ' · tap a card to play or discard it' : ''}</div>
+      <div class="hand">${S.hands[viewer].map((o, j) => `<button class="slot" data-card="${o}" ${disabled} aria-label="Your slot ${j + 1}">${opts.reveal ? face(S, o, cls(o)) : back(S, o, cls(o))}<small>${j + 1}</small></button>`).join('')}</div>
+    </div>
+    ${opts.caption ? `<div class="caption">${opts.caption}</div>` : ''}`;
+}
+
+/** The shared move picker: card actions and the clue picker. Returns HTML; wire with wirePicker. */
+function pickerHTML(S, viewer, sel){
+  if (sel?.type === 'card') {
+    const slot = S.hands[viewer].indexOf(sel.order) + 1;
+    const full = S.clueTokens >= S.config.maxClueTokens;
+    return `<h2>Your slot ${slot}</h2><p class="muted">${esc(knowText(S, sel.order))}</p>
+      <div class="go"><button data-act="play">Play it</button><button class="alt" data-act="discard" ${full ? 'disabled' : ''}>Discard it</button><button class="alt" data-act="cancel">Cancel</button></div>
+      ${full ? '<p class="muted">You can’t discard with all 8 clues available.</p>' : ''}`;
+  }
+  const t = sel.target, none = S.clueTokens === 0;
+  const same = (a, b) => a && b && a.kind === b.kind && (a.suit ?? a.rank) === (b.suit ?? b.rank);
+  const chip = cl => {
+    const n = H.clueTouches(S, t, cl).length;
+    const style = cl.kind === 'suit' ? `style="background:${HEX[cl.suit]}"` : '';
+    return `<button class="chip ${cl.kind === 'suit' ? 'c' : ''} ${same(cl, sel.clue) ? 'on' : ''}" ${style} ${n && !none ? '' : 'disabled'} data-clue='${esc(JSON.stringify(cl))}' aria-label="${esc(H.clueName(cl))}">${esc(H.clueName(cl))}</button>`;
+  };
+  const touched = sel.clue ? H.clueTouches(S, t, sel.clue).map(o => S.hands[t].indexOf(o) + 1) : [];
+  const name = sel.clue ? H.clueName(sel.clue) : '';
+  const rb = S.config.rainbowSuits.length ? ' Rainbow cards (jellyfish) are touched by every colour clue.' : '';
+  return `<h2>Clue P${t}</h2>
+    <p class="muted">${none ? 'No clue tokens left.' : sel.clue ? `${esc(name[0].toUpperCase() + name.slice(1))} touches slot${touched.length > 1 ? 's' : ''} ${touched.join(', ')}.` : 'Name a colour or a number. Options that touch nothing are greyed out.' + rb}</p>
+    <div class="chips">${H.clueableSuits(S.config).map(s => chip({kind:'suit', suit:s})).join('')}</div>
+    <div class="chips">${[1,2,3,4,5].map(r => chip({kind:'rank', rank:r})).join('')}</div>
+    <div class="go"><button data-act="give" ${sel.clue ? '' : 'disabled'}>Give clue</button><button class="alt" data-act="cancel">Cancel</button></div>`;
+}
+function wirePicker(root, sel, onAction, onChange){
+  root.querySelectorAll('[data-clue]').forEach(b => b.onclick = () => { sel.clue = JSON.parse(b.dataset.clue); onChange(); });
+  root.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+    const act = b.dataset.act;
+    if (act === 'cancel') return onAction(null);
+    if (act === 'play' || act === 'discard') return onAction({type: act, cardOrder: sel.order});
+    if (act === 'give') return onAction({type:'clue', target: sel.target, clue: sel.clue});
+  });
+}
+function wireTable(onTarget, onCard){
+  $('stage').querySelectorAll('[data-target]').forEach(b => b.onclick = () => onTarget(+b.dataset.target));
+  $('stage').querySelectorAll('[data-card]').forEach(b => b.onclick = () => onCard(+b.dataset.card));
+}
+function sheet(open){ $('coach').classList.toggle('open', open); document.body.classList.toggle('sheet', open); }
+function contextHTML(S, viewer, log, openLog){
+  const hz = humanizer(viewer);
+  const items = log.slice(-8).map(l => `<li class="${new RegExp(`\\bP${viewer}\\b`).test(l) ? 'you' : ''}">${hz(l)}</li>`).join('');
+  const v = H.getPlayerView(S, viewer);
+  const discards = v.discardPile.map(d => `<span style="background:${TINT[d.suit]}">${icon(d.suit)}${d.rank}</span>`).join('') || '<span class="muted">None yet</span>';
+  return `<details ${openLog ? 'open' : ''}><summary>Last moves</summary><ol class="log">${items || '<li class="muted">No moves yet</li>'}</ol></details>
+    <details><summary>Discard pile (${v.discardPile.length})</summary><div class="disc">${discards}</div></details>`;
+}
+
+// ------------------------------------------------------------------ app state
+let all = [];
+let mode = 'puzzles';
+let filter = 'all';
+// The puzzle session is shared by Puzzles, Learn and Daily.
+let ps = null; // {list, idx, P, S, sel, result, replay, report, ctx}
+let lesson = null; // {L, intro}
+let game = null; // {S, setup, coach, sel, feedback, hint, timer, log}
+
+function filtered(){
+  if (filter === 'all') return all;
+  if (filter === 'rainbow') return all.filter(isRainbowGame);
+  return all.filter(p => filter.split(',').includes(p.category));
+}
+function openPuzzle(list, idx, ctx){
+  idx = (idx + list.length) % list.length;
+  const P = list[idx];
+  ps = {list, idx, P, S: H.loadPuzzle(P), sel: null, result: null, replay: null, report: null, ctx};
+  if (ctx.kind === 'browse') history.replaceState(null, '', '#' + P.id);
+  render(); scrollTo({top: 0});
+}
+
+// ------------------------------------------------------------------ puzzle view (Puzzles, Learn, Daily)
+function marksFor(){
+  const {S, P, result, sel} = ps;
+  const m = {ans: new Set(), mine: new Set(), hit: new Set(), sel: sel?.type === 'card' ? sel.order : null};
+  const touched = a => a.type === 'clue' ? H.clueTouches(S, a.target, a.clue) : [a.cardOrder];
+  if (result) {
+    P.answers.forEach(a => touched(a).forEach(o => m.ans.add(o)));
+    if (result.verdict !== 'correct') touched(result.chosen.action).forEach(o => m.mine.add(o));
+  } else if (sel?.type === 'clue' && sel.clue) H.clueTouches(S, sel.target, sel.clue).forEach(o => m.hit.add(o));
+  return m;
+}
+
+function renderPuzzle(){
+  const {P, S, result, sel, replay, ctx} = ps;
+  const hz = humanizer(P.viewer);
+  // Stage: the table, or a replay step.
+  if (replay) {
+    const k = replay.k, St = replay.states[k];
+    let caption = `Position before your move <small>Step 0 of ${replay.states.length - 1}</small>`;
+    const marks = {hit: new Set()};
+    if (k > 0) {
+      const h = St.history.at(-1);
+      if (h.type === 'clue') h.touched.forEach(o => marks.hit.add(o));
+      const last = k === replay.states.length - 1;
+      caption = `${hz(moveText(replay.states[k - 1], h))}${k === 1 ? ' (the answer)' : ''}<small>Step ${k} of ${replay.states.length - 1}${last ? ` · this is where it paid off: ${hz(P.verified)}` : ''}</small>`;
+    }
+    $('stage').innerHTML = tableHTML(St, P.viewer, {marks, reveal: true, badge: 'Replay', caption});
+  } else {
+    $('stage').innerHTML = tableHTML(S, P.viewer, {marks: marksFor(), canAct: !result, badge: result ? CAT[P.category] : 'Your move'});
+    wireTable(t => { if (!ps.result) { ps.sel = {type:'clue', target:t, clue:null}; render(); } },
+              o => { if (!ps.result) { ps.sel = {type:'card', order:o}; render(); } });
+  }
+
+  // Coach panel.
+  const c = $('coach');
+  const head = ctx.kind === 'learn' ? `<p class="muted">${esc(lesson.L.title)} · practice ${ps.idx + 1} of ${ps.list.length}</p>`
+    : ctx.kind === 'daily' ? `<p class="muted">Daily 10 · puzzle ${ps.idx + 1}</p>${dailyDots()}` : '';
+  sheet(!!(sel || result));
+
+  if (result && replay) {
+    const k = replay.k, last = replay.states.length - 1;
+    c.innerHTML = `${head}<h2>What happened next</h2>
+      <p class="muted">The real game, move by move. Your cards are shown face up.</p>
+      <div class="go step"><button class="alt" data-r="prev" ${k === 0 ? 'disabled' : ''} aria-label="Previous move">‹</button><button data-r="auto">${replay.timer ? 'Pause' : 'Play'}</button><button class="alt" data-r="next" ${k === last ? 'disabled' : ''} aria-label="Next move">›</button></div>
+      <div class="go"><button class="alt" data-r="close">Back to the answer</button></div>`;
+    c.querySelectorAll('[data-r]').forEach(b => b.onclick = () => replayControl(b.dataset.r));
+    return;
+  }
+  if (result) {
+    const yours = result.chosen, verdict = result.verdict;
+    const best = P.answers.map(a => P.ranking.find(m => H.actionKey(m.action) === H.actionKey(a)));
+    const others = P.ranking.filter(m => !P.answers.some(a => H.actionKey(a) === H.actionKey(m.action)) && H.actionKey(m.action) !== H.actionKey(yours.action) && m.kind !== 'fill-in-clue').slice(0, 3);
+    const nextLabel = ctx.kind === 'learn' ? (ps.idx + 1 < ps.list.length ? 'Next practice' : 'Finish lesson') : ctx.kind === 'daily' ? (ps.idx + 1 < ps.list.length ? 'Next puzzle' : 'See results') : 'Next puzzle';
+    const report = ps.report;
+    c.innerHTML = `${head}
+      <div class="verdict v-${verdict}">${VERDICT[verdict]}</div>
+      <p class="muted">${esc(CAT[P.category])} · difficulty ${P.difficulty} of 5</p>
+      ${verdict === 'correct' ? '' : `<div class="move yours"><b>${hz(H.describeAction(S, yours.action))}</b>${hz(yours.reason)}</div>`}
+      ${best.map(m => `<div class="move best"><b>${verdict === 'correct' && H.actionKey(m.action) === H.actionKey(yours.action) ? 'Your move: ' : 'Best: '}${hz(H.describeAction(S, m.action))}</b>${hz(m.reason)}</div>`).join('')}
+      <p class="muted">What happened in the game: ${hz(P.verified)}.</p>
+      <div class="go"><button data-x="watch">Watch it play out</button><button class="alt" data-x="again">Try again</button><button class="alt" data-x="next">${nextLabel}</button></div>
+      <details><summary>Why not the others</summary>${others.map(m => `<div class="move"><b>${hz(H.describeAction(S, m.action))}</b>${hz(m.reason)}</div>`).join('')}</details>
+      ${report ? reportHTML(report) : '<button class="link" data-x="report">This answer seems wrong</button>'}
+      ${contextHTML(S, P.viewer, P.log, false)}`;
+    c.querySelectorAll('[data-x]').forEach(b => b.onclick = () => resultAction(b.dataset.x));
+    if (report) wireReport();
+    return;
+  }
+  if (sel) {
+    c.innerHTML = head + pickerHTML(S, P.viewer, sel);
+    wirePicker(c, sel, a => a ? answer(a) : (ps.sel = null, render()), render);
+    return;
+  }
+  const lessonRule = ctx.kind === 'learn' ? `<details><summary>The rule</summary><ul>${lesson.L.rule.map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>` : '';
+  c.innerHTML = `${head}<h2>What’s your move?</h2>
+    <p class="muted">Tap one of your cards to play or discard it, or tap a teammate’s hand to give a clue.</p>
+    ${lessonRule}${contextHTML(S, P.viewer, P.log, true)}`;
+}
+
+function answer(action){
+  ps.result = H.checkAnswer(ps.P, action); ps.sel = null;
+  record(ps.P, ps.result.verdict);
+  if (ps.ctx.kind === 'daily' && prog.daily) { prog.daily.res[ps.P.id] ??= ps.result.verdict; finishDailyIfDone(); saveProgress(); }
+  render();
+  if (innerWidth < 900) {
+    $('coach').scrollTop = 0;
+    const el = document.querySelector('.card.mine, .card.ans');
+    if (el) scrollTo({top: el.getBoundingClientRect().top + scrollY - innerHeight * 0.14, behavior: 'smooth'});
+  }
+}
+function resultAction(x){
+  if (x === 'again') { ps.result = null; ps.sel = null; ps.report = null; render(); }
+  if (x === 'watch') {
+    const states = [ps.S];
+    for (const a of ps.P.future) states.push(H.applyAction(states.at(-1), a));
+    ps.replay = {states, k: 0, timer: null};
+    render(); replayControl('auto');
+  }
+  if (x === 'report') { ps.report = {note: '', status: null}; render(); }
+  if (x === 'next') {
+    if (ps.ctx.kind === 'learn' && ps.idx + 1 >= ps.list.length) { lesson.intro = 'done'; ps = null; return render(); }
+    if (ps.ctx.kind === 'daily' && ps.idx + 1 >= ps.list.length) { ps = null; return render(); }
+    openPuzzle(ps.list, ps.idx + 1, ps.ctx);
+  }
+}
+function replayControl(r){
+  const R = ps.replay, last = R.states.length - 1;
+  const stop = () => { clearInterval(R.timer); R.timer = null; };
+  if (r === 'prev') { stop(); R.k = Math.max(0, R.k - 1); }
+  if (r === 'next') { stop(); R.k = Math.min(last, R.k + 1); }
+  if (r === 'close') { stop(); ps.replay = null; }
+  if (r === 'auto') {
+    if (R.timer) stop();
+    else {
+      if (R.k === last) R.k = 0;
+      R.timer = setInterval(() => { if (!ps?.replay) return clearInterval(R.timer); R.k++; if (R.k >= last) stop(); render(); }, 1600);
+    }
+  }
+  render();
+}
+function reportHTML(r){
+  if (r.status) return `<p class="muted">${esc(r.status)}</p>${r.copy ? '<div class="go"><button class="alt" data-rep="copy">Copy reports</button></div>' : ''}`;
+  return `<label for="reportNote"><b>What looks wrong?</b></label>
+    <textarea id="reportNote" placeholder="For example: at our table this would be a save, not a play clue."></textarea>
+    <div class="go"><button data-rep="send">Send report</button><button class="alt" data-rep="cancel">Cancel</button></div>`;
+}
+function wireReport(){
+  $('coach').querySelectorAll('[data-rep]').forEach(b => b.onclick = async () => {
+    const what = b.dataset.rep;
+    if (what === 'cancel') { ps.report = null; return render(); }
+    if (what === 'copy') { try { await navigator.clipboard.writeText(JSON.stringify(ps.report.copy, null, 1)); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } return; }
+    const note = $('reportNote').value.trim();
+    b.disabled = true;
+    const res = await sendReport(ps.P, ps.result.chosen, note);
+    ps.report = res.saved === 'cloud'
+      ? {status: 'Saved. Ask Claude to review your WaterRest reports and it can read them.'}
+      : {status: 'Saved on this device. Copy your reports to send them to Claude.', copy: res.all};
+    render();
+  });
+}
+
+// ------------------------------------------------------------------ Learn
+function lessonPuzzles(L){
+  return all.filter(L.pick).sort((a, b) => a.difficulty - b.difficulty || (a.id < b.id ? -1 : 1)).slice(0, 3);
+}
+function lessonScore(L){
+  const ps3 = lessonPuzzles(L);
+  return {n: ps3.length, ok: ps3.filter(p => prog.done[p.id] === 'correct').length};
+}
+function renderLearn(){
+  sheet(false);
+  if (!lesson) {
+    $('stage').innerHTML = `<h2>Learn the table’s conventions</h2>
+      <p class="muted">Eight short lessons, each with the rule and three practice puzzles from real games.</p>
+      <div class="list">${LESSONS.map((L, i) => { const s = lessonScore(L); return `<button class="lesson" data-l="${i}">
+        <span class="ic" style="background:${TINT[L.icon]}">${icon(L.icon)}</span>
+        <span><b>${i + 1}. ${esc(L.title)}</b><span>${esc(L.blurb)}</span></span>
+        <span class="mark ${s.ok >= 2 ? 'done' : ''}">${s.ok >= 2 ? '✓ ' : ''}${s.ok}/${s.n}</span></button>`; }).join('')}</div>`;
+    $('stage').querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lesson = {L: LESSONS[+b.dataset.l], intro: 'rule'}; render(); scrollTo({top:0}); });
+    $('coach').innerHTML = `<h2>How it works</h2><p class="muted">Read the rule, then solve the three puzzles. Two out of three marks the lesson done. Every puzzle is a real position from a convention game, so you can watch how the answer played out.</p>`;
+    return;
+  }
+  const L = lesson.L, s = lessonScore(L);
+  $('stage').innerHTML = `<p class="muted"><button class="link" data-back>All lessons</button></p>
+    <div style="display:flex;align-items:center;gap:12px"><span class="lesson ic" style="display:grid;place-items:center;width:56px;height:56px;border-radius:14px;background:${TINT[L.icon]}">${icon(L.icon)}</span><h2>${esc(L.title)}</h2></div>
+    <ul>${L.rule.map(r => `<li style="margin:8px 0">${esc(r)}</li>`).join('')}</ul>
+    ${lesson.intro === 'done' ? `<p><b>${s.ok >= 2 ? 'Lesson done.' : 'Nearly there.'}</b> You got ${s.ok} of ${s.n} right.</p>` : ''}
+    <div class="go"><button data-start>${lesson.intro === 'done' ? 'Practise again' : 'Start practice'}</button>${lesson.intro === 'done' && LESSONS.indexOf(L) + 1 < LESSONS.length ? '<button class="alt" data-nextl>Next lesson</button>' : ''}</div>`;
+  $('stage').querySelector('[data-back]').onclick = () => { lesson = null; render(); };
+  $('stage').querySelector('[data-start]').onclick = () => openPuzzle(lessonPuzzles(L), 0, {kind:'learn'});
+  const nl = $('stage').querySelector('[data-nextl]');
+  if (nl) nl.onclick = () => { lesson = {L: LESSONS[LESSONS.indexOf(L) + 1], intro: 'rule'}; render(); };
+  $('coach').innerHTML = `<h2>${esc(L.title)}</h2><p class="muted">${esc(L.blurb)}</p><p class="muted">Practice puzzles: ${s.ok} of ${s.n} solved.</p>`;
+}
+
+// ------------------------------------------------------------------ Daily 10
+function buildDaily(){
+  const date = today();
+  if (prog.daily?.date === date) return prog.daily;
+  const rand = seeded(hashStr(date + (uid || 'local')));
+  const pool = all.filter(p => prog.done[p.id] !== 'correct');
+  const src = pool.length >= 10 ? pool : all;
+  const weight = p => 1 + 3 * (1 - accuracy(p.category));
+  const picked = [], taken = new Set();
+  while (picked.length < 10 && taken.size < src.length) {
+    const total = src.reduce((n, p) => n + (taken.has(p.id) ? 0 : weight(p)), 0);
+    let x = rand() * total;
+    for (const p of src) { if (taken.has(p.id)) continue; x -= weight(p); if (x <= 0) { picked.push(p.id); taken.add(p.id); break; } }
+  }
+  prog.daily = {date, ids: picked, res: {}, finished: false};
+  saveProgress();
+  return prog.daily;
+}
+function dailyDots(){
+  const d = prog.daily; if (!d) return '';
+  return `<div class="dots" aria-label="Daily progress">${d.ids.map((id, i) => `<i class="${d.res[id] || ''} ${ps && ps.idx === i ? 'now' : ''}"></i>`).join('')}</div>`;
+}
+function finishDailyIfDone(){
+  const d = prog.daily;
+  if (!d || d.finished || Object.keys(d.res).length < d.ids.length) return;
+  d.finished = true;
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  const yesterday = `${y.getFullYear()}-${String(y.getMonth()+1).padStart(2,'0')}-${String(y.getDate()).padStart(2,'0')}`;
+  prog.streak = {last: d.date, count: prog.streak?.last === yesterday ? (prog.streak.count || 0) + 1 : 1};
+}
+function renderDaily(){
+  sheet(false);
+  const d = buildDaily();
+  const list = d.ids.map(id => all.find(p => p.id === id)).filter(Boolean);
+  const answered = list.filter(p => d.res[p.id]).length, right = list.filter(p => d.res[p.id] === 'correct').length;
+  const weak = STAT_CATS.filter(c => prog.stats[c]?.t >= 3).sort((a, b) => accuracy(a) - accuracy(b))[0];
+  $('stage').innerHTML = `<h2>Daily 10</h2>
+    <p class="muted">${esc(d.date)} · a fresh set each day, weighted toward what you miss most.</p>
+    ${dailyDots()}
+    <div class="kpis"><div><span class="big">${answered}/10</span><small>answered</small></div><div><span class="big">${right}</span><small>correct</small></div><div><span class="big">${prog.streak?.count || 0}</span><small>day streak</small></div></div>
+    <div class="go"><button data-go>${answered === 0 ? 'Start' : answered < list.length ? 'Continue' : 'Review'}</button></div>`;
+  $('stage').querySelector('[data-go]').onclick = () => {
+    const first = list.findIndex(p => !d.res[p.id]);
+    openPuzzle(list, first < 0 ? 0 : first, {kind:'daily'});
+  };
+  $('coach').innerHTML = `<h2>${answered === list.length ? 'Done for today' : 'Today’s set'}</h2>
+    <p class="muted">${weak ? `Your weakest spot right now: ${esc(CAT[weak].toLowerCase())}s, so you’ll see more of those.` : 'Answer a few more puzzles and the set will start leaning toward your weak spots.'}</p>`;
+}
+
+// ------------------------------------------------------------------ Progress
+function renderProgress(){
+  sheet(false);
+  const solved = Object.values(prog.done).filter(v => v === 'correct').length;
+  const tried = Object.keys(prog.done).length;
+  const lessonsDone = LESSONS.filter(L => lessonScore(L).ok >= 2).length;
+  const rows = STAT_CATS.map(c => {
+    const s = prog.stats[c] || {t: 0, c: 0};
+    const pct = s.t ? Math.round(100 * s.c / s.t) : 0;
+    return `<div class="bar"><span>${esc(CAT[c])}</span><span class="track"><span class="fill ${pct < 60 ? 'low' : ''}" style="width:${pct}%;display:block"></span></span><span>${s.t ? `${pct}% · ${s.c}/${s.t}` : 'not yet'}</span></div>`;
+  }).join('');
+  $('stage').innerHTML = `<h2>Your progress</h2>
+    <div class="kpis"><div><span class="big">${solved}</span><small>puzzles solved of ${all.length}</small></div><div><span class="big">${tried ? Math.round(100 * solved / tried) : 0}%</span><small>first-try accuracy</small></div><div><span class="big">${lessonsDone}/${LESSONS.length}</span><small>lessons done</small></div><div><span class="big">${prog.streak?.count || 0}</span><small>day streak</small></div></div>
+    <h2 style="margin-top:22px">Accuracy by lesson type</h2>
+    <p class="muted">Counted on your first try at each puzzle.</p>
+    <div class="bars">${rows}</div>`;
+  $('coach').innerHTML = `<h2>Saved ${synced ? 'to your account' : 'on this device'}</h2>
+    <p class="muted">${synced ? 'Your progress follows you to any device where you open WaterRest signed in.' : 'Open WaterRest signed in to Claude to keep progress across devices.'}</p>
+    <div class="go"><button class="alt" data-reset>Reset progress</button></div><p class="muted" id="resetNote"></p>`;
+  const r = $('coach').querySelector('[data-reset]');
+  r.onclick = () => {
+    if (r.dataset.armed) { prog = emptyProgress(); saveProgress(); render(); return; }
+    r.dataset.armed = '1'; r.textContent = 'Tap again to reset'; $('resetNote').textContent = 'This clears solved puzzles, stats and your streak.';
+  };
+}
+
+// ------------------------------------------------------------------ Play against bots
+const BOT_DELAY = 750;
+function newGame(cfg){
+  const seed = Math.floor(Math.random() * 1e9);
+  const setup = {numPlayers: cfg.players, seed, config: cfg.rainbow ? H.RAINBOW_VARIANT : undefined};
+  game = {setup, cfg, S: H.createGame(setup), sel: null, feedback: null, hint: null, timer: null};
+  saveGame(); render(); botTurn();
+}
+function saveGame(){ try { localStorage.setItem('waterrest-game', JSON.stringify(game ? {setup: game.setup, cfg: game.cfg, actions: game.S.history.map(h => h.type === 'clue' ? {type:'clue', target:h.target, clue:h.clue} : {type:h.type, cardOrder:h.card.order})} : null)); } catch {} }
+function loadGame(){
+  try {
+    const g = JSON.parse(localStorage.getItem('waterrest-game') || 'null');
+    if (g) game = {setup: g.setup, cfg: g.cfg, S: H.replay(g.setup, g.actions), sel: null, feedback: null, hint: null, timer: null};
+  } catch { game = null; }
+}
+function botTurn(){
+  clearTimeout(game?.timer);
+  if (!game || game.S.status !== 'ongoing' || game.S.currentPlayer === 0 || mode !== 'play') return;
+  game.timer = setTimeout(() => {
+    if (!game || mode !== 'play') return;
+    game.S = H.applyAction(game.S, H.recommend(game.S)[0].action);
+    saveGame(); render(); botTurn();
+  }, BOT_DELAY);
+}
+function playMove(action){
+  const before = game.S;
+  game.feedback = game.cfg.coach ? {...H.gradeAction(before, action), before} : null;
+  game.S = H.applyAction(before, action);
+  game.sel = null; game.hint = null;
+  saveGame(); render(); botTurn();
+}
+function renderPlay(){
+  if (!game) {
+    sheet(false);
+    const cfg = renderPlay.cfg ||= {players: 3, rainbow: false, coach: true};
+    $('stage').innerHTML = `<h2>Play a game</h2>
+      <p class="muted">You’re P0. The other seats are bots that play exactly by the table’s conventions.</p>
+      <p><b>Players</b></p><div class="chips">${[2,3,4,5].map(n => `<button class="chip ${cfg.players === n ? 'on' : ''}" data-n="${n}">${n}</button>`).join('')}</div>
+      <label class="toggle"><input type="checkbox" id="optRainbow" ${cfg.rainbow ? 'checked' : ''}> Rainbow suit (six suits, jellyfish)</label>
+      <label class="toggle"><input type="checkbox" id="optCoach" ${cfg.coach ? 'checked' : ''}> Coach me: grade each of my moves</label>
+      <div class="go"><button data-start>Deal</button></div>`;
+    $('stage').querySelectorAll('[data-n]').forEach(b => b.onclick = () => { cfg.players = +b.dataset.n; render(); });
+    $('optRainbow').onchange = e => { cfg.rainbow = e.target.checked; };
+    $('optCoach').onchange = e => { cfg.coach = e.target.checked; };
+    $('stage').querySelector('[data-start]').onclick = () => newGame({...cfg});
+    $('coach').innerHTML = `<h2>Playing with bots</h2><p class="muted">Bots save, clue, bridge and bluff by the same rules the puzzles teach. Ask for a hint any time on your turn.</p>`;
+    return;
+  }
+  const S = game.S, myTurn = S.status === 'ongoing' && S.currentPlayer === 0;
+  const over = S.status !== 'ongoing';
+  const labels = Object.fromEntries(Array.from({length: S.config.numPlayers}, (_, p) => [p, p === 0 ? 'You' : `Bot P${p}`]));
+  const m = {sel: game.sel?.type === 'card' ? game.sel.order : null, hit: new Set(game.sel?.type === 'clue' && game.sel.clue ? H.clueTouches(S, game.sel.target, game.sel.clue) : [])};
+  $('stage').innerHTML = tableHTML(S, 0, {marks: m, canAct: myTurn, reveal: over, labels, badge: over ? `Final score ${H.score(S)}` : myTurn ? 'Your turn' : `P${S.currentPlayer} is thinking`});
+  wireTable(t => { if (myTurn) { game.sel = {type:'clue', target:t, clue:null}; render(); } },
+            o => { if (myTurn) { game.sel = {type:'card', order:o}; render(); } });
+  const c = $('coach');
+  sheet(!!game.sel);
+  const lines = gameLog();
+  if (game.sel && myTurn) {
+    c.innerHTML = pickerHTML(S, 0, game.sel);
+    wirePicker(c, game.sel, a => a ? playMove(a) : (game.sel = null, render()), render);
+    return;
+  }
+  const hz = humanizer(0);
+  const fb = game.feedback;
+  const fbHTML = fb ? `<div class="move ${fb.verdict === 'correct' ? 'best' : 'yours'}"><b>Your last move: ${VERDICT[fb.verdict]}</b>${hz(fb.chosen.reason)}${fb.verdict !== 'correct' ? `<br><span class="muted">Best was ${hz(H.describeAction(fb.before, fb.best.action)).replace(/^./, x => x.toLowerCase())}: ${hz(fb.best.reason)}</span>` : ''}</div>` : '';
+  const endText = {perfect: 'A perfect show: every stack complete.', strikeout: 'Three strikes. The animals woke up.', 'deck-out': 'The deck ran out and the final round is done.'}[S.status];
+  c.innerHTML = `${over ? `<div class="verdict ${S.status === 'strikeout' ? 'v-mistake' : 'v-correct'}">Score ${H.score(S)}</div><p class="muted">${esc(endText || '')}</p>` : `<h2>${myTurn ? 'Your turn' : `P${S.currentPlayer} is thinking…`}</h2>`}
+    ${fbHTML}
+    ${myTurn ? `<div class="go"><button class="alt" data-g="hint">Hint</button></div>${game.hint ? `<div class="move best"><b>${hz(H.describeAction(S, game.hint.action))}</b>${hz(game.hint.reason)}</div>` : ''}` : ''}
+    <details open><summary>Last moves</summary><ol class="log">${lines.slice(-8).map(l => `<li class="${/^P0\b/.test(l) ? 'you' : ''}">${hz(l)}</li>`).join('') || '<li class="muted">No moves yet</li>'}</ol></details>
+    <div class="go"><button class="${over ? '' : 'alt'}" data-g="new">New game</button></div>`;
+  c.querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
+    if (b.dataset.g === 'hint') { game.hint = H.recommend(S)[0]; render(); }
+    if (b.dataset.g === 'new') { clearTimeout(game.timer); game = null; saveGame(); render(); }
+  });
+}
+function gameLog(){
+  // Rebuild the readable log by replaying the game once.
+  let g = H.createGame({...game.setup});
+  return game.S.history.map(h => {
+    const a = h.type === 'clue' ? {type:'clue', target:h.target, clue:h.clue} : {type:h.type, cardOrder:h.card.order};
+    const next = H.applyAction(g, a), line = moveText(g, next.history.at(-1));
+    g = next; return line;
+  });
+}
+
+// ------------------------------------------------------------------ shell
+function renderNav(){
+  const nav = $('nav');
+  if (mode !== 'puzzles') { nav.innerHTML = ''; return; }
+  nav.innerHTML = `<label for="filter" class="muted">Show</label>
+    <select id="filter">
+      ${[['all','All puzzles'],['play-clue','Play clues'],['save','Saves'],['bridge,bluff-clue','Bridges and bluffs'],['discard-chop,discard-trash','Discards'],['play','Known plays'],['rainbow','Rainbow games']].map(([v, t]) => `<option value="${v}" ${filter === v ? 'selected' : ''}>${t}</option>`).join('')}
+    </select>
+    <button id="prev" aria-label="Previous puzzle">‹</button><button id="next" aria-label="Next puzzle">›</button>`;
+  $('filter').onchange = e => { filter = e.target.value; openPuzzle(filtered(), 0, {kind:'browse'}); };
+  $('prev').onclick = () => openPuzzle(ps.list, ps.idx - 1, ps.ctx);
+  $('next').onclick = () => openPuzzle(ps.list, ps.idx + 1, ps.ctx);
+}
+function render(){
+  if (!all.length) return;
+  document.querySelectorAll('.tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.mode === mode ? 'page' : 'false'));
+  renderNav();
+  const solved = Object.values(prog.done).filter(v => v === 'correct').length;
+  const sub = {puzzles: ps ? `Puzzle ${ps.idx + 1} of ${ps.list.length} · ${ps.P.setup.numPlayers} players · ${solved} solved` : '', learn: 'Learn the conventions', daily: 'Daily 10', play: 'Play against convention bots', progress: `${solved} puzzles solved`};
+  $('sub').textContent = sub[mode];
+  if (ps && (mode === 'puzzles' || ps.ctx.kind === mode)) return renderPuzzle();
+  if (mode === 'learn') return renderLearn();
+  if (mode === 'daily') return renderDaily();
+  if (mode === 'play') return renderPlay();
+  if (mode === 'progress') return renderProgress();
+  openPuzzle(filtered(), Object.keys(prog.done).length % filtered().length, {kind:'browse'});
+}
+function route(){
+  const h = location.hash.slice(1);
+  const modes = ['puzzles','learn','daily','play','progress'];
+  if (ps?.replay?.timer) clearInterval(ps.replay.timer);
+  if (game?.timer) clearTimeout(game.timer);
+  if (modes.includes(h)) {
+    mode = h;
+    if (mode === 'puzzles') { if (!ps || ps.ctx.kind !== 'browse') ps = null; }
+    else if (!ps || ps.ctx.kind !== mode) ps = null;
+    if (mode === 'play' && !game) loadGame();
+  } else {
+    mode = 'puzzles';
+    const i = filtered().findIndex(p => p.id === h);
+    if (i >= 0) { openPuzzle(filtered(), i, {kind:'browse'}); return; }
+  }
+  render(); scrollTo({top: 0});
+  if (mode === 'play') botTurn();
+}
+
+addEventListener('hashchange', route);
+addEventListener('keydown', e => {
+  if (e.target.closest('textarea,input,select')) return;
+  if (mode === 'puzzles' && ps && !ps.sel) { if (e.key === 'ArrowRight') openPuzzle(ps.list, ps.idx + 1, ps.ctx); if (e.key === 'ArrowLeft') openPuzzle(ps.list, ps.idx - 1, ps.ctx); }
+  if (e.key === 'Escape') { if (ps) ps.sel = null; if (game) game.sel = null; render(); }
+});
+
+async function start(){
+  const res = await fetch('puzzles.json');
+  const total = +res.headers.get('content-length') || 0;
+  const reader = res.body.getReader(); const parts = []; let got = 0;
+  for (;;) { const {done, value} = await reader.read(); if (done) break; parts.push(value); got += value.length; $('sub').textContent = `Loading puzzles… ${(got / 1024) | 0} KB${total ? ` of ${(total / 1024) | 0} KB` : ''}`; }
+  all = JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+  route();
+  connectCloud();
+}
+start().catch(e => { $('stage').innerHTML = `<p>Couldn’t load the puzzles: ${esc(e.message)}</p>`; });
+}

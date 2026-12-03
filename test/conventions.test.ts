@@ -1,0 +1,290 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  actionKey,
+  analyzeGame,
+  cardCandidates,
+  applyAction,
+  buildDeck,
+  createGame,
+  defaultConfig,
+  gradeAction,
+  legalActions,
+  RAINBOW_VARIANT,
+  readClue,
+  recommend,
+  score,
+  validateAction,
+  type Action,
+  type GameConfig,
+  type GameState,
+  type Rank,
+  type SuitId,
+} from '../src/index.ts';
+
+type C = { suit: SuitId; rank: Rank };
+const SUIT: Record<string, SuitId> = { r: 'red', y: 'yellow', g: 'green', b: 'blue', p: 'purple', m: 'rainbow' };
+const c = (s: string): C => ({ suit: SUIT[s[0]!]!, rank: Number(s[1]) as Rank });
+
+function deckWith(top: string[], config: Partial<GameConfig> = {}): C[] {
+  const rest = buildDeck(defaultConfig(2, config));
+  const head = top.map(c);
+  for (const h of head) {
+    const i = rest.findIndex((x) => x.suit === h.suit && x.rank === h.rank);
+    if (i < 0) throw new Error(`no ${h.suit} ${h.rank} left`);
+    rest.splice(i, 1);
+  }
+  return [...head, ...rest];
+}
+
+/** Hands are listed oldest card first, so the first card of each hand is its chop. */
+function game(hands: string[][], config: Partial<GameConfig> = {}, tokens?: number): GameState {
+  const g = createGame({ numPlayers: hands.length, deckOrder: deckWith(hands.flat(), config), config });
+  return tokens === undefined ? g : { ...g, clueTokens: tokens };
+}
+
+const P0 = ['b2', 'b2', 'g4', 'y4', 'p3']; // orders 0-4; order 0 is the chop
+const play = (cardOrder: number): Action => ({ type: 'play', cardOrder });
+const discard = (cardOrder: number): Action => ({ type: 'discard', cardOrder });
+const clue = (target: number, v: string | number): Action => ({
+  type: 'clue',
+  target,
+  clue: typeof v === 'number' ? { kind: 'rank', rank: v as Rank } : { kind: 'suit', suit: v },
+});
+const find = (moves: ReturnType<typeof recommend>, a: Action) => moves.find((m) => actionKey(m.action) === actionKey(a))!;
+
+test('rainbow: one copy each, touched by every color, never named', () => {
+  const g = game([P0, ['m3', 'y3', 'g3', 'b3', 'p4']], RAINBOW_VARIANT);
+  assert.equal(g.cards.length, 55);
+  assert.equal(g.cards.filter((x) => x.suit === 'rainbow').length, 5);
+  assert.match(validateAction(g, clue(1, 'rainbow'))!, /cannot be named/);
+
+  const after = applyAction(g, clue(1, 'red'));
+  const h = after.history[0]!;
+  assert.ok(h.type === 'clue');
+  assert.deepEqual(h.touched, [5], 'red touches the rainbow 3 only');
+  assert.deepEqual(after.knowledge[5]!.possibleSuits, ['red', 'rainbow']);
+  assert.ok(!after.knowledge[6]!.possibleSuits.includes('rainbow'), 'untouched cards cannot be rainbow');
+  assert.ok(!after.knowledge[6]!.possibleSuits.includes('red'));
+});
+
+test('play clue: the best move clues a playable card', () => {
+  const g = game([P0, ['y3', 'g3', 'b3', 'p4', 'r1']]); // player 1's newest (order 9) is red 1
+  const [best] = recommend(g);
+  assert.equal(best!.kind, 'play-clue');
+  const after = applyAction(g, best!.action);
+  const h = after.history.at(-1)!;
+  assert.ok(h.type === 'clue' && h.touched.includes(9));
+
+  // Player 1 then knows to play it.
+  const [next] = recommend(after);
+  assert.equal(next!.kind, 'play');
+  assert.deepEqual(next!.action, play(9));
+});
+
+test('save: a number clue on a unique chop card', () => {
+  const g = game([P0, ['y5', 'g3', 'b3', 'p4', 'y3']], {}, 6);
+  const moves = recommend(g);
+  assert.equal(moves[0]!.kind, 'save');
+  assert.deepEqual(moves[0]!.action, clue(1, 5));
+  assert.equal(moves[0]!.score, 90);
+  // A color clue on that 5 would read as a play clue on an unplayable card.
+  assert.equal(find(moves, clue(1, 'yellow')).kind, 'bad-clue');
+});
+
+test('save: the receiver holds a saved card instead of playing it', () => {
+  let g = game([P0, ['y5', 'g3', 'b3', 'p4', 'y3']], {}, 6);
+  g = applyAction(g, clue(1, 5));
+  const moves = recommend(g);
+  assert.notEqual(find(moves, play(5)).kind, 'play');
+  assert.ok(moves[0]!.score > find(moves, play(5)).score);
+});
+
+test('save: a color clue on a rainbow chop card is a save', () => {
+  const g = game([P0, ['m3', 'y3', 'g3', 'b3', 'p4']], RAINBOW_VARIANT, 6);
+  const moves = recommend(g);
+  const red = find(moves, clue(1, 'red'));
+  assert.equal(red.kind, 'save');
+  assert.equal(red.score, 90);
+  assert.equal(find(moves, clue(1, 3)).kind, 'save');
+});
+
+test('number clue on a non-unique chop card is a play clue', () => {
+  const g = game([P0, ['r1', 'y3', 'g3', 'b3', 'p4']], {}, 6); // red 1 on chop
+  const m = find(recommend(g), clue(1, 1));
+  assert.equal(m.kind, 'play-clue');
+});
+
+test('focus: ties go to the newest card', () => {
+  // Blue touches the blue 1 (chop) and the blue 4 (newest): same odds, so the 4 is the focus.
+  const g = game([P0, ['b1', 'y3', 'g3', 'p4', 'b4']]);
+  const after = applyAction(g, clue(1, 'blue'));
+  const r = readClue(g, after, 1, { kind: 'suit', suit: 'blue' });
+  assert.equal(r.focus, 9);
+  const moves = recommend(g);
+  assert.equal(find(moves, clue(1, 'blue')).kind, 'bad-clue');
+  assert.equal(find(moves, clue(1, 1)).kind, 'play-clue');
+});
+
+test('bridge: the player holding the missing card plays their newest card', () => {
+  // Player 1's newest is red 2; player 2's newest is red 1.
+  let g = game([P0, ['y3', 'g3', 'b3', 'p4', 'r2'], ['g2', 'b4', 'p2', 'y2', 'r1']]);
+  const redClue = find(recommend(g), clue(1, 'red'));
+  assert.equal(redClue.kind, 'play-clue');
+  assert.match(redClue.reason, /bridge the red 1/);
+  g = applyAction(g, clue(1, 'red'));
+
+  // Player 1 waits: the card could be the red 2, which needs the bridge first.
+  const p1 = recommend(g);
+  assert.equal(find(p1, play(9)).kind, 'too-early');
+  g = applyAction(g, discard(5));
+
+  // Player 2 can't see their own red 1, but nobody else shows one: it must be theirs.
+  const [p2] = recommend(g);
+  assert.equal(p2!.kind, 'bridge');
+  assert.deepEqual(p2!.action, play(14));
+  g = applyAction(g, play(14));
+  assert.equal(g.stacks.red, 1);
+
+  // Player 0 does something unrelated, then player 1 knows the red card is the 2.
+  g = applyAction(g, clue(2, 'green'));
+  const [again] = recommend(g);
+  assert.equal(again!.kind, 'play');
+  assert.deepEqual(again!.action, play(9));
+  assert.equal(applyAction(g, play(9)).stacks.red, 2);
+});
+
+test('bridge: if another player shows the missing card, you are not the bridge', () => {
+  // Player 3 shows red 1 as their newest card, so player 2 does not bridge.
+  let g = game([
+    ['b2', 'g4', 'y4', 'p3'],
+    ['y3', 'g3', 'b3', 'r2'],
+    ['g2', 'b4', 'p2', 'y2'],
+    ['y1', 'b1', 'g1', 'r1'],
+  ]);
+  g = applyAction(g, clue(1, 'red'));
+  g = applyAction(g, discard(4)); // player 1 discards their chop
+  const moves = recommend(g);
+  assert.ok(moves.every((m) => m.kind !== 'bridge'));
+});
+
+test('discard: with nothing useful to do, discard the chop', () => {
+  const g = game([P0, ['y3', 'g3', 'b3', 'p4', 'y4']], {}, 3);
+  const [best] = recommend(g);
+  assert.equal(best!.kind, 'discard-chop');
+  assert.deepEqual(best!.action, discard(0));
+  assert.equal(find(recommend(g), discard(2)).kind, 'bad-discard');
+});
+
+test('every legal move gets a score', () => {
+  const g = createGame({ numPlayers: 4, seed: 12 });
+  assert.equal(recommend(g).length, legalActions(g).length);
+});
+
+test('grading a move', () => {
+  const g = game([P0, ['y3', 'g3', 'b3', 'p4', 'r1']]);
+  const best = recommend(g)[0]!;
+  assert.equal(gradeAction(g, best.action).verdict, 'best');
+  const blind = gradeAction(g, play(0));
+  assert.equal(blind.verdict, 'mistake');
+  assert.equal(blind.chosen.kind, 'blind-play');
+  assert.throws(() => gradeAction(g, discard(0)), /illegal/);
+});
+
+test('self-play: the convention bot plays sensible games', () => {
+  const results: Array<{ score: number; strikes: number; status: string }> = [];
+  for (const [numPlayers, variant] of [
+    [2, {}],
+    [3, {}],
+    [4, {}],
+    [3, RAINBOW_VARIANT],
+  ] as const) {
+    for (let seed = 1; seed <= 15; seed++) {
+      let g = createGame({ numPlayers, seed, config: variant });
+      while (g.status === 'ongoing') g = applyAction(g, recommend(g)[0]!.action);
+      results.push({ score: score(g), strikes: g.strikes, status: g.status });
+    }
+  }
+  const avg = results.reduce((n, r) => n + r.score, 0) / results.length;
+  const strikeouts = results.filter((r) => r.status === 'strikeout').length;
+  console.log(`self-play: ${results.length} games, average ${avg.toFixed(1)}, strikeouts ${strikeouts}`);
+  assert.ok(strikeouts <= 2, `too many strikeouts: ${strikeouts}`);
+  assert.ok(avg >= 17, `average score too low: ${avg}`);
+});
+
+test('reverse: the receiver waits for a possible bridge, then plays once it is declined', () => {
+  // Player 1's newest is red 1 (a direct play). Player 2's newest is also a red 1,
+  // so from player 1's seat the card could be a red 2 waiting on player 2.
+  let g = game([P0, ['y3', 'g3', 'b3', 'p4', 'r1'], ['g2', 'b4', 'p2', 'y2', 'r1']]);
+  g = applyAction(g, clue(1, 'red'));
+  assert.equal(find(recommend(g), play(9)).kind, 'too-early', 'player 1 waits and sees');
+  g = applyAction(g, discard(5));
+
+  // Player 2 sees that player 1's card is a red 1 already: no bridge.
+  assert.ok(recommend(g).every((m) => m.kind !== 'bridge'));
+  g = applyAction(g, clue(0, 'yellow'));
+  g = applyAction(g, discard(0));
+
+  // Player 2 had their turn and didn't bridge, so player 1's card is the red 1.
+  const [best] = recommend(g);
+  assert.equal(best!.kind, 'play');
+  assert.deepEqual(best!.action, play(9));
+  assert.equal(applyAction(g, play(9)).stacks.red, 1);
+});
+
+test('bluff: the next player blind-plays, and the receiver holds a one-away card', () => {
+  // Player 1 (right after the giver) has a playable blue 1 as their newest card.
+  // Player 2's newest is a red 2, and nobody shows a red 1.
+  let g = game([P0, ['y3', 'g3', 'b3', 'p4', 'b1'], ['g2', 'b4', 'p2', 'y2', 'r2']]);
+  const bluff = find(recommend(g), clue(2, 'red'));
+  assert.equal(bluff.kind, 'bluff-clue');
+  assert.match(bluff.reason, /blind-play their newest card \(the blue 1\)/);
+  g = applyAction(g, clue(2, 'red'));
+
+  // Player 1 can't tell a bluff from a bridge: they blind-play their newest card.
+  const [seat] = recommend(g);
+  assert.equal(seat!.kind, 'bridge');
+  assert.deepEqual(seat!.action, play(9));
+  assert.match(seat!.reason, /may also be a bluff/);
+  g = applyAction(g, play(9));
+  assert.equal(g.stacks.blue, 1);
+
+  // The blue 1 doesn't connect to a red card, so player 2 reads a bluff: the card is one away.
+  const p2 = recommend(g);
+  assert.notEqual(find(p2, play(14)).kind, 'play');
+  const notes = analyzeGame(g);
+  assert.deepEqual(
+    cardCandidates(g, 14, 2, notes).map((x) => `${x.id.suit} ${x.id.rank}`),
+    ['red 2'],
+  );
+  g = applyAction(g, p2[0]!.action);
+
+  // Nobody else tries to bridge the red 2 afterwards.
+  assert.ok(recommend(g).every((m) => m.kind !== 'bridge'));
+});
+
+test('bluff: only the player right after the giver can be bluffed', () => {
+  // 4 players. Player 3's newest is a red 2 (one away) and nobody shows a red 1.
+  // Player 2's newest is a playable blue 1, but player 1 sits right after the
+  // giver, and their newest (a yellow 4) isn't playable: no bluff is possible.
+  const g = game([
+    ['b2', 'g4', 'y4', 'p3'],
+    ['y3', 'g3', 'b3', 'y4'],
+    ['g2', 'b4', 'p2', 'b1'],
+    ['g3', 'y3', 'p4', 'r2'],
+  ]);
+  const red = find(recommend(g), clue(3, 'red'));
+  assert.notEqual(red.kind, 'bluff-clue');
+  assert.ok(red.score < 0);
+
+  // Swap in a playable card for player 1 and the same clue becomes a bluff.
+  const g2 = game([
+    ['b2', 'g4', 'y4', 'p3'],
+    ['y3', 'g3', 'b3', 'g1'],
+    ['g2', 'b4', 'p2', 'b1'],
+    ['g3', 'y3', 'p4', 'r2'],
+  ]);
+  const bluff = find(recommend(g2), clue(3, 'red'));
+  assert.equal(bluff.kind, 'bluff-clue');
+  assert.match(bluff.reason, /player 1 will blind-play/);
+});

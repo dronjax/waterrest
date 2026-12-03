@@ -1,0 +1,21 @@
+{
+  "name": "waterrest",
+  "version": "0.2.0",
+  "description": "WaterRest: Hanabi rules engine, convention bot, puzzle generator and trainer app",
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc -p .",
+    "puzzles": "node scripts/generate-puzzles.ts",
+    "build:app": "node scripts/build-app.ts",
+    "serve": "python3 -m http.server 8080 --directory app"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

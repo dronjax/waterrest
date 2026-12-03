@@ -1,0 +1,593 @@
+// The table's conventions, layered on top of the rules engine.
+//
+//  1. Discard: always the oldest unclued card (the "chop").
+//  2. Play order: newest first.
+//  3. Clues are play clues by default (color or number).
+//  4. Save: a number clue, or a color clue on a rainbow card, that touches the
+//     chop and lands on a unique (critical) card means "don't discard this".
+//     The same clue on a non-unique card is still a play clue.
+//  5. Focus: when a clue touches several new cards, the card that is most
+//     likely playable is the one being clued, ties going to the newest. A
+//     number clue that touches the chop focuses the chop.
+//  6. Bridge: if a play clue lands on a card that is not playable yet, the
+//     missing cards are in other players' hands. Whoever holds the next one
+//     plays it: from a clued card, or blind from their newest unclued card.
+//
+// Every function here reasons only from what the acting player can know:
+// their own cards through clues and conventions, everyone else's by sight.
+import { applyAction, copiesOf, createGame, isPlayable, isRainbow, legalActions, } from './engine.js';
+import { isCritical, isTrash } from './analysis.js';
+// ---------------------------------------------------------------- helpers
+const sameId = (a, b) => a.suit === b.suit && a.rank === b.rank;
+const idKey = (c) => `${c.suit}:${c.rank}`;
+export const cardName = (c) => `${c.suit} ${c.rank}`;
+export const clueName = (c) => (c.kind === 'suit' ? c.suit : String(c.rank));
+const playerName = (p) => `player ${p}`;
+export function actionKey(a) {
+    if (a.type === 'clue')
+        return `clue:${a.target}:${clueName(a.clue)}`;
+    return `${a.type}:${a.cardOrder}`;
+}
+/** The oldest unclued card in a hand: the next card that player discards. */
+export function chopOf(state, player) {
+    const hand = state.hands[player];
+    for (let i = hand.length - 1; i >= 0; i--) {
+        if (!state.knowledge[hand[i]].clued)
+            return hand[i];
+    }
+    return null;
+}
+export function newestUnclued(state, player) {
+    return state.hands[player].find((o) => !state.knowledge[o].clued) ?? null;
+}
+/** Copies of each card that are visible to someone who cannot see the `hidden` players' hands. */
+function visibleCounts(state, hidden) {
+    const counts = new Map();
+    const add = (c) => counts.set(idKey(c), (counts.get(idKey(c)) ?? 0) + 1);
+    for (const o of state.discardPile)
+        add(state.cards[o]);
+    for (const suit of state.config.suits) {
+        for (let r = 1; r <= (state.stacks[suit] ?? 0); r++)
+            add({ suit, rank: r });
+    }
+    state.hands.forEach((hand, p) => {
+        if (!hidden.includes(p))
+            for (const o of hand)
+                add(state.cards[o]);
+    });
+    return counts;
+}
+/** Card identities still possible from clue knowledge, weighted by copies unaccounted for. */
+function knowledgeCandidates(state, order, hidden) {
+    const k = state.knowledge[order];
+    const seen = visibleCounts(state, hidden);
+    const out = [];
+    for (const suit of k.possibleSuits) {
+        for (const rank of k.possibleRanks) {
+            const id = { suit, rank };
+            const weight = copiesOf(state.config, suit, rank) - (seen.get(idKey(id)) ?? 0);
+            if (weight > 0)
+                out.push({ id, weight });
+        }
+    }
+    return out;
+}
+/**
+ * What a card can be from `viewer`'s point of view: clue knowledge, cards they
+ * can see, and any convention note on the card.
+ */
+export function cardCandidates(state, order, viewer, notes, hidden = [viewer]) {
+    const base = knowledgeCandidates(state, order, hidden);
+    const note = notes.get(order);
+    if (!note)
+        return base;
+    const narrowed = base.filter((c) => note.allowed.some((a) => sameId(a, c.id)));
+    if (narrowed.length === 0)
+        return base;
+    const options = liveOptions(state, note);
+    const live = narrowed.filter((c) => options.some((a) => sameId(a, c.id)));
+    return live.length > 0 ? live : narrowed;
+}
+/** How the bluff seat answered a clue, judged from the public history. */
+export function bluffOutcome(state, note) {
+    const seat = note.bluffSeat;
+    if (seat === null)
+        return null;
+    const first = state.history.slice(note.historyIndex + 1).find((h) => h.player === seat);
+    if (!first)
+        return 'pending';
+    if (first.type !== 'play' || first.card.order !== note.newestAtClue[seat] || !first.success)
+        return 'declined';
+    const card = first.card;
+    return note.allowed.some((id) => id.suit === card.suit && id.rank > card.rank) ? 'connected' : 'bluff';
+}
+/**
+ * The options on a convention note that the game since the clue still allows.
+ *  - After a bluff, only the one-away options remain.
+ *  - A card waiting on a bridge stays possible while the bridge can still come:
+ *    the bridge card is clued somewhere, or its holder hasn't acted since it
+ *    became needed (wait and see). Once they act without playing it, it wasn't
+ *    a bridge.
+ *  - A play-clued card is never one that has since been played.
+ */
+export function liveOptions(state, note) {
+    if (note.unclear)
+        return note.allowed;
+    const outcome = bluffOutcome(state, note);
+    if (outcome === 'bluff') {
+        const oneAway = note.allowed.filter((id) => id.rank === (note.stacksAtClue[id.suit] ?? 0) + 2);
+        if (oneAway.length > 0)
+            return oneAway;
+    }
+    return note.allowed.filter((id) => {
+        const top = state.stacks[id.suit] ?? 0;
+        if (id.rank === top + 1)
+            return true; // playable now
+        if (id.rank <= top)
+            return note.meaning !== 'play'; // a saved card can end up a duplicate
+        if (isSave(state, note.meaning, note.clue, id))
+            return true; // saved, not waiting on anything
+        // Waiting on the next card of its suit. When did that card become needed?
+        let since = note.historyIndex;
+        state.history.forEach((h, i) => {
+            if (i > note.historyIndex && h.type === 'play' && h.success && h.card.suit === id.suit)
+                since = i;
+        });
+        const actedSince = (p) => state.history.slice(since + 1).some((h) => h.player === p);
+        const needed = { suit: id.suit, rank: (top + 1) };
+        let blindSource = false;
+        for (let p = 0; p < state.config.numPlayers; p++) {
+            if (p === note.target || p === note.giver)
+                continue;
+            for (const o of state.hands[p]) {
+                if (!sameId(state.cards[o], needed))
+                    continue;
+                if (state.knowledge[o].clued)
+                    return true; // a clued bridge card will be played
+                if (o === note.newestAtClue[p]) {
+                    if (!actedSince(p))
+                        return true; // reverse: wait and see if they bridge
+                    blindSource = true;
+                }
+            }
+        }
+        if (blindSource)
+            return false; // they had their turn and didn't bridge
+        // No bridge in sight: only a bluff still to come explains this option.
+        return outcome === 'pending' && id.rank === (note.stacksAtClue[id.suit] ?? 0) + 2;
+    });
+}
+/** True if a card in a hand would be played next by its holder: it is clued, or is their newest unclued card. */
+function isBridgeSource(state, player, order) {
+    return state.knowledge[order].clued || newestUnclued(state, player) === order;
+}
+/**
+ * The card is not playable yet, but every missing card below it sits in the hand
+ * of someone other than `exclude`, as a clued card or their newest unclued card.
+ */
+export function isBridgeable(state, id, exclude) {
+    const top = state.stacks[id.suit] ?? 0;
+    if (id.rank <= top + 1)
+        return false;
+    for (let r = top + 1; r < id.rank; r++) {
+        const found = state.hands.some((hand, p) => !exclude.includes(p) &&
+            hand.some((o) => sameId(state.cards[o], { suit: id.suit, rank: r }) && isBridgeSource(state, p, o)));
+        if (!found)
+            return false;
+    }
+    return true;
+}
+// ---------------------------------------------------------------- reading clues
+/**
+ * How the receiver reads a clue. `before` is the state when the clue was given
+ * and `after` the state right after it. `hidden` lists extra players whose
+ * hands the reader cannot see (the receiver's own hand is always hidden).
+ */
+export function readClue(before, after, target, clue, hidden = []) {
+    const giver = before.currentPlayer;
+    const last = after.history.at(-1);
+    if (!last || last.type !== 'clue')
+        throw new Error('after must be the state right after a clue');
+    const touched = last.touched;
+    // Hand order, newest first.
+    const newlyTouched = after.hands[target].filter((o) => touched.includes(o) && !before.knowledge[o].clued);
+    const viewHidden = [target, ...hidden];
+    const reachable = (id) => isPlayable(after, id) || isBridgeable(after, id, [giver, target]);
+    if (newlyTouched.length === 0) {
+        return {
+            touched,
+            newlyTouched,
+            focus: null,
+            meaning: 'play',
+            allowed: [],
+            unclear: false,
+            focusMargin: 1,
+            bluffSeat: null,
+            bluffOnly: [],
+        };
+    }
+    const chop = chopOf(before, target);
+    let focus;
+    let focusMargin = 1;
+    if (clue.kind === 'rank' && chop !== null && newlyTouched.includes(chop)) {
+        focus = chop;
+    }
+    else {
+        const odds = newlyTouched.map((o) => {
+            const cands = knowledgeCandidates(after, o, viewHidden);
+            const total = cands.reduce((n, c) => n + c.weight, 0);
+            const good = cands.filter((c) => reachable(c.id)).reduce((n, c) => n + c.weight, 0);
+            return total > 0 ? good / total : 0;
+        });
+        let bestIndex = 0;
+        odds.forEach((p, i) => {
+            if (p > odds[bestIndex] + 1e-9)
+                bestIndex = i;
+        });
+        focus = newlyTouched[bestIndex];
+        const others = odds.filter((_, i) => i !== bestIndex);
+        if (others.length > 0)
+            focusMargin = odds[bestIndex] - Math.max(...others);
+    }
+    const meaning = focus === chop ? 'play-or-save' : 'play';
+    const cands = knowledgeCandidates(after, focus, viewHidden).map((c) => c.id);
+    const saveable = (id) => meaning === 'play-or-save' &&
+        isCritical(after, id) &&
+        (clue.kind === 'rank' || isRainbow(after.config, id.suit));
+    // Bluff: the player right after the giver (not the receiver) may blind-play
+    // a playable card that doesn't connect. The clued card is then one away.
+    const seat = (giver + 1) % after.config.numPlayers;
+    const seatCard = seat === target ? null : newestUnclued(before, seat);
+    const bluffSeat = seatCard !== null && isPlayable(before, before.cards[seatCard]) ? seat : null;
+    const oneAway = (id) => id.rank === (after.stacks[id.suit] ?? 0) + 2;
+    const bluffOnly = bluffSeat === null ? [] : cands.filter((id) => oneAway(id) && !reachable(id) && !saveable(id));
+    const allowed = cands.filter((id) => reachable(id) || saveable(id) || bluffOnly.includes(id));
+    return allowed.length > 0
+        ? { touched, newlyTouched, focus, meaning, allowed, unclear: false, focusMargin, bluffSeat, bluffOnly }
+        : { touched, newlyTouched, focus, meaning, allowed: cands, unclear: true, focusMargin, bluffSeat, bluffOnly: [] };
+}
+function historyToAction(h) {
+    if (h.type === 'clue')
+        return { type: 'clue', target: h.target, clue: h.clue };
+    return { type: h.type, cardOrder: h.card.order };
+}
+/** Replays the game and records the convention meaning of every clue, keyed by focus card order. */
+export function analyzeGame(state) {
+    const first = state.history[0];
+    let g = createGame({
+        numPlayers: state.config.numPlayers,
+        deckOrder: state.cards.map((c) => ({ suit: c.suit, rank: c.rank })),
+        startingPlayer: first ? first.player : state.currentPlayer,
+        config: state.config,
+    });
+    const notes = new Map();
+    state.history.forEach((h, historyIndex) => {
+        const next = applyAction(g, historyToAction(h));
+        if (h.type === 'clue') {
+            const r = readClue(g, next, h.target, h.clue);
+            if (r.focus !== null) {
+                const prev = notes.get(r.focus);
+                let allowed = r.allowed;
+                if (prev) {
+                    const both = allowed.filter((a) => prev.allowed.some((b) => sameId(a, b)));
+                    if (both.length > 0)
+                        allowed = both;
+                }
+                notes.set(r.focus, {
+                    giver: h.player,
+                    target: h.target,
+                    clue: h.clue,
+                    historyIndex,
+                    meaning: r.meaning,
+                    allowed,
+                    unclear: r.unclear,
+                    newestAtClue: g.hands.map((_, p) => newestUnclued(g, p)),
+                    stacksAtClue: { ...g.stacks },
+                    bluffSeat: r.bluffSeat,
+                });
+            }
+        }
+        g = next;
+    });
+    return notes;
+}
+/** A save clue on a card that is not playable is a save, not a play that needs bridging. */
+function isSave(state, meaning, clue, id) {
+    return (meaning === 'play-or-save' &&
+        isCritical(state, id) &&
+        (clue.kind === 'rank' || isRainbow(state.config, id.suit)));
+}
+/**
+ * Does the current player hold a missing card for someone else's play clue?
+ * They can see every hand but their own, so if the next card of that suit is
+ * not visible in a place where someone else would play it, it must be theirs.
+ */
+export function bridgeDuty(state, notes) {
+    const me = state.currentPlayer;
+    /** Still holding this card, unclued? */
+    const holds = (p, o) => o != null && state.hands[p].includes(o) && !state.knowledge[o].clued;
+    for (let p = 0; p < state.config.numPlayers; p++) {
+        if (p === me)
+            continue;
+        for (const o of state.hands[p]) {
+            const note = notes.get(o);
+            if (!note || note.giver === me || note.unclear)
+                continue;
+            const card = state.cards[o];
+            if (isPlayable(state, card) || isTrash(state, card))
+                continue;
+            if (!note.allowed.some((a) => sameId(a, card)))
+                continue;
+            if (isSave(state, note.meaning, note.clue, card))
+                continue;
+            // After a bluff the clued card is known to be one away: nobody bridges it.
+            if (bluffOutcome(state, note) === 'bluff')
+                continue;
+            const mine = note.newestAtClue[me];
+            if (!holds(me, mine))
+                continue; // that card has been played or discarded since
+            const needed = { suit: card.suit, rank: ((state.stacks[card.suit] ?? 0) + 1) };
+            const someoneElse = state.hands.some((hand, q) => q !== me &&
+                q !== note.giver &&
+                q !== p &&
+                hand.some((x) => sameId(state.cards[x], needed) &&
+                    (state.knowledge[x].clued || (x === note.newestAtClue[q] && holds(q, x)))));
+            if (someoneElse)
+                continue;
+            // If one of my clued cards could be the missing card, the bridge goes
+            // through that card, not a blind play from my newest slot.
+            const viaClued = state.hands[me].some((x) => state.knowledge[x].clued &&
+                cardCandidates(state, x, me, notes).some((cand) => sameId(cand.id, needed)));
+            if (!viaClued) {
+                return { needed, cardOrder: mine, waitingCard: o, waitingHolder: p, maybeBluff: note.bluffSeat === me };
+            }
+        }
+    }
+    return null;
+}
+// ---------------------------------------------------------------- scoring moves
+/**
+ * Scores every legal move for the current player, best first. Scores are
+ * relative: they rank moves within one position, nothing more.
+ */
+export function recommend(state) {
+    const me = state.currentPlayer;
+    const notes = analyzeGame(state);
+    const duty = bridgeDuty(state, notes);
+    const myChop = chopOf(state, me);
+    const n = state.config.numPlayers;
+    const lastStrike = state.strikes === state.config.maxStrikes - 1;
+    const mine = new Map(state.hands[me].map((o, slot) => {
+        const cands = cardCandidates(state, o, me, notes);
+        const total = cands.reduce((s, c) => s + c.weight, 0);
+        const playableWeight = cands.filter((c) => isPlayable(state, c.id)).reduce((s, c) => s + c.weight, 0);
+        return [
+            o,
+            {
+                slot,
+                cands,
+                allPlayable: cands.length > 0 && playableWeight === total,
+                allTrash: cands.length > 0 && cands.every((c) => isTrash(state, c.id)),
+                pPlay: total > 0 ? playableWeight / total : 0,
+            },
+        ];
+    }));
+    const describe = (cands) => cands.map((c) => cardName(c.id)).join(', ');
+    /** Does a teammate already know they have a play? Then they won't discard next turn. */
+    const hasKnownPlay = (p) => state.hands[p].some((o) => {
+        const cands = cardCandidates(state, o, p, notes, [p, me]);
+        return cands.length > 0 && cands.every((c) => isPlayable(state, c.id));
+    });
+    /** Is this card already clued somewhere I can see (so cluing it again duplicates)? */
+    /** Who already holds this card clued, if anyone I can see. */
+    const alreadyClued = (id, except) => state.hands.findIndex((hand, p) => p !== me && hand.some((o) => o !== except && state.knowledge[o].clued && sameId(state.cards[o], id)));
+    const scoreAction = (a) => {
+        if (a.type === 'play') {
+            const info = mine.get(a.cardOrder);
+            if (duty && a.cardOrder === duty.cardOrder) {
+                const waiting = state.cards[duty.waitingCard];
+                return {
+                    action: a,
+                    kind: 'bridge',
+                    score: 95,
+                    reason: `${playerName(duty.waitingHolder)} was clued a ${cardName(waiting)}, which needs the ` +
+                        `${cardName(duty.needed)} first. Nobody else shows it, so it must be ` +
+                        (info.slot === 0
+                            ? 'your newest card (slot 1).'
+                            : `the card that was your newest when the clue was given (now slot ${info.slot + 1}).`) +
+                        (duty.maybeBluff ? " You're right after the clue giver, so it may also be a bluff." : ''),
+                };
+            }
+            if (info.allPlayable) {
+                return {
+                    action: a,
+                    kind: 'play',
+                    score: 80 - info.slot * 0.5,
+                    reason: `Known playable: it can only be ${describe(info.cands)}. Newest plays go first.`,
+                };
+            }
+            const note = notes.get(a.cardOrder);
+            if (note && !note.unclear && info.pPlay < 1) {
+                return {
+                    action: a,
+                    kind: 'too-early',
+                    score: -30,
+                    reason: `It was clued, but it could still be ${describe(info.cands)}. Wait until it is surely playable.`,
+                };
+            }
+            if (state.knowledge[a.cardOrder].clued && info.pPlay > 0) {
+                return {
+                    action: a,
+                    kind: 'gamble',
+                    score: lastStrike ? -80 : -50 + 30 * info.pPlay,
+                    reason: `About ${Math.round(info.pPlay * 100)}% to be playable. Not something the conventions ask for.`,
+                };
+            }
+            return {
+                action: a,
+                kind: 'blind-play',
+                score: lastStrike ? -90 : -40,
+                reason: 'Blind play with no clue or bridge asking for it.',
+            };
+        }
+        if (a.type === 'discard') {
+            const info = mine.get(a.cardOrder);
+            if (info.allTrash) {
+                return { action: a, kind: 'discard-trash', score: 55, reason: 'Known trash: it can no longer be played.' };
+            }
+            if (a.cardOrder === myChop) {
+                const missing = state.config.maxClueTokens - state.clueTokens;
+                return {
+                    action: a,
+                    kind: 'discard-chop',
+                    score: 25 + 5 * missing,
+                    reason: `Discard your oldest unclued card to get a clue back (${state.clueTokens} left).`,
+                };
+            }
+            if (state.knowledge[a.cardOrder].clued) {
+                if (myChop === null && info.pPlay < 1) {
+                    // Every card is clued: lose the least useful one.
+                    const oldest = [...state.hands[me]].reverse().find((o) => mine.get(o).pPlay < 1);
+                    if (a.cardOrder === oldest) {
+                        return { action: a, kind: 'discard-chop', score: 10, reason: 'Every card is clued; discard the oldest one that is not known playable.' };
+                    }
+                }
+                return { action: a, kind: 'bad-discard', score: -30, reason: 'Throws away a clued card.' };
+            }
+            return {
+                action: a,
+                kind: 'bad-discard',
+                score: 0,
+                reason: 'Out of order: the convention discards the oldest unclued card.',
+            };
+        }
+        // Clue.
+        const t = a.target;
+        const after = applyAction(state, a);
+        const r = readClue(state, after, t, a.clue, [me]);
+        const who = playerName(t);
+        const label = `${clueName(a.clue)} to ${who}`;
+        const distance = (t - me + n) % n; // 1 = next player
+        if (r.focus === null) {
+            return {
+                action: a,
+                kind: 'fill-in-clue',
+                score: 12,
+                reason: `${label} only re-touches clued cards: extra info, nothing new to act on.`,
+            };
+        }
+        const focus = state.cards[r.focus];
+        const focusName = cardName(focus);
+        // The bluff seat acts before the receiver. If they don't bluff, bluff-only
+        // options drop away and the receiver acts on what's left.
+        const bluffing = r.bluffSeat !== null && r.bluffOnly.some((x) => sameId(x, focus));
+        if (bluffing) {
+            const seat = r.bluffSeat;
+            const seatCard = state.cards[newestUnclued(state, seat)];
+            const needed = { suit: focus.suit, rank: ((state.stacks[focus.suit] ?? 0) + 1) };
+            // The seat won't blind-play if one of their clued cards could be the missing card.
+            const seatHasIt = state.hands[seat].some((x) => state.knowledge[x].clued &&
+                cardCandidates(state, x, seat, notes, [seat, me]).some((c) => sameId(c.id, needed)));
+            if (!seatHasIt) {
+                return {
+                    action: a,
+                    kind: 'bluff-clue',
+                    score: 58 + (distance === 1 ? 2 : 0),
+                    reason: `${label} is a bluff: ${playerName(seat)} will blind-play their newest card (the ${cardName(seatCard)}), ` +
+                        `and ${who} then knows the ${focusName} is one away from playable.`,
+                };
+            }
+        }
+        const direct = r.allowed.filter((x) => !r.bluffOnly.some((b) => sameId(b, x)));
+        const receiverWillPlay = direct.length > 0 && direct.every((x) => isPlayable(after, x));
+        if (receiverWillPlay && !isPlayable(state, focus)) {
+            return {
+                action: a,
+                kind: 'bad-clue',
+                score: -60,
+                reason: `${who} would play the ${focusName} right away and strike.`,
+            };
+        }
+        if (r.unclear || !r.allowed.some((x) => sameId(x, focus))) {
+            return {
+                action: a,
+                kind: 'bad-clue',
+                score: -25,
+                reason: `${who} would focus the ${focusName}, but the clue doesn't fit a play or a save.`,
+            };
+        }
+        if (isTrash(state, focus)) {
+            return { action: a, kind: 'bad-clue', score: -25, reason: `${label} focuses a ${focusName}, which is trash.` };
+        }
+        if (isSave(state, r.meaning, a.clue, focus) && !isPlayable(state, focus)) {
+            const urgent = distance === 1 && !hasKnownPlay(t);
+            return {
+                action: a,
+                kind: 'save',
+                score: urgent ? 90 : 60 - 5 * distance,
+                reason: `${label} saves the ${focusName} on their chop. It's the last copy` +
+                    (urgent ? ', and they are about to discard.' : '.'),
+            };
+        }
+        const holder = alreadyClued(focus, r.focus);
+        if (holder >= 0) {
+            return {
+                action: a,
+                kind: 'duplicate-clue',
+                score: 5,
+                reason: `The ${focusName} is already clued in ${holder === t ? 'the same hand' : `${playerName(holder)}'s hand`}.`,
+            };
+        }
+        const playable = isPlayable(state, focus);
+        if (playable || isBridgeable(state, focus, [me, t])) {
+            let score = 60;
+            const why = [];
+            if (playable && receiverWillPlay) {
+                score += 10;
+                why.push('they can play it right away');
+            }
+            else if (playable) {
+                score -= 15;
+                why.push('they may read it as a save and hold it');
+            }
+            else {
+                score -= 8;
+                why.push(`someone must bridge the ${cardName({ suit: focus.suit, rank: ((state.stacks[focus.suit] ?? 0) + 1) })} first`);
+            }
+            const extra = r.newlyTouched.filter((o) => o !== r.focus && isPlayable(state, state.cards[o])).length;
+            const junk = r.newlyTouched.filter((o) => o !== r.focus && isTrash(state, state.cards[o])).length;
+            score += 3 * extra - 2 * junk;
+            if (distance === 1)
+                score += 2;
+            if (r.focusMargin > 1e-9 && r.focusMargin < 0.1) {
+                score -= 15;
+                why.push('but the focus is a close call and could be misread');
+            }
+            if (r.focus === chopOf(state, t) && isCritical(state, focus)) {
+                score += 10;
+                why.push('it also saves a critical chop card');
+            }
+            return { action: a, kind: 'play-clue', score, reason: `${label} gets the ${focusName}: ${why.join('; ')}.` };
+        }
+        return {
+            action: a,
+            kind: 'bad-clue',
+            score: -25,
+            reason: `${label} focuses the ${focusName}, which is neither playable nor reachable by a bridge.`,
+        };
+    };
+    return legalActions(state)
+        .map(scoreAction)
+        .sort((x, y) => y.score - x.score);
+}
+/** Grades a move against the convention ranking (for the puzzle trainer). */
+export function gradeAction(state, action) {
+    const ranking = recommend(state);
+    const chosen = ranking.find((m) => actionKey(m.action) === actionKey(action));
+    if (!chosen)
+        throw new Error(`illegal action: ${actionKey(action)}`);
+    const best = ranking[0];
+    const gap = best.score - chosen.score;
+    const verdict = gap <= 3 ? 'best' : chosen.score > 0 && gap <= 15 ? 'good' : chosen.score >= 0 ? 'weak' : 'mistake';
+    return { verdict, chosen, best, ranking };
+}

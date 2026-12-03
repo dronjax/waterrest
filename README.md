@@ -1,0 +1,68 @@
+# WaterRest
+
+A Hanabi trainer built around one table's conventions. Puzzles come from real games played by a convention bot, so every answer can be checked against what actually happened.
+
+The cards are sleeping water animals: each suit's colour is its clue colour, and the number of dozing animals (plus the corner numbers) is its rank. Rainbow is the jellyfish.
+
+## What's in here
+
+| Path | What it is |
+| --- | --- |
+| `src/engine.ts` | Rules engine: legal moves, clues, draws, final round, strikeouts, rainbow variant. Pure and immutable. |
+| `src/analysis.ts` | Rule-level facts: trash, critical cards, max achievable score, pace. |
+| `src/conventions.ts` | The table's conventions: chop, clue focus, play vs save, bridges, reverse (wait and see), bluffs. Scores every legal move with a reason. |
+| `src/puzzles.ts` | Puzzle generator: plays bot games, keeps positions with one clearly best move, verifies it against the rest of the game, stores the continuation. |
+| `src/view.ts` | What one player can see (hides your own cards). |
+| `scripts/generate-puzzles.ts` | CLI for puzzle sets. |
+| `scripts/build-app.ts` | Builds `app/`: compiles the engine for the browser, merges `samples/` into `app/puzzles.json`. |
+| `app/` | The installable web app (no build step needed to serve it). |
+| `samples/` | Generated puzzle sets. |
+
+## The app
+
+Five modes:
+
+- **Puzzles:** browse by type; after answering, *Watch it play out* replays the real game until the answer paid off. *This answer seems wrong* saves a report.
+- **Learn:** eight lessons (chop, trash, known plays, play clues and focus, saves, bridges and waiting, bluffs, rainbow), each with the rule and three practice puzzles.
+- **Daily 10:** a new set each day, weighted toward the categories you miss most, with a streak.
+- **Play:** full games against convention bots, with hints and optional coaching on every move.
+- **Progress:** first-try accuracy by category, lessons done, streak.
+
+Progress is stored in the browser. In the Claude-hosted version it also syncs to your account, and reports go to a database Claude can read.
+
+### Install on a phone
+
+Deploying to GitHub Pages is automatic (`.github/workflows/pages.yml`) once Pages is set to *GitHub Actions* in the repo settings. Open the Pages URL on the phone, then:
+
+- **iPhone:** Share → Add to Home Screen
+- **Android:** menu → Install app
+
+It works offline after the first visit.
+
+## The conventions
+
+1. **Discard** the oldest unclued card (the chop). No discarding at 8 clues.
+2. **Play** newest first.
+3. **Every clue is a play clue** unless it's a save.
+4. **Save:** a number clue, or a colour clue on a rainbow card, that touches the chop and lands on a unique card. On a non-unique card it's still a play clue.
+5. **Focus:** the newly touched card most likely to be playable (ties go to the newest). A number clue on the chop focuses the chop.
+6. **Bridge:** if a play clue lands on a card that isn't playable yet, whoever holds the next missing card plays it, from a clued card or blind from the slot that was their newest when the clue was given. Each missing card comes from a different player.
+7. **Reverse (wait and see):** if the receiver sees the bridge card in someone's newest slot, they wait. If that player has their turn and doesn't bridge, it was a direct play.
+8. **Bluff:** only the player right after the clue giver can be bluffed. If their blind play plays but doesn't connect, the clued card is one away from playable.
+
+Self-play with these conventions averages about 20 points across 2 to 4 players with no strikeouts.
+
+## Develop
+
+Node 22.18+ runs the TypeScript directly.
+
+```
+npm install
+npm test                      # 43 tests: rules, conventions, puzzles, self-play
+npm run typecheck
+npm run puzzles -- --count 100 --out samples/puzzles-standard.json
+npm run puzzles -- --count 30 --only bluff-clue,bridge --players 3,4,5 --out samples/puzzles-bluff-bridge.json
+npm run puzzles -- --count 50 --rainbow --out samples/puzzles-rainbow.json
+npm run build:app
+npm run serve                 # http://localhost:8080
+```

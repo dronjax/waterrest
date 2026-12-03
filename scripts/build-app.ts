@@ -1,0 +1,39 @@
+// Rebuilds the web app: compiles the engine for the browser, merges the
+// puzzle sets in samples/ into app/puzzles.json, and inlines the card art.
+// Usage: npm run build:app   (after generating puzzles into samples/)
+import { execSync } from 'node:child_process';
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import type { Puzzle } from '../src/index.ts';
+
+rmSync('app/engine', { recursive: true, force: true });
+execSync('npx tsc -p tsconfig.app.json', { stdio: 'inherit' });
+
+const seen = new Set<string>();
+const all: Puzzle[] = [];
+for (const f of readdirSync('samples').filter((f) => f.endsWith('.json')).sort()) {
+  for (const p of JSON.parse(readFileSync(`samples/${f}`, 'utf8')) as Puzzle[]) {
+    if (!seen.has(p.id)) { seen.add(p.id); all.push(p); }
+  }
+}
+// Easy first, and within each difficulty, alternate categories.
+const out: Puzzle[] = [];
+for (const d of [...new Set(all.map((p) => p.difficulty))].sort()) {
+  const by = new Map<string, Puzzle[]>();
+  for (const p of all.filter((p) => p.difficulty === d)) by.set(p.category, [...(by.get(p.category) ?? []), p]);
+  const lists = [...by.values()];
+  while (lists.some((l) => l.length)) for (const l of lists) if (l.length) out.push(l.shift()!);
+}
+writeFileSync('app/puzzles.json', JSON.stringify(out));
+
+const pwa = `<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+`;
+const html = readFileSync('app-src/shell.html', 'utf8')
+  .replace('<!--SPRITE-->', readFileSync('app-src/sprite.svg', 'utf8'))
+  .replace('<!--PWA-->\n', pwa)
+  .replace('<script type="module" src="app.js"></script>', `<script type="module" src="app.js"></script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>`);
+writeFileSync('app/index.html', html);
+console.log(`Built app/ with ${out.length} puzzles`);
