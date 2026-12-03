@@ -2,7 +2,7 @@
 // puzzle sets in samples/ into app/puzzles.json, and inlines the card art.
 // Usage: npm run build:app   (after generating puzzles into samples/)
 import { execSync } from 'node:child_process';
-import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import type { Puzzle } from '../src/index.ts';
 
 rmSync('app/engine', { recursive: true, force: true });
@@ -36,4 +36,10 @@ const html = readFileSync('app-src/shell.html', 'utf8')
   .replace('<script type="module" src="app.js"></script>', `<script type="module" src="app.js"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>`);
 writeFileSync('app/index.html', html);
+
+// The Claude-hosted page can't run a service worker, so it gets a plain copy.
+mkdirSync('build/claude', { recursive: true });
+writeFileSync('build/claude/index.html', readFileSync('app-src/shell.html', 'utf8')
+  .replace('<!--SPRITE-->', readFileSync('app-src/sprite.svg', 'utf8'))
+  .replace('<!--PWA-->\n', ''));
 console.log(`Built app/ with ${out.length} puzzles`);

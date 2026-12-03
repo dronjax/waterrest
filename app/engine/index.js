@@ -4,3 +4,4 @@ export * from './analysis.js';
 export * from './view.js';
 export * from './conventions.js';
 export * from './puzzles.js';
+export * from './rating.js';

@@ -1,5 +1,6 @@
 // WaterRest: Hanabi puzzles, lessons, a daily set, games against convention bots, and progress.
 import * as H from './engine/index.js';
+import { connect, localBackend } from './storage.js';
 
 {
 // ------------------------------------------------------------------ constants
@@ -55,11 +56,17 @@ function animals(suit, rank, seed = 0){
   return `<svg viewBox="0 0 50 70" aria-hidden="true" font-family="M PLUS Rounded 1c, system-ui, sans-serif"><text x="5" y="13" font-size="11" font-weight="800" fill="${ink}">${rank}</text><text x="45" y="65" font-size="11" font-weight="800" fill="${ink}" text-anchor="end">${rank}</text>${crowd}</svg>`;
 }
 
-// ------------------------------------------------------------------ progress (device + synced)
-const emptyProgress = () => ({done:{}, stats:{}, daily:null, streak:{last:null, count:0}, updated:0});
+// ------------------------------------------------------------------ progress, ratings and storage
+const emptyRating = () => ({r: H.START_RATING, n: 0, hist: []});
+const emptyProgress = () => ({done:{}, stats:{}, daily:null, streak:{last:null, count:0}, rating: emptyRating(), updated:0});
 let prog = emptyProgress();
 try { prog = {...emptyProgress(), ...JSON.parse(localStorage.getItem('waterrest-progress') || 'null')}; } catch {}
-let cloud = null, uid = null, writing = false, pending = false, writeTimer = null, synced = false;
+prog.rating ||= emptyRating();
+let backend = localBackend();
+let writeTimer = null;
+/** Puzzle ratings learned from everyone's answers (shared back ends only). */
+const puzzleRatings = new Map();
+let board = null; // leaderboard rows, loaded on the Progress tab
 
 function mergeProgress(a, b){
   const rank = v => ({correct:3, good:2, weak:1, mistake:0}[v] ?? -1);
@@ -68,65 +75,61 @@ function mergeProgress(a, b){
   const stats = {...a.stats};
   for (const [k, v] of Object.entries(b.stats || {})) if (!stats[k] || v.t > stats[k].t) stats[k] = v;
   const newer = (b.updated || 0) > (a.updated || 0) ? b : a;
-  return {done, stats, daily: newer.daily, streak: newer.streak || a.streak, updated: Math.max(a.updated || 0, b.updated || 0)};
+  // The rating with more rated attempts behind it wins.
+  const ra = a.rating || emptyRating(), rb = b.rating || emptyRating();
+  return {done, stats, daily: newer.daily, streak: newer.streak || a.streak, rating: rb.n > ra.n ? rb : ra, updated: Math.max(a.updated || 0, b.updated || 0)};
 }
 function saveProgress(){
   prog.updated = Date.now();
   try { localStorage.setItem('waterrest-progress', JSON.stringify(prog)); } catch {}
-  if (!cloud || !uid) return;
   clearTimeout(writeTimer);
-  writeTimer = setTimeout(flush, 1200);
+  writeTimer = setTimeout(() => backend.saveProgress(prog).catch(() => {}), 1200);
 }
-async function flush(){
-  if (writing) { pending = true; return; }
-  writing = true;
-  try { await cloud.doc(`data/users/${uid}/progress`).set(JSON.parse(JSON.stringify(prog))); }
-  catch { /* stays on this device */ }
-  writing = false;
-  if (pending) { pending = false; flush(); }
-}
-async function connectCloud(){
+const solvedCount = () => Object.values(prog.done).filter(v => v === 'correct').length;
+const ratingOf = P => puzzleRatings.get(P.id) ?? {r: H.baseRating(P.difficulty), n: 0};
+
+async function connectBackend(){
   try {
-    const [db, user] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]);
-    if (!db || !user) return;
-    const id = await user.id();
-    if (!id) return;
-    cloud = db; uid = id;
-    const snap = await db.doc(`data/users/${uid}/progress`).get();
-    if (snap.exists) prog = mergeProgress(prog, snap.data());
-    synced = true;
+    backend = await connect();
+    const saved = await backend.loadProgress().catch(() => null);
+    if (saved) prog = mergeProgress(prog, saved);
+    prog.rating ||= emptyRating();
+    const pr = await backend.puzzleRatings().catch(() => new Map());
+    pr.forEach((v, k) => puzzleRatings.set(k, v));
     saveProgress();
     render();
-  } catch { /* progress stays on this device */ }
+  } catch { /* stays on this device */ }
 }
 
+/** Records an answer. The first attempt at each puzzle is rated; returns the rating change, if any. */
 function record(P, verdict){
   const first = prog.done[P.id] === undefined;
+  let rated = null;
   if (first) {
     const s = prog.stats[P.category] ||= {t:0, c:0};
     s.t++; if (verdict === 'correct') s.c++;
+    const before = prog.rating.r;
+    const puzzle = ratingOf(P);
+    const res = H.rateAttempt({r: prog.rating.r, n: prog.rating.n}, puzzle, verdict);
+    prog.rating = {r: res.solver.r, n: res.solver.n, hist: [...(prog.rating.hist || []), [Date.now(), res.solver.r]].slice(-300)};
+    puzzleRatings.set(P.id, res.puzzle);
+    rated = {before, after: res.solver.r, delta: res.solver.r - before, puzzle: puzzle.r};
+    backend.recordPuzzle(P.id, res.puzzleDelta, H.baseRating(P.difficulty)).catch(() => {});
   }
   if (prog.done[P.id] !== 'correct') prog.done[P.id] = verdict;
   saveProgress();
+  if (first) backend.savePlayer({rating: prog.rating.r, n: prog.rating.n, solved: solvedCount()}).catch(() => {});
+  return rated;
 }
 const accuracy = cat => { const s = prog.stats[cat]; return s && s.t >= 3 ? s.c / s.t : 0.5; };
 
 // ------------------------------------------------------------------ reports
 async function sendReport(P, chosen, note){
   const item = {puzzle: P.id, move: H.actionKey(chosen.action), verdict: chosen.kind, note: note.slice(0, 1000), at: new Date().toString()};
-  let local = [];
-  try { local = JSON.parse(localStorage.getItem('waterrest-reports') || '[]'); } catch {}
-  local.push(item);
-  try { localStorage.setItem('waterrest-reports', JSON.stringify(local.slice(-200))); } catch {}
-  if (!cloud || !uid) return {saved: 'device', all: local};
-  try {
-    const ref = cloud.doc(`reports/${uid}`);
-    const snap = await ref.get();
-    const items = snap.exists ? [...(snap.data().items || [])] : [];
-    items.push(item);
-    await ref.set({items: items.slice(-200)});
-    return {saved: 'cloud', all: local};
-  } catch { return {saved: 'device', all: local}; }
+  const saved = await backend.sendReport(item).catch(() => 'device');
+  let all = [];
+  try { all = JSON.parse(localStorage.getItem('waterrest-reports') || '[]'); } catch {}
+  return {saved, all};
 }
 
 // ------------------------------------------------------------------ text
@@ -270,7 +273,7 @@ function filtered(){
 function openPuzzle(list, idx, ctx){
   idx = (idx + list.length) % list.length;
   const P = list[idx];
-  ps = {list, idx, P, S: H.loadPuzzle(P), sel: null, result: null, replay: null, report: null, ctx};
+  ps = {list, idx, P, S: H.loadPuzzle(P), sel: null, result: null, replay: null, report: null, rated: null, ctx};
   if (ctx.kind === 'browse') history.replaceState(null, '', '#' + P.id);
   render(); scrollTo({top: 0});
 }
@@ -332,6 +335,7 @@ function renderPuzzle(){
     c.innerHTML = `${head}
       <div class="verdict v-${verdict}">${VERDICT[verdict]}</div>
       <p class="muted">${esc(CAT[P.category])} · difficulty ${P.difficulty} of 5</p>
+      ${ratingLine(ps.rated)}
       ${verdict === 'correct' ? '' : `<div class="move yours"><b>${hz(H.describeAction(S, yours.action))}</b>${hz(yours.reason)}</div>`}
       ${best.map(m => `<div class="move best"><b>${verdict === 'correct' && H.actionKey(m.action) === H.actionKey(yours.action) ? 'Your move: ' : 'Best: '}${hz(H.describeAction(S, m.action))}</b>${hz(m.reason)}</div>`).join('')}
       <p class="muted">What happened in the game: ${hz(P.verified)}.</p>
@@ -351,12 +355,13 @@ function renderPuzzle(){
   const lessonRule = ctx.kind === 'learn' ? `<details><summary>The rule</summary><ul>${lesson.L.rule.map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>` : '';
   c.innerHTML = `${head}<h2>What’s your move?</h2>
     <p class="muted">Tap one of your cards to play or discard it, or tap a teammate’s hand to give a clue.</p>
+    <p class="muted">Puzzle rating ${ratingOf(P).r}${prog.done[P.id] === undefined ? ` · you’re ${prog.rating.r}` : ' · already attempted, so not rated'}</p>
     ${lessonRule}${contextHTML(S, P.viewer, P.log, true)}`;
 }
 
 function answer(action){
   ps.result = H.checkAnswer(ps.P, action); ps.sel = null;
-  record(ps.P, ps.result.verdict);
+  ps.rated = record(ps.P, ps.result.verdict);
   if (ps.ctx.kind === 'daily' && prog.daily) { prog.daily.res[ps.P.id] ??= ps.result.verdict; finishDailyIfDone(); saveProgress(); }
   render();
   if (innerWidth < 900) {
@@ -366,7 +371,7 @@ function answer(action){
   }
 }
 function resultAction(x){
-  if (x === 'again') { ps.result = null; ps.sel = null; ps.report = null; render(); }
+  if (x === 'again') { ps.result = null; ps.sel = null; ps.report = null; ps.rated = null; render(); }
   if (x === 'watch') {
     const states = [ps.S];
     for (const a of ps.P.future) states.push(H.applyAction(states.at(-1), a));
@@ -410,7 +415,7 @@ function wireReport(){
     b.disabled = true;
     const res = await sendReport(ps.P, ps.result.chosen, note);
     ps.report = res.saved === 'cloud'
-      ? {status: 'Saved. Ask Claude to review your WaterRest reports and it can read them.'}
+      ? {status: backend.kind === 'claude' ? 'Saved. Ask Claude to review your WaterRest reports and it can read them.' : 'Saved to the WaterRest database.'}
       : {status: 'Saved on this device. Copy your reports to send them to Claude.', copy: res.all};
     render();
   });
@@ -457,7 +462,9 @@ function buildDaily(){
   const rand = seeded(hashStr(date + (uid || 'local')));
   const pool = all.filter(p => prog.done[p.id] !== 'correct');
   const src = pool.length >= 10 ? pool : all;
-  const weight = p => 1 + 3 * (1 - accuracy(p.category));
+  // Lean toward weak categories and toward puzzles near your rating.
+  const near = p => Math.exp(-(((ratingOf(p).r - prog.rating.r) / 250) ** 2));
+  const weight = p => (1 + 3 * (1 - accuracy(p.category))) * (0.15 + near(p));
   const picked = [], taken = new Set();
   while (picked.length < 10 && taken.size < src.length) {
     const total = src.reduce((n, p) => n + (taken.has(p.id) ? 0 : weight(p)), 0);
@@ -500,9 +507,40 @@ function renderDaily(){
 }
 
 // ------------------------------------------------------------------ Progress
+function ratingLine(rated){
+  if (!rated) return '<p class="muted">Already attempted, so your rating didn’t change.</p>';
+  const d = rated.delta, sign = d > 0 ? '+' : d < 0 ? '−' : '±';
+  return `<p class="rate"><b>Rating ${rated.after}</b> <span class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${sign}${Math.abs(d)}</span> <span class="muted">· puzzle rated ${rated.puzzle}</span></p>`;
+}
+/** Rating over time: a line with its latest value at the end. */
+function ratingChart(){
+  const hist = [[0, H.START_RATING], ...(prog.rating.hist || [])].map(([, r]) => r);
+  if (hist.length < 3) return '<p class="muted">Your rating chart starts after a few rated puzzles.</p>';
+  const W = 600, Hh = 160, pad = 8;
+  const lo = Math.min(...hist) - 20, hi = Math.max(...hist) + 20;
+  const x = i => pad + (i / (hist.length - 1)) * (W - pad * 2 - 56);
+  const y = r => Hh - pad - ((r - lo) / (hi - lo)) * (Hh - pad * 2);
+  const pts = hist.map((r, i) => `${x(i).toFixed(1)},${y(r).toFixed(1)}`).join(' ');
+  const last = hist.at(-1), lx = x(hist.length - 1), ly = y(last);
+  const base = y(H.START_RATING);
+  return `<svg class="chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Rating over ${hist.length - 1} rated puzzles, now ${last}">
+    <line x1="${pad}" x2="${W - 56}" y1="${base}" y2="${base}" stroke="#3f7a91" stroke-dasharray="4 5"/>
+    <text x="${W - 60}" y="${base + 16}" fill="#9fc3c9" font-size="13" text-anchor="end">start ${H.START_RATING}</text>
+    <polyline points="${pts}" fill="none" stroke="#ffefc2" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${lx}" cy="${ly}" r="5" fill="#ffefc2"/>
+    <text x="${lx + 10}" y="${ly + 5}" fill="#eef7f5" font-size="16" font-weight="800">${last}</text></svg>`;
+}
+function leaderboardHTML(){
+  if (!backend.shared) return `<p class="muted">The leaderboard needs a shared database: open WaterRest on Claude, or turn on Firebase for your own hosting (see FIREBASE.md in the repo).</p>`;
+  if (!board) return '<p class="muted">Loading the leaderboard…</p>';
+  if (!board.length) return '<p class="muted">Nobody’s rated yet. Solve a puzzle to get on the board.</p>';
+  return `<div class="scroll"><table class="board"><thead><tr><th>#</th><th>Player</th><th class="num">Rating</th><th class="num">Solved</th></tr></thead><tbody>
+    ${board.map((r, i) => `<tr class="${r.me ? 'me' : ''}"><td class="num">${i + 1}</td><td>${esc(r.name || 'Someone')}${r.me ? ' (you)' : ''}</td><td class="num">${esc(r.rating)}</td><td class="num">${esc(r.solved ?? 0)}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
 function renderProgress(){
   sheet(false);
-  const solved = Object.values(prog.done).filter(v => v === 'correct').length;
+  const solved = solvedCount();
   const tried = Object.keys(prog.done).length;
   const lessonsDone = LESSONS.filter(L => lessonScore(L).ok >= 2).length;
   const rows = STAT_CATS.map(c => {
@@ -511,18 +549,39 @@ function renderProgress(){
     return `<div class="bar"><span>${esc(CAT[c])}</span><span class="track"><span class="fill ${pct < 60 ? 'low' : ''}" style="width:${pct}%;display:block"></span></span><span>${s.t ? `${pct}% · ${s.c}/${s.t}` : 'not yet'}</span></div>`;
   }).join('');
   $('stage').innerHTML = `<h2>Your progress</h2>
-    <div class="kpis four"><div><span class="big">${solved}</span><small>puzzles solved of ${all.length}</small></div><div><span class="big">${tried ? Math.round(100 * solved / tried) : 0}%</span><small>first-try accuracy</small></div><div><span class="big">${lessonsDone}/${LESSONS.length}</span><small>lessons done</small></div><div><span class="big">${prog.streak?.count || 0}</span><small>day streak</small></div></div>
+    <div class="kpis four"><div><span class="big">${prog.rating.r}</span><small>rating · ${prog.rating.n} rated</small></div><div><span class="big">${solved}</span><small>solved of ${all.length}</small></div><div><span class="big">${tried ? Math.round(100 * solved / tried) : 0}%</span><small>first-try accuracy</small></div><div><span class="big">${prog.streak?.count || 0}</span><small>day streak · ${lessonsDone}/${LESSONS.length} lessons</small></div></div>
+    <h2 style="margin-top:22px">Rating</h2>
+    <p class="muted">Each first attempt is rated against the puzzle’s own rating: a best move wins, a playable move draws.</p>
+    ${ratingChart()}
     <h2 style="margin-top:22px">Accuracy by lesson type</h2>
     <p class="muted">Counted on your first try at each puzzle.</p>
     <div class="bars">${rows}</div>`;
-  $('coach').innerHTML = `<h2>Saved ${synced ? 'to your account' : 'on this device'}</h2>
-    <p class="muted">${synced ? 'Your progress follows you to any device where you open WaterRest signed in.' : 'Open WaterRest signed in to Claude to keep progress across devices.'}</p>
+  const c = $('coach');
+  c.innerHTML = `<h2>Leaderboard</h2>${leaderboardHTML()}
+    <h2 style="margin-top:18px">Your account</h2><p class="muted">${esc(backend.label())}</p>
+    ${backend.canSignIn ? '<div class="go"><button data-acc="signin">Sign in with Google</button></div>' : ''}
+    ${backend.canRename ? `<label for="boardName" class="muted">Name on the leaderboard</label><div class="go"><input id="boardName" maxlength="24" value="${esc((board || []).find(r => r.me)?.name || '')}" style="flex:1;min-height:44px;border-radius:12px;border:1px solid var(--edge);background:var(--bg);padding:0 12px;font-size:16px"><button class="alt" data-acc="rename">Save</button></div>` : ''}
     <div class="go"><button class="alt" data-reset>Reset progress</button></div><p class="muted" id="resetNote"></p>`;
-  const r = $('coach').querySelector('[data-reset]');
+  c.querySelectorAll('[data-acc]').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try {
+      if (b.dataset.acc === 'signin') { await backend.signIn(); const saved = await backend.loadProgress(); if (saved) prog = mergeProgress(prog, saved); saveProgress(); }
+      if (b.dataset.acc === 'rename') await backend.rename($('boardName').value);
+      board = null; render(); loadBoard();
+    } catch { b.disabled = false; b.textContent = 'Didn’t work, try again'; }
+  });
+  const r = c.querySelector('[data-reset]');
   r.onclick = () => {
-    if (r.dataset.armed) { prog = emptyProgress(); saveProgress(); render(); return; }
-    r.dataset.armed = '1'; r.textContent = 'Tap again to reset'; $('resetNote').textContent = 'This clears solved puzzles, stats and your streak.';
+    if (r.dataset.armed) { prog = emptyProgress(); saveProgress(); backend.savePlayer({rating: prog.rating.r, n: 0, solved: 0}).catch(() => {}); render(); return; }
+    r.dataset.armed = '1'; r.textContent = 'Tap again to reset'; $('resetNote').textContent = 'This clears solved puzzles, stats, your rating and your streak.';
   };
+  if (board === null && backend.shared && !loadBoard.busy) loadBoard();
+}
+async function loadBoard(){
+  loadBoard.busy = true;
+  try { board = await backend.leaderboard(); } catch { board = []; }
+  loadBoard.busy = false;
+  if (mode === 'progress') render();
 }
 
 // ------------------------------------------------------------------ Play against bots
@@ -629,8 +688,8 @@ function render(){
   if (!all.length) return;
   document.querySelectorAll('.tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.mode === mode ? 'page' : 'false'));
   renderNav();
-  const solved = Object.values(prog.done).filter(v => v === 'correct').length;
-  const sub = {puzzles: ps ? `Puzzle ${ps.idx + 1} of ${ps.list.length} · ${ps.P.setup.numPlayers} players · ${solved} solved` : '', learn: 'Learn the conventions', daily: 'Daily 10', play: 'Play against convention bots', progress: `${solved} puzzles solved`};
+  const solved = solvedCount(), rt = `Rating ${prog.rating.r}`;
+  const sub = {puzzles: ps ? `Puzzle ${ps.idx + 1} of ${ps.list.length} · ${ps.P.setup.numPlayers} players · ${rt}` : rt, learn: `Learn the conventions · ${rt}`, daily: `Daily 10 · ${rt}`, play: 'Play against convention bots', progress: `${rt} · ${solved} solved`};
   $('sub').textContent = sub[mode];
   if (ps && (mode === 'puzzles' || ps.ctx.kind === mode)) return renderPuzzle();
   if (mode === 'learn') return renderLearn();
@@ -672,7 +731,7 @@ async function start(){
   for (;;) { const {done, value} = await reader.read(); if (done) break; parts.push(value); got += value.length; $('sub').textContent = `Loading puzzles… ${(got / 1024) | 0} KB${total ? ` of ${(total / 1024) | 0} KB` : ''}`; }
   all = JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
   route();
-  connectCloud();
+  connectBackend();
 }
 start().catch(e => { $('stage').innerHTML = `<p>Couldn’t load the puzzles: ${esc(e.message)}</p>`; });
 }

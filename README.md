@@ -13,6 +13,9 @@ The cards are sleeping water animals: each suit's colour is its clue colour, and
 | `src/conventions.ts` | The table's conventions: chop, clue focus, play vs save, bridges, reverse (wait and see), bluffs. Scores every legal move with a reason. |
 | `src/puzzles.ts` | Puzzle generator: plays bot games, keeps positions with one clearly best move, verifies it against the rest of the game, stores the continuation. |
 | `src/view.ts` | What one player can see (hides your own cards). |
+| `src/rating.ts` | Elo ratings for solvers and puzzles. |
+| `app/storage.js` | Where data lives: Claude's page database, Firebase, or this browser only. |
+| `app/firebase.js`, `firestore.rules`, `firebase.json` | The optional Firebase back end. Setup in [FIREBASE.md](FIREBASE.md). |
 | `scripts/generate-puzzles.ts` | CLI for puzzle sets. |
 | `scripts/build-app.ts` | Builds `app/`: compiles the engine for the browser, merges `samples/` into `app/puzzles.json`. |
 | `app/` | The installable web app (no build step needed to serve it). |
@@ -26,9 +29,19 @@ Five modes:
 - **Learn:** eight lessons (chop, trash, known plays, play clues and focus, saves, bridges and waiting, bluffs, rainbow), each with the rule and three practice puzzles.
 - **Daily 10:** a new set each day, weighted toward the categories you miss most, with a streak.
 - **Play:** full games against convention bots, with hints and optional coaching on every move.
-- **Progress:** first-try accuracy by category, lessons done, streak.
+- **Progress:** your rating and its history, first-try accuracy by category, lessons done, streak, and the leaderboard.
 
-Progress is stored in the browser. In the Claude-hosted version it also syncs to your account, and reports go to a database Claude can read.
+### Ratings
+
+Each first attempt at a puzzle is an Elo "game" between you and the puzzle. A best move wins, a playable move draws, anything else loses. You start at 1200. Puzzles start from their difficulty (900 to 1700) and, on a shared back end, learn from everyone's answers. Daily 10 picks puzzles near your rating.
+
+### Where data lives
+
+| Hosted on | Progress | Puzzle ratings and leaderboard | Reports |
+| --- | --- | --- | --- |
+| Claude | Synced to your Claude account | Shared with everyone you share the page with | Readable by Claude |
+| Your hosting + Firebase | Guest in the browser, synced after Google sign-in | Shared with all players | Firestore console |
+| Your hosting, no Firebase | This browser only | Your rating only, no leaderboard | This browser only |
 
 ### Install on a phone
 
@@ -58,7 +71,7 @@ Node 22.18+ runs the TypeScript directly.
 
 ```
 npm install
-npm test                      # 43 tests: rules, conventions, puzzles, self-play
+npm test                      # 50 tests: rules, conventions, puzzles, ratings, self-play
 npm run typecheck
 npm run puzzles -- --count 100 --out samples/puzzles-standard.json
 npm run puzzles -- --count 30 --only bluff-clue,bridge --players 3,4,5 --out samples/puzzles-bluff-bridge.json

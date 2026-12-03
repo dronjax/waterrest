@@ -4,3 +4,4 @@ export * from './analysis.ts';
 export * from './view.ts';
 export * from './conventions.ts';
 export * from './puzzles.ts';
+export * from './rating.ts';

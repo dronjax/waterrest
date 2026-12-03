@@ -1,7 +1,7 @@
 // Offline support: serve the app shell from cache, refresh it in the background.
-const CACHE = 'waterrest-v1';
-const SHELL = ['./', 'index.html', 'app.js', 'puzzles.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
-  'engine/index.js', 'engine/types.js', 'engine/engine.js', 'engine/analysis.js', 'engine/view.js', 'engine/conventions.js', 'engine/puzzles.js'];
+const CACHE = 'waterrest-v2';
+const SHELL = ['./', 'index.html', 'app.js', 'puzzles.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'storage.js', 'firebase.js', 'firebase-config.js',
+  'engine/index.js', 'engine/types.js', 'engine/engine.js', 'engine/analysis.js', 'engine/view.js', 'engine/conventions.js', 'engine/puzzles.js', 'engine/rating.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
