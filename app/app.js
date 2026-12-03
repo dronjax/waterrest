@@ -511,7 +511,7 @@ function renderProgress(){
     return `<div class="bar"><span>${esc(CAT[c])}</span><span class="track"><span class="fill ${pct < 60 ? 'low' : ''}" style="width:${pct}%;display:block"></span></span><span>${s.t ? `${pct}% · ${s.c}/${s.t}` : 'not yet'}</span></div>`;
   }).join('');
   $('stage').innerHTML = `<h2>Your progress</h2>
-    <div class="kpis"><div><span class="big">${solved}</span><small>puzzles solved of ${all.length}</small></div><div><span class="big">${tried ? Math.round(100 * solved / tried) : 0}%</span><small>first-try accuracy</small></div><div><span class="big">${lessonsDone}/${LESSONS.length}</span><small>lessons done</small></div><div><span class="big">${prog.streak?.count || 0}</span><small>day streak</small></div></div>
+    <div class="kpis four"><div><span class="big">${solved}</span><small>puzzles solved of ${all.length}</small></div><div><span class="big">${tried ? Math.round(100 * solved / tried) : 0}%</span><small>first-try accuracy</small></div><div><span class="big">${lessonsDone}/${LESSONS.length}</span><small>lessons done</small></div><div><span class="big">${prog.streak?.count || 0}</span><small>day streak</small></div></div>
     <h2 style="margin-top:22px">Accuracy by lesson type</h2>
     <p class="muted">Counted on your first try at each puzzle.</p>
     <div class="bars">${rows}</div>`;
