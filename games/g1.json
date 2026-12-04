@@ -67,6 +67,18 @@
     }
    },
    "note": "self-bridge: P3 sees green 2 in P0's newest"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 13
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 17
+   }
   }
  ]
 }

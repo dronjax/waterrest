@@ -446,6 +446,8 @@ export function committedCards(state: GameState, notes: Map<number, ClueNote>): 
         for (let rk = top + 1; rk < waiting.rank; rk++) {
           const id: CardId = { suit: waiting.suit, rank: rk as Rank };
           if (!cardIs(state, q, x, id)) continue;
+          // A clued card in the same hand that can be the missing card bridges it instead.
+          if (state.hands[q]!.some((y) => y !== x && state.knowledge[y]!.clued && cardIs(state, q, y, id))) continue;
           // My own card only counts as promised if nobody else visibly holds what's needed.
           if (q === VIEWER && state.hands.some((h, p) => p !== q && p !== note.giver && h.some((y) => sameId(state.cards[y]!, id)))) continue;
           out.add(x);
