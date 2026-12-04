@@ -27,6 +27,10 @@ button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .rules{background:var(--card,#123);border-radius:14px;padding:10px 14px;margin:0 0 12px}.rules summary{cursor:pointer;list-style:none}.rules ol{margin:8px 0 0;padding-left:20px}.rules li{margin:6px 0;line-height:1.35}.rules li span{opacity:.85}
 .rulechips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.rulechip{font-size:12px;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.12);color:inherit;text-decoration:none}
+.card{position:relative}.lastmark{position:absolute;bottom:-6px;left:-6px;width:18px;height:18px;border-radius:50%;background:#ff6b6b;color:#fff;font:700 12px/18px system-ui;text-align:center;font-style:normal;box-shadow:0 0 0 2px rgba(0,0,0,.35)}.lastmark.inline{position:static;display:inline-block;vertical-align:middle}
+.spot{position:relative}.spot .done,.spot .cap{display:block;font-size:11px;font-weight:700;margin-top:2px}.spot .done{color:#7be3a6}.spot .cap{color:#ffb36b}.spot.complete .card{box-shadow:0 0 0 3px #7be3a6}
+.status .trashbtn{position:relative;display:grid;place-items:center;flex:none;margin-left:auto;width:40px;height:36px;border-radius:10px;border:1px solid var(--moon);background:var(--deep);color:var(--moon)}.trashbtn svg{width:22px;height:22px}.trashbtn .count{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;border-radius:8px;background:#ffb36b;color:#1a1a1a;font:700 10px/16px system-ui;padding:0 3px}
+.tr{display:inline-block;min-width:22px;padding:1px 6px;margin:0 3px 3px 0;border-radius:8px;background:rgba(255,255,255,.12);font-weight:700;text-align:center}.tr.gone{background:#ff6b6b;color:#fff}
 </style>
 </head>
 <body>
@@ -305,6 +309,7 @@ body:has(.coach.tlmode){padding-bottom:150px}
   .fab{display:none!important}
   .histbtn{display:grid;place-items:center;flex:none;margin-left:auto;width:40px;height:36px;border-radius:10px;border:1px solid var(--moon);background:var(--deep);color:var(--moon)}
   .histbtn svg{width:22px;height:22px}
+  .status>span{flex:none}.status .tokens{display:none}.trashbtn+.histbtn{margin-left:6px}
 }
 @media(max-width:600px){.badges{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.badge-tile{padding:10px 6px}.badge-tile span{display:none}.badge-tile b{font-size:14px}.medal{width:52px;height:52px}.prog{width:90%}}
 </style>

@@ -194,7 +194,9 @@ function knowText(S, o){
 // ------------------------------------------------------------------ table
 function face(S, o, cls){
   const c = S.cards[o], k = S.knowledge[o];
-  return `<span class="card f-${c.suit} ${k.clued ? 'clued' : ''} ${cls}" data-o="${o}" role="img" aria-label="${esc(H.cardName(c))}${k.clued ? ', clued' : ''}">${animals(c.suit, c.rank, o)}</span>`;
+  // Last copy: everything else of it is discarded (public knowledge), so it must not be lost.
+  const last = H.isCritical(S, c) && !H.isTrash(S, c);
+  return `<span class="card f-${c.suit} ${k.clued ? 'clued' : ''} ${last ? 'last' : ''} ${cls}" data-o="${o}" role="img" aria-label="${esc(H.cardName(c))}${k.clued ? ', clued' : ''}${last ? ', last copy' : ''}">${animals(c.suit, c.rank, o)}${last ? '<i class="lastmark" aria-hidden="true">!</i>' : ''}</span>`;
 }
 function back(S, o, cls){
   const k = S.knowledge[o];
@@ -222,7 +224,10 @@ function tableHTML(S, viewer, opts = {}){
   const spot = s => {
     const r = v.stacks[s];
     const pic = r ? `<span class="card f-${s}" role="img" aria-label="${esc(s)} up to ${r}">${animals(s, r, r)}</span>` : `<span class="pool" role="img" aria-label="no ${esc(s)} played yet">${icon(s)}</span>`;
-    return `<div class="spot" data-suit="${esc(s)}">${pic}<span>${esc(s)}</span></div>`;
+    // Complete: the stack is as high as it can ever get (5, or lower if a card it needs is gone).
+    const top = H.maxReachableRank(S, s), done = r === top;
+    const note = done ? `<b class="done">${top === 5 ? '✓ done' : `✓ max ${top}`}</b>` : top < 5 ? `<b class="cap">max ${top}</b>` : '';
+    return `<div class="spot ${done ? 'complete' : ''}" data-suit="${esc(s)}">${pic}<span>${esc(s)}</span>${note}</div>`;
   };
   const disabled = opts.canAct ? '' : 'disabled';
   return `
@@ -231,6 +236,7 @@ function tableHTML(S, viewer, opts = {}){
       <span class="fuse">Strikes${fuse}</span>
       <span>Deck <b>${v.drawPileSize}</b>${v.turnsLeft !== null ? ' · final round' : ''}</span>
       ${opts.badge ? `<span class="badge">${esc(opts.badge)}</span>` : ''}
+      <button class="histbtn trashbtn" data-trash aria-label="Discard pile (${S.discardPile.length})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${S.discardPile.length ? `<span class="count">${S.discardPile.length}</span>` : ''}</button>
       <button class="histbtn" data-hist aria-label="Game history"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <div class="stacks" style="--n:${v.suits.length}">${v.suits.map(spot).join('')}</div>
@@ -619,6 +625,31 @@ function animateMove(before, after, rects){
 
 // ------------------------------------------------------------------ history list (behind the list icon)
 let lastFocus = null;
+// The discard pile, by colour, marking numbers that are gone for good.
+function openTrash(){
+  const src = historySource(); if (!src) return;
+  const S = src.S, v = H.getPlayerView(S, src.viewer);
+  const rows = v.suits.map(s => {
+    const ranks = [1, 2, 3, 4, 5].map(r => {
+      const out = v.discardPile.filter(d => d.suit === s && d.rank === r).length;
+      if (!out) return '';
+      const gone = out >= H.copiesOf(S.config, s, r);
+      return `<span class="tr ${gone ? 'gone' : ''}" title="${gone ? 'all copies gone' : ''}">${r}${out > 1 ? `×${out}` : ''}</span>`;
+    }).join('');
+    const top = H.maxReachableRank(S, s);
+    return `<div><span class="disc-ic" style="background:${TINT[s]}">${icon(s)}</span><b>${esc(s)}</b> ${ranks || '<span class="muted">—</span>'}${top < 5 ? ` <span class="muted">· stops at ${top}</span>` : ''}</div>`;
+  }).join('');
+  $('pop').innerHTML = `<div class="popcard" role="document">
+      <div class="pophead"><h2 id="popTitle">Discard pile <span class="muted" style="font-weight:500">${v.discardPile.length}</span></h2><button class="x" data-pop="close" aria-label="Close">×</button></div>
+      <div class="discs">${rows}</div>
+      <p class="muted" style="margin-top:10px"><span class="tr gone">3</span> all copies gone · <i class="lastmark inline">!</i> on a card: it’s the last copy · ✓ on a stack: it can’t go any higher</p>
+    </div>`;
+  lastFocus = document.activeElement;
+  $('pop').hidden = false; document.body.classList.add('popped');
+  $('pop').querySelector('.x').focus();
+  $('pop').querySelector('[data-pop]').onclick = closeHistory;
+}
+
 function historySource(){
   const T = activeTL();
   if (T) return {kind: T.kind, S: T.states[T.k], viewer: T.viewer, lines: T.lines.map((l, i) => `${i + 1}. ${l}`), code: T.kind === 'puzzle' ? ps.P.code : null, current: T.k};
@@ -1181,7 +1212,7 @@ function route(){
 addEventListener('hashchange', () => { closeHistory(); route(); });
 $('fab').onclick = openHistoryView;
 // The phone layout puts the history button on the table's top line instead.
-$('stage').addEventListener('click', e => { if (e.target.closest('[data-hist]')) { if (activeTL()) openHistory(); else openHistoryView(); } });
+$('stage').addEventListener('click', e => { if (e.target.closest('[data-trash]')) return openTrash(); if (e.target.closest('[data-hist]')) { if (activeTL()) openHistory(); else openHistoryView(); } });
 // Swipe the table left or right to step through the timeline.
 let swipe = null;
 $('stage').addEventListener('touchstart', e => { if (activeTL()) swipe = {x: e.touches[0].clientX, y: e.touches[0].clientY}; }, {passive: true});
