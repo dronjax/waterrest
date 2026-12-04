@@ -147,7 +147,9 @@ export function liveOptions(state, note) {
             if (i > note.historyIndex && h.type === 'play' && h.success && h.card.suit === id.suit)
                 since = i;
         });
-        const actedSince = (p) => state.history.slice(since + 1).some((h) => h.player === p);
+        // A turn spent blind-playing for another bridge doesn't count as passing on this one:
+        // chains can stack, and the holder gets to this one when they're free.
+        const actedSince = (p) => state.history.slice(since + 1).some((h) => h.player === p && !(h.type === 'play' && !state.knowledge[h.card.order].clued));
         const needed = { suit: id.suit, rank: (top + 1) };
         let blindSource = false;
         for (let p = 0; p < state.config.numPlayers; p++) {
@@ -206,6 +208,19 @@ export function isSelfBridgeable(state, id, exclude) {
             return false;
     }
     return true;
+}
+/**
+ * Discard management: the player's chop card is still useful, isn't the last copy
+ * (that's a save), and no other copy shows in anyone else's hand.
+ */
+export function exposedChop(state, p) {
+    const o = chopOf(state, p);
+    if (o === null)
+        return false;
+    const card = state.cards[o];
+    if (isTrash(state, card) || isCritical(state, card))
+        return false;
+    return !state.hands.some((h, q) => q !== p && h.some((x) => sameId(state.cards[x], card)));
 }
 /** A color clue naming a suit whose cards are all unique (rainbow) can be a save, like a number clue. */
 function namesUniqueSuit(state, clue) {
@@ -592,10 +607,12 @@ export function recommend(state) {
             const seatHasIt = state.hands[seat].some((x) => state.knowledge[x].clued &&
                 cardCandidates(state, x, seat, notes, [seat, me]).some((c) => sameId(c.id, needed)));
             if (!seatHasIt) {
+                const seatChop = chopOf(state, seat);
+                const busy = seatChop !== null && state.clueTokens <= 4 && exposedChop(state, seat);
                 return {
                     action: a,
                     kind: 'bluff-clue',
-                    score: 58 + (distance === 1 ? 2 : 0),
+                    score: 58 + (distance === 1 ? 2 : 0) + (busy ? 3 : 0),
                     reason: `${label} is a bluff: ${playerName(seat)} will blind-play their newest card (the ${cardName(seatCard)}), ` +
                         `and ${who} then knows the ${focusName} is one away from playable.`,
                 };
@@ -673,19 +690,42 @@ export function recommend(state) {
                 score -= 15;
                 why.push("they can't tell it's playable yet, so they may wait for a bridge");
             }
-            else if (selfOk) {
-                score -= 8;
-                why.push(`nobody else can start the bridge, so they blind-play their newest card (the ${cardName(state.cards[selfNewest])}) first`);
-            }
             else {
-                score -= 8;
-                why.push(`someone must bridge the ${cardName({ suit: focus.suit, rank: ((state.stacks[focus.suit] ?? 0) + 1) })} first`);
+                // A chain: every missing card that comes out as a blind play is an extra play this clue sets up.
+                const top = state.stacks[focus.suit] ?? 0;
+                let blind = selfOk ? 1 : 0;
+                for (let rk = top + (selfOk ? 2 : 1); rk < focus.rank; rk++) {
+                    const id = { suit: focus.suit, rank: rk };
+                    const viaClued = state.hands.some((h, q) => q !== me && q !== t && h.some((o) => state.knowledge[o].clued && sameId(state.cards[o], id)));
+                    if (!viaClued)
+                        blind++;
+                }
+                score += 8 * blind - 4;
+                const chain = `${focus.rank - top} plays from one clue`;
+                why.push(selfOk
+                    ? `nobody else can start the bridge, so they blind-play their newest card (the ${cardName(state.cards[selfNewest])}) first: ${chain}`
+                    : `someone must bridge the ${cardName({ suit: focus.suit, rank: (top + 1) })} first` + (blind > 0 ? `: ${chain}` : ''));
             }
             const extra = r.newlyTouched.filter((o) => o !== r.focus && isPlayable(state, state.cards[o])).length;
             const junk = r.newlyTouched.filter((o) => o !== r.focus && isTrash(state, state.cards[o])).length;
-            score += 3 * extra - 2 * junk;
+            score += 3 * extra - 6 * junk;
+            if (junk > 0)
+                why.push(`it also touches ${junk === 1 ? "a trash card" : `${junk} trash cards`}, which is noise`);
             if (distance === 1)
                 score += 2;
+            // Discard management: protect a useful chop card nobody else holds a copy of,
+            // or keep the next player busy with a play so they don't discard it.
+            const tChop = chopOf(state, t);
+            if (tChop !== null && exposedChop(state, t)) {
+                if (r.touched.includes(tChop)) {
+                    score += 5;
+                    why.push(`it also protects the ${cardName(state.cards[tChop])} on their chop`);
+                }
+                else if (distance === 1 && state.clueTokens <= 4 && (receiverWillPlay || selfOk)) {
+                    score += 3;
+                    why.push(`it gives them a play instead of discarding the ${cardName(state.cards[tChop])}`);
+                }
+            }
             // Not urgent, and someone sitting between you and the receiver can give it in time.
             const between = Array.from({ length: distance - 1 }, (_, i) => (me + 1 + i) % n);
             const urgent = r.focus === chopOf(state, t) || isCritical(state, focus);

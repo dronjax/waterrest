@@ -13,6 +13,7 @@ import {
   RAINBOW_VARIANT,
   MULTICOLOR_VARIANT,
   readClue,
+  exposedChop,
   recommend,
   score,
   validateAction,
@@ -137,10 +138,21 @@ test('self-bridge: nobody else can start the bridge, so the receiver blind-plays
   assert.equal(r.selfBridge, true);
   assert.ok(r.allowed.some((id) => id.suit === 'red' && id.rank === 3));
   assert.equal(find(recommend(g), clue(1, 3)).kind, 'play-clue');
+  // Three plays from one clue beats a single direct play clue.
+  assert.ok(find(recommend(g), clue(1, 3)).score > 70);
   g = applyAction(g, clue(1, 3));
   for (let i = 0; i < 4; i++) g = applyAction(g, recommend(g)[0]!.action);
   assert.equal(g.stacks.red, 3, 'red 1 (self), red 2 (bridge), then red 3');
   assert.equal(g.strikes, 0);
+});
+
+test('discard management: a useful chop card with no visible copy is exposed', () => {
+  // P1's chop is green 2 and nobody else shows one; P2's chop is yellow 4, which P0 also holds.
+  const g = game([P0, ['g2', 'r4', 'b4', 'p4', 'r1'], ['y4', 'b5', 'p5', 'r3', 'g1']], {}, 6);
+  assert.equal(exposedChop(g, 1), true);
+  assert.equal(exposedChop(g, 2), false);
+  // A play clue that touches the green 2 (P2 bridges the green 1) earns the protection bonus.
+  assert.match(find(recommend(g), clue(1, 'green')).reason, /protects the green 2/);
 });
 
 test('save: in multicolor, any color clue on a rainbow chop card is a save', () => {
