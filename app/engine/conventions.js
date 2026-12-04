@@ -850,6 +850,18 @@ export function recommend(state) {
             const needed = { suit: focus.suit, rank: ((state.stacks[focus.suit] ?? 0) + 1) };
             // The seat won't blind-play if one of their clued cards could be the missing card.
             const trashBluff = isTrash(state, focus);
+            // The blind card is already clued in someone else's hand: the bluff gains no play, and
+            // it turns the clued copy into trash that its holder still thinks is playable.
+            const dupHolder = alreadyClued(seatCard, -1);
+            if (dupHolder >= 0) {
+                return {
+                    action: a,
+                    kind: 'bad-clue',
+                    score: -40,
+                    reason: `${label} would make ${playerName(seat)} blind-play the ${cardName(seatCard)}, which ` +
+                        `${playerName(dupHolder)} already holds clued: no new play, and their copy becomes trash.`,
+                };
+            }
             // If the blind card could connect to what the receiver might hold (a red 1 under a clued
             // 2 that could be red), they'd read it as a finesse, not a bluff.
             const connects = r.allowed.find((x) => x.suit === seatCard.suit && x.rank === seatCard.rank + 1 && !sameId(x, focus));

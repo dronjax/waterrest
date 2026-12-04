@@ -262,6 +262,17 @@ test('an urgent save comes before your own known 1s: the 1s keep, the 5 would no
   assert.equal(recommend(g)[0]!.kind, 'save');
 });
 
+test('bluff: not when the blind card is already clued in another hand', () => {
+  // P1 holds a clued purple 1; P3's newest card is another purple 1. A bluff from P2 would make
+  // P3 play it: no new play, and P1's clued copy would become trash.
+  let g = game([['b2', 'p3', 'g5', 'y5'], ['r3', 'g1', 'p1', 'r4'], ['r1', 'b1', 'r3', 'b1'], ['y1', 'b3', 'y4', 'p1']]);
+  g = applyAction(g, clue(1, 1)); // P0: 1 to P1, green 1 and purple 1
+  g = applyAction(g, play(5));    // P1 plays the chop-side green 1
+  const m = find(recommend(g), clue(0, 'blue')); // P2
+  assert.equal(m.kind, 'bad-clue');
+  assert.match(m.reason, /already holds clued/);
+});
+
 test('save: in multicolor, any color clue on a rainbow chop card is a save', () => {
   const g = game([P0, ['m3', 'y3', 'g3', 'b3', 'p4']], MULTICOLOR_VARIANT, 6);
   assert.equal(find(recommend(g), clue(1, 'red')).kind, 'save');
