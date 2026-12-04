@@ -72,7 +72,20 @@ export interface ClueReading {
   bluffOnly: CardId[];
   /** No other reading fits, so the receiver holds the first missing card as their newest card. */
   selfBridge: boolean;
+  /** Each allowed card with the step of rule 3 (or rule 1/4) that explains it, in search order. */
+  explanations: Explanation[];
 }
+
+/** The steps of rule 3, in the order a receiver tries them (rule 1 for saves, rule 4 for bluffs). */
+export type ExplanationKind = 'direct' | 'save' | 'own-clued' | 'bridge' | 'bluff' | 'trash-bluff' | 'self-bridge';
+export interface Explanation {
+  id: CardId;
+  kind: ExplanationKind;
+  rule: string;
+}
+const RULE_OF: Record<ExplanationKind, string> = {
+  direct: '3', save: '1', 'own-clued': '3', bridge: '3', bluff: '4', 'trash-bluff': '4', 'self-bridge': '3',
+};
 
 export type MoveKind =
   | 'bridge'
@@ -95,7 +108,16 @@ export interface ScoredMove {
   kind: MoveKind;
   score: number;
   reason: string;
+  /** Which of the six rules this move rests on (see the rules sheet in Learn). */
+  rules: number[];
 }
+
+/** The rules behind each kind of move. */
+export const RULES_FOR: Record<MoveKind, number[]> = {
+  play: [3], 'too-early': [3], gamble: [3], 'blind-play': [4], bridge: [3, 4],
+  save: [1, 2], 'play-clue': [1, 2, 3, 6], 'bluff-clue': [4, 6], 'fill-in-clue': [6], 'duplicate-clue': [6],
+  'bad-clue': [5], 'discard-chop': [6], 'discard-trash': [4, 6], 'bad-discard': [6],
+};
 
 // ---------------------------------------------------------------- helpers
 
@@ -491,12 +513,14 @@ export function readClue(
   // Hand order, newest first.
   const newlyTouched = after.hands[target]!.filter((o) => touched.includes(o) && !before.knowledge[o]!.clued);
   const viewHidden = [target, ...hidden];
-  const reachable = (id: CardId) =>
-    isPlayable(after, id) ||
-    isBridgeable(after, id, [giver, target]) ||
-    isOwnBridgeable(after, id, target, false, newlyTouched) ||
-    // The giver's own clued cards, which everyone else can see, bridge it too.
-    isOwnBridgeable(after, id, giver, true);
+  // Rule 3, steps 1-3: playable now, waits on the receiver's (or the giver's visible) clued
+  // cards, or waits on cards other players can bridge.
+  const stepOf = (id: CardId): ExplanationKind | null =>
+    isPlayable(after, id) ? 'direct'
+    : isOwnBridgeable(after, id, target, false, newlyTouched) || isOwnBridgeable(after, id, giver, true) ? 'own-clued'
+    : isBridgeable(after, id, [giver, target]) ? 'bridge'
+    : null;
+  const reachable = (id: CardId) => stepOf(id) !== null;
 
   if (newlyTouched.length === 0) {
     return {
@@ -510,6 +534,7 @@ export function readClue(
       bluffSeat: null,
       bluffOnly: [],
       selfBridge: false,
+      explanations: [],
     };
   }
 
@@ -546,28 +571,39 @@ export function readClue(
   const meaning: ClueMeaning = focus === chop ? 'play-or-save' : 'play';
   const cands = knowledgeCandidates(after, focus, viewHidden).map((c) => c.id);
   const saveable = (id: CardId) => isSave(after, meaning, clue, id);
-  // Bluff: the player right after the giver (not the receiver) may blind-play
-  // a playable card that doesn't connect. The clued card is then one away.
+  // Rule 4: the player right after the giver (not the receiver) may be bluffed: they blind-play
+  // a playable newest card. A seat whose newest card is already promised to a bridge can't be.
   const seat = (giver + 1) % after.config.numPlayers;
-  // A seat whose newest card is already promised to a bridge can't be bluffed.
   const seatNewest = seat === target ? null : newestUnclued(before, seat);
   const seatCard = seatNewest !== null && COMMITTED.has(seatNewest) ? null : seatNewest;
   const bluffSeat = seatCard !== null && isPlayable(before, before.cards[seatCard]!) ? seat : null;
   const oneAway = (id: CardId) => id.rank === (after.stacks[id.suit] ?? 0) + 2;
-  // With a bluff seat, a clue on a card the others see is trash is a bluff too (a trash bluff):
-  // the receiver then learns their card is trash.
-  const bluffOnly = bluffSeat === null ? [] : cands.filter((id) => (oneAway(id) || isTrash(after, id)) && !reachable(id) && !saveable(id));
-  const allowed = cands.filter((id) => reachable(id) || saveable(id) || bluffOnly.includes(id));
-  if (allowed.length > 0) {
-    return { touched, newlyTouched, focus, meaning, allowed, unclear: false, focusMargin, bluffSeat, bluffOnly, selfBridge: false };
+
+  // The search: every candidate gets the first explanation that fits, in order.
+  const explanations: Explanation[] = [];
+  for (const id of cands) {
+    const step = stepOf(id);
+    const kind: ExplanationKind | null =
+      step === 'direct' ? 'direct'
+      : saveable(id) ? 'save'
+      : step !== null ? step
+      : bluffSeat !== null && oneAway(id) ? 'bluff'
+      : bluffSeat !== null && isTrash(after, id) ? 'trash-bluff'
+      : null;
+    if (kind) explanations.push({ id, kind, rule: RULE_OF[kind] });
   }
-  // Nothing fits, so the receiver must hold the first missing card: they blind-play
-  // their newest card and others bridge the rest.
-  const selfOnly = bridgeSlot(after, target) === null ? [] : cands.filter((id) => isSelfBridgeable(after, id, [giver, target]));
-  if (selfOnly.length > 0) {
-    return { touched, newlyTouched, focus, meaning, allowed: selfOnly, unclear: false, focusMargin, bluffSeat, bluffOnly: [], selfBridge: true };
+  const base = { touched, newlyTouched, focus, meaning, focusMargin, bluffSeat };
+  if (explanations.length > 0) {
+    const bluffOnly = explanations.filter((e) => e.kind === 'bluff' || e.kind === 'trash-bluff').map((e) => e.id);
+    return { ...base, allowed: explanations.map((e) => e.id), unclear: false, bluffOnly, selfBridge: false, explanations };
   }
-  return { touched, newlyTouched, focus, meaning, allowed: cands, unclear: true, focusMargin, bluffSeat, bluffOnly: [], selfBridge: false };
+  // Last step: nobody else can start it, so the receiver's own newest card does.
+  const self = bridgeSlot(after, target) === null ? [] : cands.filter((id) => isSelfBridgeable(after, id, [giver, target]));
+  if (self.length > 0) {
+    const ex = self.map((id) => ({ id, kind: 'self-bridge' as const, rule: RULE_OF['self-bridge'] }));
+    return { ...base, allowed: self, unclear: false, bluffOnly: [], selfBridge: true, explanations: ex };
+  }
+  return { ...base, allowed: cands, unclear: true, bluffOnly: [], selfBridge: false, explanations: [] };
 }
 
 function historyToAction(h: HistoryEntry): Action {
@@ -803,7 +839,7 @@ export function recommend(state: GameState): ScoredMove[] {
         p !== me && hand.some((o) => o !== except && state.knowledge[o]!.clued && sameId(state.cards[o]!, id)),
     );
 
-  const scoreAction = (a: Action): ScoredMove => {
+  const scoreAction = (a: Action): Omit<ScoredMove, 'rules'> => {
     if (a.type === 'play') {
       const info = mine.get(a.cardOrder)!;
       if (duty && a.cardOrder === duty.cardOrder) {
@@ -1229,7 +1265,10 @@ export function recommend(state: GameState): ScoredMove[] {
   };
 
   return legalActions(state)
-    .map(scoreAction)
+    .map((a) => {
+      const m = scoreAction(a);
+      return { ...m, rules: RULES_FOR[m.kind] };
+    })
     .sort((x, y) => y.score - x.score);
 }
 

@@ -1,6 +1,7 @@
 // Puzzle generator: plays convention games, keeps positions with one clearly
 // best move, checks that move against how the game actually went, and saves
 // everything the app needs to show and grade the position.
+import { confirmByPlayout } from './rollout.js';
 import { isCritical } from './analysis.js';
 import { analyzeGame, actionKey, bridgeDuty, cardName, clueName, readClue, recommend, } from './conventions.js';
 import { applyAction, createGame, replay } from './engine.js';
@@ -247,6 +248,13 @@ export function generatePuzzles(opts) {
                 continue;
             if (takenTurns.some((u) => Math.abs(u - t) < numPlayers))
                 continue; // spread them out
+            // Rule 6, checked by playing it out: keep the puzzle only if simulating the top moves
+            // from the solver's seat agrees with the rules' answer.
+            const played = opts.playout === false ? null : confirmByPlayout(states[t], c.ranking, c.answers);
+            if (played && !played.ok)
+                continue;
+            if (played)
+                c.verified = `${c.verified.replace(/\.?$/, '.')} ${played.text}`;
             takenTurns.push(t);
             perCategory.set(c.category, (perCategory.get(c.category) ?? 0) + 1);
             const before = actions.slice(0, t);

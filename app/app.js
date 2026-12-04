@@ -61,6 +61,8 @@ const LESSONS = [
 ];
 
 // ------------------------------------------------------------------ helpers
+// Small chips naming the rules a move rests on; tapping one opens the rules sheet.
+const ruleChips = m => m && m.rules && m.rules.length ? `<span class="rulechips">${m.rules.map(n => `<a href="#learn" class="rulechip" title="${esc(RULES[n - 1][0])}">Rule ${n}</a>`).join('')}</span>` : '';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $ = id => document.getElementById(id);
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
@@ -704,12 +706,12 @@ function renderPuzzle(){
       <div class="verdict v-${verdict}">${VERDICT[verdict]}</div>
       <p class="muted">${esc(CAT[P.category])} · difficulty ${P.difficulty} of 5</p>
       ${ratingLine(ps.rated)}
-      ${verdict === 'correct' ? '' : `<div class="move yours"><b>${hz(H.describeAction(S, yours.action))}</b>${hz(yours.reason)}</div>`}
-      ${best.map(m => `<div class="move best"><b>${verdict === 'correct' && H.actionKey(m.action) === H.actionKey(yours.action) ? 'Your move: ' : 'Best: '}${hz(H.describeAction(S, m.action))}</b>${hz(m.reason)}</div>`).join('')}
+      ${verdict === 'correct' ? '' : `<div class="move yours"><b>${hz(H.describeAction(S, yours.action))}</b>${hz(yours.reason)}${ruleChips(yours)}</div>`}
+      ${best.map(m => `<div class="move best"><b>${verdict === 'correct' && H.actionKey(m.action) === H.actionKey(yours.action) ? 'Your move: ' : 'Best: '}${hz(H.describeAction(S, m.action))}</b>${hz(m.reason)}${ruleChips(m)}</div>`).join('')}
       <p class="muted">What happened in the game: ${hz(P.verified)}.</p>
       <div class="go"><button data-x="watch">Watch it play out</button><button class="alt" data-x="again">Try again</button><button class="alt" data-x="next">${nextLabel}</button></div>
       <div class="go"><button class="alt" data-x="timeline">Whole game timeline</button></div>
-      <details><summary>Why not the others</summary>${others.map(m => `<div class="move"><b>${hz(H.describeAction(S, m.action))}</b>${hz(m.reason)}</div>`).join('')}</details>`;
+      <details><summary>Why not the others</summary>${others.map(m => `<div class="move"><b>${hz(H.describeAction(S, m.action))}</b>${hz(m.reason)}${ruleChips(m)}</div>`).join('')}</details>`;
     c.querySelectorAll('[data-x]').forEach(b => b.onclick = () => resultAction(b.dataset.x));
     wirePid();
     return;
@@ -1094,7 +1096,7 @@ function renderPlay(){
   const endText = {perfect: 'A perfect show: every stack complete.', strikeout: 'Three strikes. The animals woke up.', 'deck-out': 'The deck ran out and the final round is done.'}[S.status];
   c.innerHTML = `${over ? `<div class="verdict ${S.status === 'strikeout' ? 'v-mistake' : 'v-correct'}">Score ${H.score(S)}</div><p class="muted">${esc(endText || '')}</p>` : `<h2>${myTurn ? 'Your turn' : `P${S.currentPlayer} is thinking…`}</h2>`}
     ${fbHTML}
-    ${myTurn ? `<div class="go"><button class="alt" data-g="hint">Hint</button></div>${game.hint ? `<div class="move best"><b>${hz(H.describeAction(S, game.hint.action))}</b>${hz(game.hint.reason)}</div>` : ''}` : ''}
+    ${myTurn ? `<div class="go"><button class="alt" data-g="hint">Hint</button></div>${game.hint ? `<div class="move best"><b>${hz(H.describeAction(S, game.hint.action))}</b>${hz(game.hint.reason)}${ruleChips(game.hint)}</div>` : ''}` : ''}
     <details open><summary>Last moves</summary><ol class="log">${lines.slice(-8).map(l => `<li class="${/^P0\b/.test(l) ? 'you' : ''}">${hz(l)}</li>`).join('') || '<li class="muted">No moves yet</li>'}</ol></details>
     <div class="go"><button class="${over ? '' : 'alt'}" data-g="new">New game</button></div>`;
   c.querySelectorAll('[data-g]').forEach(b => b.onclick = () => {

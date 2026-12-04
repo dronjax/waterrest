@@ -335,7 +335,11 @@
     },
     "kind": "bridge",
     "score": 95,
-    "reason": "Your clued card can't be playable and nobody else can start its bridge, so the first missing card must be your newest card when the clue was given that wasn't already promised to another bridge (now slot 2). Blind-play it."
+    "reason": "Your clued card can't be playable and nobody else can start its bridge, so the first missing card must be your newest card when the clue was given that wasn't already promised to another bridge (now slot 2). Blind-play it.",
+    "rules": [
+     3,
+     4
+    ]
    },
    {
     "action": {
@@ -348,7 +352,13 @@
     },
     "kind": "play-clue",
     "score": 66,
-    "reason": "purple to player 1 gets the purple 2: someone must bridge the purple 1 first; it also protects the purple 3 on their chop."
+    "reason": "purple to player 1 gets the purple 2: someone must bridge the purple 1 first; it also protects the purple 3 on their chop.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -361,7 +371,13 @@
     },
     "kind": "play-clue",
     "score": 58,
-    "reason": "2 to player 1 gets the purple 2: someone must bridge the purple 1 first."
+    "reason": "2 to player 1 gets the purple 2: someone must bridge the purple 1 first.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -374,7 +390,11 @@
     },
     "kind": "save",
     "score": 53,
-    "reason": "5 to player 2 saves the red 5 on their chop. It's the last copy. It also protects the rainbow 5, also last copies."
+    "reason": "5 to player 2 saves the red 5 on their chop. It's the last copy. It also protects the rainbow 5, also last copies.",
+    "rules": [
+     1,
+     2
+    ]
    },
    {
     "action": {
@@ -383,7 +403,10 @@
     },
     "kind": "discard-chop",
     "score": 40,
-    "reason": "Discard your oldest unclued card to get a clue back (5 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (5 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -396,7 +419,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "purple to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "purple to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -409,7 +435,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "1 to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "1 to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -418,7 +447,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -427,7 +459,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -436,7 +471,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -449,7 +487,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 1 would focus the yellow 4, but the clue doesn't fit a play or a save."
+    "reason": "player 1 would focus the yellow 4, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -462,7 +503,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 2 would focus the rainbow 5, but the clue doesn't fit a play or a save."
+    "reason": "player 2 would focus the rainbow 5, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -475,7 +519,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 2 would focus the blue 4, but the clue doesn't fit a play or a save."
+    "reason": "player 2 would focus the blue 4, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -484,7 +531,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be green 3, blue 3. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be green 3, blue 3. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -493,7 +543,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -502,7 +555,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -511,7 +567,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -520,7 +579,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -533,7 +595,10 @@
     },
     "kind": "bad-clue",
     "score": -55,
-    "reason": "1 to player 1 also touches the purple 1. In the opening every 1 a 1 clue touches gets played: a strike."
+    "reason": "1 to player 1 also touches the purple 1. In the opening every 1 a 1 clue touches gets played: a strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -546,7 +611,10 @@
     },
     "kind": "bad-clue",
     "score": -55,
-    "reason": "player 1 would blind-play their newest card to start the bridge, but it isn't the card they need: a strike."
+    "reason": "player 1 would blind-play their newest card to start the bridge, but it isn't the card they need: a strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -559,7 +627,10 @@
     },
     "kind": "bad-clue",
     "score": -55,
-    "reason": "player 2 would blind-play their newest card to start the bridge, but it isn't the card they need: a strike."
+    "reason": "player 2 would blind-play their newest card to start the bridge, but it isn't the card they need: a strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -572,7 +643,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the yellow 4 right away and strike."
+    "reason": "player 1 would play the yellow 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -585,7 +659,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the blue 3 right away and strike."
+    "reason": "player 1 would play the blue 3 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -598,7 +675,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the red 3 right away and strike."
+    "reason": "player 2 would play the red 3 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -611,10 +691,13 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the blue 4 right away and strike."
+    "reason": "player 2 would play the blue 4 right away and strike.",
+    "rules": [
+     5
+    ]
    }
   ],
-  "verified": "bridged with the green 2, then the green 3 played"
+  "verified": "bridged with the green 2, then the green 3 played. Played out over the next 6 turns: the answer averages 3.5 points, the best other move 3.3."
  },
  {
   "id": "3p-rainbow-s41001-t13",
@@ -986,7 +1069,11 @@
     },
     "kind": "bridge",
     "score": 95,
-    "reason": "player 2 was clued a red 3, which needs the red 2 first. Nobody else shows it, so it must be your newest card (slot 1)."
+    "reason": "player 2 was clued a red 3, which needs the red 2 first. Nobody else shows it, so it must be your newest card (slot 1).",
+    "rules": [
+     3,
+     4
+    ]
    },
    {
     "action": {
@@ -999,7 +1086,13 @@
     },
     "kind": "play-clue",
     "score": 75,
-    "reason": "2 to player 1 gets the purple 2: they can play it right away; it gives them a play instead of discarding the purple 3."
+    "reason": "2 to player 1 gets the purple 2: they can play it right away; it gives them a play instead of discarding the purple 3.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -1012,7 +1105,13 @@
     },
     "kind": "play-clue",
     "score": 71,
-    "reason": "purple to player 1 gets the purple 2: they can play it right away; it also touches a trash card, which is noise; it also protects the purple 3 on their chop."
+    "reason": "purple to player 1 gets the purple 2: they can play it right away; it also touches a trash card, which is noise; it also protects the purple 3 on their chop.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -1021,7 +1120,10 @@
     },
     "kind": "discard-chop",
     "score": 55,
-    "reason": "Discard your oldest unclued card to get a clue back (2 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (2 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -1034,7 +1136,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "red to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "red to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -1047,7 +1152,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "rainbow to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "rainbow to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -1060,7 +1168,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "3 to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "3 to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -1069,7 +1180,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -1078,7 +1192,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -1087,7 +1204,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -1100,7 +1220,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 2 would focus the yellow 5, but the clue doesn't fit a play or a save."
+    "reason": "player 2 would focus the yellow 5, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -1109,7 +1232,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be rainbow 1, rainbow 2, rainbow 4. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be rainbow 1, rainbow 2, rainbow 4. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -1118,7 +1244,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -1127,7 +1256,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -1136,7 +1268,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -1145,7 +1280,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -1158,7 +1296,10 @@
     },
     "kind": "bad-clue",
     "score": -55,
-    "reason": "player 1 would blind-play their newest card to start the bridge, but it isn't the card they need: a strike."
+    "reason": "player 1 would blind-play their newest card to start the bridge, but it isn't the card they need: a strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -1171,7 +1312,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the yellow 4 right away and strike."
+    "reason": "player 1 would play the yellow 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -1184,7 +1328,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the blue 3 right away and strike."
+    "reason": "player 1 would play the blue 3 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -1197,7 +1344,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the purple 1 right away and strike."
+    "reason": "player 1 would play the purple 1 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -1210,7 +1360,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the yellow 4 right away and strike."
+    "reason": "player 1 would play the yellow 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -1223,7 +1376,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the yellow 5 right away and strike."
+    "reason": "player 2 would play the yellow 5 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -1236,7 +1392,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the blue 4 right away and strike."
+    "reason": "player 2 would play the blue 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -1249,10 +1408,13 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the blue 4 right away and strike."
+    "reason": "player 2 would play the blue 4 right away and strike.",
+    "rules": [
+     5
+    ]
    }
   ],
-  "verified": "bridged with the red 2, then the red 3 played"
+  "verified": "bridged with the red 2, then the red 3 played. Played out over the next 6 turns: the answer averages 3.7 points, the best other move 2.3."
  },
  {
   "id": "4p-rainbow-s41002-t10",
@@ -1617,7 +1779,11 @@
     },
     "kind": "bluff-clue",
     "score": 94,
-    "reason": "1 to player 3 is a bluff: player 2 will blind-play their newest card (the yellow 1), and player 3 then knows the clued card is trash (the red 1). It also keeps player 2 from discarding the green 3; your own plays can wait."
+    "reason": "1 to player 3 is a bluff: player 2 will blind-play their newest card (the yellow 1), and player 3 then knows the clued card is trash (the red 1). It also keeps player 2 from discarding the green 3; your own plays can wait.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -1630,7 +1796,13 @@
     },
     "kind": "play-clue",
     "score": 72,
-    "reason": "yellow to player 2 gets the yellow 1: they can play it right away."
+    "reason": "yellow to player 2 gets the yellow 1: they can play it right away.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -1643,7 +1815,13 @@
     },
     "kind": "play-clue",
     "score": 72,
-    "reason": "1 to player 2 gets the yellow 1: they can play it right away."
+    "reason": "1 to player 2 gets the yellow 1: they can play it right away.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -1656,7 +1834,11 @@
     },
     "kind": "save",
     "score": 45,
-    "reason": "rainbow to player 0 saves the rainbow 5 on their chop. It's the last copy."
+    "reason": "rainbow to player 0 saves the rainbow 5 on their chop. It's the last copy.",
+    "rules": [
+     1,
+     2
+    ]
    },
    {
     "action": {
@@ -1669,7 +1851,11 @@
     },
     "kind": "save",
     "score": 45,
-    "reason": "5 to player 0 saves the rainbow 5 on their chop. It's the last copy."
+    "reason": "5 to player 0 saves the rainbow 5 on their chop. It's the last copy.",
+    "rules": [
+     1,
+     2
+    ]
    },
    {
     "action": {
@@ -1678,7 +1864,10 @@
     },
     "kind": "discard-chop",
     "score": 35,
-    "reason": "Discard your oldest unclued card to get a clue back (6 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (6 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -1691,7 +1880,13 @@
     },
     "kind": "play-clue",
     "score": 22,
-    "reason": "red to player 0 gets the red 3: someone must bridge the red 2 first: 2 plays from one clue; but player 2 can give this clue before player 0's turn, and otherwise they'd have nothing better than discarding the green 3: leave it to them."
+    "reason": "red to player 0 gets the red 3: someone must bridge the red 2 first: 2 plays from one clue; but player 2 can give this clue before player 0's turn, and otherwise they'd have nothing better than discarding the green 3: leave it to them.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -1704,7 +1899,13 @@
     },
     "kind": "play-clue",
     "score": 22,
-    "reason": "3 to player 0 gets the red 3: someone must bridge the red 2 first: 2 plays from one clue; but player 2 can give this clue before player 0's turn, and otherwise they'd have nothing better than discarding the green 3: leave it to them."
+    "reason": "3 to player 0 gets the red 3: someone must bridge the red 2 first: 2 plays from one clue; but player 2 can give this clue before player 0's turn, and otherwise they'd have nothing better than discarding the green 3: leave it to them.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -1717,7 +1918,13 @@
     },
     "kind": "play-clue",
     "score": 20,
-    "reason": "green to player 0 gets the green 1: they can play it right away; but player 2 can give this clue before player 0's turn, and otherwise they'd have nothing better than discarding the green 3: leave it to them."
+    "reason": "green to player 0 gets the green 1: they can play it right away; but player 2 can give this clue before player 0's turn, and otherwise they'd have nothing better than discarding the green 3: leave it to them.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -1730,7 +1937,13 @@
     },
     "kind": "play-clue",
     "score": 20,
-    "reason": "1 to player 0 gets the green 1: they can play it right away; but player 2 can give this clue before player 0's turn, and otherwise they'd have nothing better than discarding the green 3: leave it to them."
+    "reason": "1 to player 0 gets the green 1: they can play it right away; but player 2 can give this clue before player 0's turn, and otherwise they'd have nothing better than discarding the green 3: leave it to them.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -1743,7 +1956,13 @@
     },
     "kind": "play-clue",
     "score": 14,
-    "reason": "red to player 3 gets the red 2: they can play it right away; it also touches a trash card, which is noise; but player 2 can give this clue before player 3's turn, and otherwise they'd have nothing better than discarding the green 3: leave it to them."
+    "reason": "red to player 3 gets the red 2: they can play it right away; it also touches a trash card, which is noise; but player 2 can give this clue before player 3's turn, and otherwise they'd have nothing better than discarding the green 3: leave it to them.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -1756,7 +1975,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "yellow to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "yellow to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -1769,7 +1991,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "4 to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "4 to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -1778,7 +2003,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -1791,7 +2019,13 @@
     },
     "kind": "play-clue",
     "score": -5,
-    "reason": "2 to player 3 gets the red 2: they can't tell it's playable yet, so they may wait for a bridge; but player 2 can give this clue before player 3's turn, and otherwise they'd have nothing better than discarding the green 3: leave it to them."
+    "reason": "2 to player 3 gets the red 2: they can't tell it's playable yet, so they may wait for a bridge; but player 2 can give this clue before player 3's turn, and otherwise they'd have nothing better than discarding the green 3: leave it to them.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -1804,7 +2038,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 0 would focus the purple 4, but the clue doesn't fit a play or a save."
+    "reason": "player 0 would focus the purple 4, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -1817,7 +2054,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 2 would focus the green 3, but the clue doesn't fit a play or a save."
+    "reason": "player 2 would focus the green 3, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -1830,7 +2070,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 2 would focus the blue 3, but the clue doesn't fit a play or a save."
+    "reason": "player 2 would focus the blue 3, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -1839,7 +2082,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be red 5, yellow 5, green 5, blue 5, purple 5. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be red 5, yellow 5, green 5, blue 5, purple 5. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -1848,7 +2094,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -1857,7 +2106,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -1866,7 +2118,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -1875,7 +2130,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -1884,7 +2142,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -1897,7 +2158,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the purple 4 right away and strike."
+    "reason": "player 0 would play the purple 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -1910,10 +2174,13 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the blue 3 right away and strike."
+    "reason": "player 2 would play the blue 3 right away and strike.",
+    "rules": [
+     5
+    ]
    }
   ],
-  "verified": "P2 blind-played the yellow 1, and the red 1 was kept"
+  "verified": "P2 blind-played the yellow 1, and the red 1 was kept. Played out over the next 8 turns: the answer averages 3.7 points, the best other move 3.8."
  },
  {
   "id": "4p-rainbow-s41002-t68",
@@ -2640,7 +2907,11 @@
     },
     "kind": "bridge",
     "score": 95,
-    "reason": "player 0 was clued a green 2, which is already trash. You're right after the clue giver, so it's a trash bluff: blind-play your newest card."
+    "reason": "player 0 was clued a green 2, which is already trash. You're right after the clue giver, so it's a trash bluff: blind-play your newest card.",
+    "rules": [
+     3,
+     4
+    ]
    },
    {
     "action": {
@@ -2649,7 +2920,10 @@
     },
     "kind": "discard-chop",
     "score": 65,
-    "reason": "Discard your oldest unclued card to get a clue back (0 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (0 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -2658,7 +2932,11 @@
     },
     "kind": "discard-trash",
     "score": 55,
-    "reason": "Known trash: it can no longer be played."
+    "reason": "Known trash: it can no longer be played.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -2667,7 +2945,11 @@
     },
     "kind": "discard-trash",
     "score": 55,
-    "reason": "Known trash: it can no longer be played."
+    "reason": "Known trash: it can no longer be played.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -2676,7 +2958,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -2685,7 +2970,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be red 1. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be red 1. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -2694,7 +2982,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -2703,10 +2994,13 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    }
   ],
-  "verified": "bluffed: the blue 4 played, and the green 2 was kept as one away"
+  "verified": "bluffed: the blue 4 played, and the green 2 was kept as one away. Played out over the next 8 turns: the answer averages 1.0 points, the best other move 0.0."
  },
  {
   "id": "3p-rainbow-s41004-t35",
@@ -3220,7 +3514,11 @@
     },
     "kind": "bridge",
     "score": 95,
-    "reason": "player 2 was clued a yellow 3, which needs the yellow 2 first. Nobody else shows it, so it must be your newest card (slot 1). You're right after the clue giver, so it may also be a bluff."
+    "reason": "player 2 was clued a yellow 3, which needs the yellow 2 first. Nobody else shows it, so it must be your newest card (slot 1). You're right after the clue giver, so it may also be a bluff.",
+    "rules": [
+     3,
+     4
+    ]
    },
    {
     "action": {
@@ -3229,7 +3527,10 @@
     },
     "kind": "play",
     "score": 78,
-    "reason": "Known playable: it can only be green 2. Newest plays go first."
+    "reason": "Known playable: it can only be green 2. Newest plays go first.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -3238,7 +3539,10 @@
     },
     "kind": "discard-chop",
     "score": 65,
-    "reason": "Discard your oldest unclued card to get a clue back (0 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (0 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -3247,7 +3551,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -3256,7 +3563,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be green 5, purple 5, rainbow 5. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be green 5, purple 5, rainbow 5. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -3265,7 +3575,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be green 3. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be green 3. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -3274,7 +3587,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -3283,7 +3599,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -3292,7 +3611,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -3301,10 +3623,13 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    }
   ],
-  "verified": "bluffed: the red 2 played, and the yellow 3 was kept as one away"
+  "verified": "bluffed: the red 2 played, and the yellow 3 was kept as one away. Played out over the next 6 turns: the answer averages 4.5 points, the best other move 3.0."
  },
  {
   "id": "4p-rainbow-s41005-t22",
@@ -3761,7 +4086,11 @@
     },
     "kind": "bridge",
     "score": 95,
-    "reason": "player 3 was clued a red 5, which needs the red 4 first. Nobody else shows it, so it must be your newest card (slot 1). You're right after the clue giver, so it may also be a bluff."
+    "reason": "player 3 was clued a red 5, which needs the red 4 first. Nobody else shows it, so it must be your newest card (slot 1). You're right after the clue giver, so it may also be a bluff.",
+    "rules": [
+     3,
+     4
+    ]
    },
    {
     "action": {
@@ -3774,7 +4103,13 @@
     },
     "kind": "play-clue",
     "score": 76,
-    "reason": "3 to player 0 gets the purple 3: someone must bridge the purple 1 first: 3 plays from one clue; it also protects the rainbow 3."
+    "reason": "3 to player 0 gets the purple 3: someone must bridge the purple 1 first: 3 plays from one clue; it also protects the rainbow 3.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -3787,7 +4122,13 @@
     },
     "kind": "play-clue",
     "score": 75,
-    "reason": "purple to player 3 gets the purple 1: they can play it right away; it also protects the purple 1 on their chop."
+    "reason": "purple to player 3 gets the purple 1: they can play it right away; it also protects the purple 1 on their chop.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -3800,7 +4141,13 @@
     },
     "kind": "play-clue",
     "score": 75,
-    "reason": "1 to player 3 gets the purple 1: they can play it right away; it also protects the purple 1 on their chop."
+    "reason": "1 to player 3 gets the purple 1: they can play it right away; it also protects the purple 1 on their chop.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -3813,7 +4160,13 @@
     },
     "kind": "play-clue",
     "score": 72,
-    "reason": "purple to player 0 gets the purple 3: someone must bridge the purple 1 first: 3 plays from one clue."
+    "reason": "purple to player 0 gets the purple 3: someone must bridge the purple 1 first: 3 plays from one clue.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -3822,7 +4175,10 @@
     },
     "kind": "discard-chop",
     "score": 40,
-    "reason": "Discard your oldest unclued card to get a clue back (5 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (5 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -3835,7 +4191,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "purple to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "purple to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -3848,7 +4207,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "5 to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "5 to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -3861,7 +4223,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "red to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "red to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -3874,7 +4239,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "rainbow to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "rainbow to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -3887,7 +4255,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "2 to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "2 to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -3900,7 +4271,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "5 to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "5 to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -3909,7 +4283,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -3918,7 +4295,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -3927,7 +4307,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -3940,7 +4323,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 2 would focus the yellow 4, but the clue doesn't fit a play or a save."
+    "reason": "player 2 would focus the yellow 4, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -3949,7 +4335,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -3958,7 +4347,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -3967,7 +4359,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -3980,7 +4375,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the blue 4 right away and strike."
+    "reason": "player 0 would play the blue 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -3993,7 +4391,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the rainbow 4 right away and strike."
+    "reason": "player 0 would play the rainbow 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -4006,7 +4407,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the blue 4 right away and strike."
+    "reason": "player 0 would play the blue 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -4019,7 +4423,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the green 4 right away and strike."
+    "reason": "player 2 would play the green 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -4032,7 +4439,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the green 2 right away and strike."
+    "reason": "player 2 would play the green 2 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -4045,10 +4455,13 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the green 4 right away and strike."
+    "reason": "player 2 would play the green 4 right away and strike.",
+    "rules": [
+     5
+    ]
    }
   ],
-  "verified": "bridged with the red 4, then the red 5 played"
+  "verified": "bridged with the red 4, then the red 5 played. Played out over the next 8 turns: the answer averages 4.3 points, the best other move 0.2."
  },
  {
   "id": "4p-rainbow-s41005-t52",
@@ -4675,7 +5088,11 @@
     },
     "kind": "bridge",
     "score": 95,
-    "reason": "player 0 was clued a purple 3, which is already trash. You're right after the clue giver, so it's a trash bluff: blind-play your newest card."
+    "reason": "player 0 was clued a purple 3, which is already trash. You're right after the clue giver, so it's a trash bluff: blind-play your newest card.",
+    "rules": [
+     3,
+     4
+    ]
    },
    {
     "action": {
@@ -4684,7 +5101,10 @@
     },
     "kind": "discard-chop",
     "score": 65,
-    "reason": "Discard your oldest unclued card to get a clue back (0 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (0 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -4693,7 +5113,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be rainbow 5. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be rainbow 5. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -4702,7 +5125,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -4711,7 +5137,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -4720,7 +5149,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -4729,7 +5161,10 @@
     },
     "kind": "gamble",
     "score": -40,
-    "reason": "About 33% to be playable. Not something the conventions ask for."
+    "reason": "About 33% to be playable. Not something the conventions ask for.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -4738,10 +5173,13 @@
     },
     "kind": "gamble",
     "score": -40,
-    "reason": "About 33% to be playable. Not something the conventions ask for."
+    "reason": "About 33% to be playable. Not something the conventions ask for.",
+    "rules": [
+     3
+    ]
    }
   ],
-  "verified": "bluffed: the yellow 1 played, and the purple 3 was kept as one away"
+  "verified": "bluffed: the yellow 1 played, and the purple 3 was kept as one away. Played out over the next 8 turns: the answer averages 4.7 points, the best other move 3.5."
  },
  {
   "id": "3p-rainbow-s41007-t31",
@@ -5231,7 +5669,11 @@
     },
     "kind": "bridge",
     "score": 95,
-    "reason": "player 1 was clued a green 1, which is already trash. You're right after the clue giver, so it's a trash bluff: blind-play your newest card."
+    "reason": "player 1 was clued a green 1, which is already trash. You're right after the clue giver, so it's a trash bluff: blind-play your newest card.",
+    "rules": [
+     3,
+     4
+    ]
    },
    {
     "action": {
@@ -5240,7 +5682,10 @@
     },
     "kind": "discard-chop",
     "score": 50,
-    "reason": "Discard your oldest unclued card to get a clue back (3 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (3 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -5253,7 +5698,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "yellow to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "yellow to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -5266,7 +5714,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "green to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "green to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -5279,7 +5730,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "rainbow to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "rainbow to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -5292,7 +5746,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "1 to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "1 to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -5305,7 +5762,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "2 to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "2 to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -5318,7 +5778,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "yellow to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "yellow to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -5331,7 +5794,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "green to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "green to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -5344,7 +5810,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "blue to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "blue to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -5357,7 +5826,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "rainbow to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "rainbow to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -5370,7 +5842,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "3 to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "3 to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -5383,7 +5858,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "5 to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "5 to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -5392,7 +5870,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -5405,7 +5886,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 1 would focus the purple 4, but the clue doesn't fit a play or a save."
+    "reason": "player 1 would focus the purple 4, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -5414,7 +5898,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be red 5, yellow 5, purple 5. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be red 5, yellow 5, purple 5. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -5423,7 +5910,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -5432,7 +5922,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -5441,7 +5934,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -5450,7 +5946,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -5459,7 +5958,10 @@
     },
     "kind": "gamble",
     "score": -40,
-    "reason": "About 33% to be playable. Not something the conventions ask for."
+    "reason": "About 33% to be playable. Not something the conventions ask for.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -5468,7 +5970,10 @@
     },
     "kind": "gamble",
     "score": -44,
-    "reason": "About 20% to be playable. Not something the conventions ask for."
+    "reason": "About 20% to be playable. Not something the conventions ask for.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -5481,7 +5986,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the blue 3 right away and strike."
+    "reason": "player 1 would play the blue 3 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -5494,7 +6002,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the purple 4 right away and strike."
+    "reason": "player 1 would play the purple 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -5507,7 +6018,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the blue 3 right away and strike."
+    "reason": "player 1 would play the blue 3 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -5520,7 +6034,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the red 2 right away and strike."
+    "reason": "player 2 would play the red 2 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -5533,10 +6050,13 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the red 2 right away and strike."
+    "reason": "player 2 would play the red 2 right away and strike.",
+    "rules": [
+     5
+    ]
    }
   ],
-  "verified": "bluffed: the rainbow 1 played, and the green 1 was kept as one away"
+  "verified": "bluffed: the rainbow 1 played, and the green 1 was kept as one away. Played out over the next 6 turns: the answer averages 2.8 points, the best other move 2.5."
  },
  {
   "id": "3p-rainbow-s41007-t45",
@@ -6112,7 +6632,11 @@
     },
     "kind": "bridge",
     "score": 95,
-    "reason": "player 0 was clued a yellow 1, which is already trash. You're right after the clue giver, so it's a trash bluff: blind-play your newest card."
+    "reason": "player 0 was clued a yellow 1, which is already trash. You're right after the clue giver, so it's a trash bluff: blind-play your newest card.",
+    "rules": [
+     3,
+     4
+    ]
    },
    {
     "action": {
@@ -6125,7 +6649,13 @@
     },
     "kind": "play-clue",
     "score": 70,
-    "reason": "2 to player 1 gets the blue 2: they can play it right away."
+    "reason": "2 to player 1 gets the blue 2: they can play it right away.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -6134,7 +6664,10 @@
     },
     "kind": "discard-chop",
     "score": 60,
-    "reason": "Discard your oldest unclued card to get a clue back (1 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (1 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -6147,7 +6680,13 @@
     },
     "kind": "play-clue",
     "score": 55,
-    "reason": "blue to player 1 gets the blue 2: they can play it right away; but the focus is a close call and could be misread."
+    "reason": "blue to player 1 gets the blue 2: they can play it right away; but the focus is a close call and could be misread.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -6160,7 +6699,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "yellow to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "yellow to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -6173,7 +6715,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "blue to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "blue to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -6186,7 +6731,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "1 to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "1 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -6199,7 +6747,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "2 to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "2 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -6212,7 +6763,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "5 to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "5 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -6225,7 +6779,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "green to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "green to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -6234,7 +6791,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -6243,7 +6803,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -6256,7 +6819,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 0 would focus the purple 3, but the clue doesn't fit a play or a save."
+    "reason": "player 0 would focus the purple 3, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -6269,7 +6835,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 1 would focus the yellow 1, but the clue doesn't fit a play or a save."
+    "reason": "player 1 would focus the yellow 1, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -6282,7 +6851,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 1 would focus the yellow 1, but the clue doesn't fit a play or a save."
+    "reason": "player 1 would focus the yellow 1, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -6291,7 +6863,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be red 5, blue 5. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be red 5, blue 5. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -6300,7 +6875,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -6309,7 +6887,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -6318,7 +6899,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -6327,7 +6911,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -6336,7 +6923,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -6349,7 +6939,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the purple 3 right away and strike."
+    "reason": "player 0 would play the purple 3 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -6362,7 +6955,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the red 3 right away and strike."
+    "reason": "player 1 would play the red 3 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -6375,10 +6971,13 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the red 3 right away and strike."
+    "reason": "player 1 would play the red 3 right away and strike.",
+    "rules": [
+     5
+    ]
    }
   ],
-  "verified": "bluffed: the rainbow 3 played, and the yellow 1 was kept as one away"
+  "verified": "bluffed: the rainbow 3 played, and the yellow 1 was kept as one away. Played out over the next 6 turns: the answer averages 3.2 points, the best other move 2.7."
  },
  {
   "id": "4p-rainbow-s41008-t51",
@@ -7004,7 +7603,11 @@
     },
     "kind": "bridge",
     "score": 95,
-    "reason": "player 1 was clued a blue 4, which needs the blue 3 first. Nobody else shows it, so it must be your newest card (slot 1)."
+    "reason": "player 1 was clued a blue 4, which needs the blue 3 first. Nobody else shows it, so it must be your newest card (slot 1).",
+    "rules": [
+     3,
+     4
+    ]
    },
    {
     "action": {
@@ -7013,7 +7616,10 @@
     },
     "kind": "discard-chop",
     "score": 60,
-    "reason": "Discard your oldest unclued card to get a clue back (1 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (1 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -7026,7 +7632,11 @@
     },
     "kind": "save",
     "score": 45,
-    "reason": "rainbow to player 1 saves the rainbow 2 on their chop. It's the last copy."
+    "reason": "rainbow to player 1 saves the rainbow 2 on their chop. It's the last copy.",
+    "rules": [
+     1,
+     2
+    ]
    },
    {
     "action": {
@@ -7039,7 +7649,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "green to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "green to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -7052,7 +7665,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "purple to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "purple to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -7065,7 +7681,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "5 to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "5 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -7078,7 +7697,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "blue to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "blue to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -7091,7 +7713,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "4 to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "4 to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -7104,7 +7729,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "5 to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "5 to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -7117,7 +7745,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "yellow to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "yellow to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -7130,7 +7761,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "rainbow to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "rainbow to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -7143,7 +7777,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "3 to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "3 to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -7152,7 +7789,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -7165,7 +7805,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 0 would focus the red 2, but the clue doesn't fit a play or a save."
+    "reason": "player 0 would focus the red 2, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -7178,7 +7821,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 3 would focus the red 4, but the clue doesn't fit a play or a save."
+    "reason": "player 3 would focus the red 4, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -7191,7 +7837,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 3 would focus the red 4, but the clue doesn't fit a play or a save."
+    "reason": "player 3 would focus the red 4, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -7200,7 +7849,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be yellow 5, blue 5, purple 5. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be yellow 5, blue 5, purple 5. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -7209,7 +7861,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be yellow 5, blue 5. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be yellow 5, blue 5. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -7218,7 +7873,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -7227,7 +7885,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -7236,7 +7897,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -7249,7 +7913,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the yellow 1 right away and strike."
+    "reason": "player 0 would play the yellow 1 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -7262,7 +7929,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the yellow 1 right away and strike."
+    "reason": "player 0 would play the yellow 1 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -7275,7 +7945,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the red 2 right away and strike."
+    "reason": "player 0 would play the red 2 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -7288,7 +7961,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the red 1 right away and strike."
+    "reason": "player 1 would play the red 1 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -7301,7 +7977,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the red 1 right away and strike."
+    "reason": "player 1 would play the red 1 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -7314,10 +7993,13 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the rainbow 2 right away and strike."
+    "reason": "player 1 would play the rainbow 2 right away and strike.",
+    "rules": [
+     5
+    ]
    }
   ],
-  "verified": "bridged with the blue 3, then the blue 4 played"
+  "verified": "bridged with the blue 3, then the blue 4 played. Played out over the next 8 turns: the answer averages 4.8 points, the best other move 3.8."
  },
  {
   "id": "4p-rainbow-s41008-t18",
@@ -7734,7 +8416,11 @@
     },
     "kind": "bridge",
     "score": 95,
-    "reason": "player 0 was clued a red 2, which needs the red 1 first. Nobody else shows it, so it must be your newest card (slot 1)."
+    "reason": "player 0 was clued a red 2, which needs the red 1 first. Nobody else shows it, so it must be your newest card (slot 1).",
+    "rules": [
+     3,
+     4
+    ]
    },
    {
     "action": {
@@ -7743,7 +8429,10 @@
     },
     "kind": "play",
     "score": 79,
-    "reason": "Known playable: it can only be blue 2. Newest plays go first."
+    "reason": "Known playable: it can only be blue 2. Newest plays go first.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -7752,7 +8441,10 @@
     },
     "kind": "discard-chop",
     "score": 65,
-    "reason": "Discard your oldest unclued card to get a clue back (0 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (0 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -7761,7 +8453,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -7770,7 +8465,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -7779,7 +8477,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -7788,7 +8489,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -7797,10 +8501,13 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    }
   ],
-  "verified": "bridged with the red 1, then the red 2 played"
+  "verified": "bridged with the red 1, then the red 2 played. Played out over the next 8 turns: the answer averages 4.3 points, the best other move 4.3."
  },
  {
   "id": "3p-rainbow-s41010-t9",
@@ -8148,7 +8855,11 @@
     },
     "kind": "bridge",
     "score": 95,
-    "reason": "player 1 was clued a purple 2, which needs the purple 1 first. Nobody else shows it, so it must be your newest card (slot 1)."
+    "reason": "player 1 was clued a purple 2, which needs the purple 1 first. Nobody else shows it, so it must be your newest card (slot 1).",
+    "rules": [
+     3,
+     4
+    ]
    },
    {
     "action": {
@@ -8157,7 +8868,10 @@
     },
     "kind": "discard-chop",
     "score": 40,
-    "reason": "Discard your oldest unclued card to get a clue back (5 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (5 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -8170,7 +8884,13 @@
     },
     "kind": "play-clue",
     "score": 20,
-    "reason": "green to player 1 gets the green 1: they can play it right away; but player 0 can give this clue before player 1's turn, and otherwise they'd have nothing better than discarding the green 3: leave it to them."
+    "reason": "green to player 1 gets the green 1: they can play it right away; but player 0 can give this clue before player 1's turn, and otherwise they'd have nothing better than discarding the green 3: leave it to them.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -8183,7 +8903,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "rainbow to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "rainbow to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -8196,7 +8919,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "2 to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "2 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -8209,7 +8935,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "purple to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "purple to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -8218,7 +8947,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -8227,7 +8959,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -8236,7 +8971,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -8245,7 +8983,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -8254,7 +8995,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -8263,7 +9007,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -8272,7 +9019,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -8281,7 +9031,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -8294,7 +9047,10 @@
     },
     "kind": "bad-clue",
     "score": -55,
-    "reason": "player 1 would blind-play their newest card to start the bridge, but it isn't the card they need: a strike."
+    "reason": "player 1 would blind-play their newest card to start the bridge, but it isn't the card they need: a strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -8307,7 +9063,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the red 3 right away and strike."
+    "reason": "player 0 would play the red 3 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -8320,7 +9079,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the green 3 right away and strike."
+    "reason": "player 0 would play the green 3 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -8333,7 +9095,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the purple 3 right away and strike."
+    "reason": "player 0 would play the purple 3 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -8346,7 +9111,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the red 3 right away and strike."
+    "reason": "player 0 would play the red 3 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -8359,7 +9127,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the yellow 3 right away and strike."
+    "reason": "player 1 would play the yellow 3 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -8372,7 +9143,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the blue 1 right away and strike."
+    "reason": "player 1 would play the blue 1 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -8385,7 +9159,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the blue 1 right away and strike."
+    "reason": "player 1 would play the blue 1 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -8398,10 +9175,13 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the yellow 3 right away and strike."
+    "reason": "player 1 would play the yellow 3 right away and strike.",
+    "rules": [
+     5
+    ]
    }
   ],
-  "verified": "bridged with the purple 1, then the purple 2 played"
+  "verified": "bridged with the purple 1, then the purple 2 played. Played out over the next 6 turns: the answer averages 4.0 points, the best other move 2.8."
  },
  {
   "id": "3p-rainbow-s41010-t18",
@@ -8854,7 +9634,11 @@
     },
     "kind": "bridge",
     "score": 95,
-    "reason": "player 1 was clued a yellow 2, which needs the yellow 1 first. Nobody else shows it, so it must be your newest card (slot 1)."
+    "reason": "player 1 was clued a yellow 2, which needs the yellow 1 first. Nobody else shows it, so it must be your newest card (slot 1).",
+    "rules": [
+     3,
+     4
+    ]
    },
    {
     "action": {
@@ -8863,7 +9647,10 @@
     },
     "kind": "discard-chop",
     "score": 45,
-    "reason": "Discard your oldest unclued card to get a clue back (4 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (4 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -8876,7 +9663,13 @@
     },
     "kind": "play-clue",
     "score": 20,
-    "reason": "rainbow to player 1 gets the rainbow 1: they can play it right away; but player 0 can give this clue before player 1's turn, and otherwise they'd have nothing better than discarding the green 3: leave it to them."
+    "reason": "rainbow to player 1 gets the rainbow 1: they can play it right away; but player 0 can give this clue before player 1's turn, and otherwise they'd have nothing better than discarding the green 3: leave it to them.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -8889,7 +9682,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "rainbow to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "rainbow to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -8902,7 +9698,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "2 to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "2 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -8915,7 +9714,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "2 to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "2 to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -8924,7 +9726,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -8933,7 +9738,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -8942,7 +9750,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -8951,7 +9762,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -8964,7 +9778,13 @@
     },
     "kind": "play-clue",
     "score": -1,
-    "reason": "1 to player 1 gets the rainbow 1: they can play it right away; it also touches a trash card, which is noise; but player 0 can give this clue before player 1's turn, and otherwise they'd have nothing better than discarding the green 3: leave it to them; but the focus is a close call and could be misread."
+    "reason": "1 to player 1 gets the rainbow 1: they can play it right away; it also touches a trash card, which is noise; but player 0 can give this clue before player 1's turn, and otherwise they'd have nothing better than discarding the green 3: leave it to them; but the focus is a close call and could be misread.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -8977,7 +9797,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 0 would focus the green 3, but the clue doesn't fit a play or a save."
+    "reason": "player 0 would focus the green 3, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -8990,7 +9813,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 1 would focus the red 5, but the clue doesn't fit a play or a save."
+    "reason": "player 1 would focus the red 5, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -8999,7 +9825,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -9008,7 +9837,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -9017,7 +9849,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -9026,7 +9861,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -9039,7 +9877,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the red 3 right away and strike."
+    "reason": "player 0 would play the red 3 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -9052,7 +9893,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the green 3 right away and strike."
+    "reason": "player 0 would play the green 3 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -9065,7 +9909,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the purple 1 right away and strike."
+    "reason": "player 0 would play the purple 1 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -9078,7 +9925,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the purple 1 right away and strike."
+    "reason": "player 0 would play the purple 1 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -9091,7 +9941,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the red 5 right away and strike."
+    "reason": "player 1 would play the red 5 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -9104,7 +9957,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the yellow 4 right away and strike."
+    "reason": "player 1 would play the yellow 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -9117,7 +9973,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the blue 1 right away and strike."
+    "reason": "player 1 would play the blue 1 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -9130,10 +9989,13 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the yellow 4 right away and strike."
+    "reason": "player 1 would play the yellow 4 right away and strike.",
+    "rules": [
+     5
+    ]
    }
   ],
-  "verified": "bridged with the yellow 1, then the yellow 2 played"
+  "verified": "bridged with the yellow 1, then the yellow 2 played. Played out over the next 6 turns: the answer averages 3.3 points, the best other move 3.0."
  },
  {
   "id": "4p-rainbow-s41011-t16",
@@ -9524,7 +10386,11 @@
     },
     "kind": "bridge",
     "score": 95,
-    "reason": "player 0 was clued a rainbow 2, which needs the rainbow 1 first. Nobody else shows it, so it must be your newest card (slot 1). You're right after the clue giver, so it may also be a bluff."
+    "reason": "player 0 was clued a rainbow 2, which needs the rainbow 1 first. Nobody else shows it, so it must be your newest card (slot 1). You're right after the clue giver, so it may also be a bluff.",
+    "rules": [
+     3,
+     4
+    ]
    },
    {
     "action": {
@@ -9533,7 +10399,10 @@
     },
     "kind": "discard-chop",
     "score": 60,
-    "reason": "Discard your oldest unclued card to get a clue back (1 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (1 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -9546,7 +10415,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "rainbow to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "rainbow to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -9559,7 +10431,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "2 to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "2 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -9572,7 +10447,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "green to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "green to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -9585,7 +10463,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "rainbow to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "rainbow to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -9598,7 +10479,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "5 to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "5 to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -9611,7 +10495,10 @@
     },
     "kind": "duplicate-clue",
     "score": 5,
-    "reason": "The blue 2 is already on its way: player 1 will blind-play it to bridge an earlier clue."
+    "reason": "The blue 2 is already on its way: player 1 will blind-play it to bridge an earlier clue.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -9624,7 +10511,10 @@
     },
     "kind": "duplicate-clue",
     "score": 5,
-    "reason": "The blue 2 is already on its way: player 1 will blind-play it to bridge an earlier clue."
+    "reason": "The blue 2 is already on its way: player 1 will blind-play it to bridge an earlier clue.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -9633,7 +10523,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -9642,7 +10535,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -9655,7 +10551,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 1 would focus the purple 3, but the clue doesn't fit a play or a save."
+    "reason": "player 1 would focus the purple 3, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -9668,7 +10567,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 1 would focus the purple 3, but the clue doesn't fit a play or a save."
+    "reason": "player 1 would focus the purple 3, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -9677,7 +10579,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be blue 3. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be blue 3. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -9686,7 +10591,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -9695,7 +10603,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -9704,7 +10615,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -9717,7 +10631,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the red 4 right away and strike."
+    "reason": "player 0 would play the red 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -9730,7 +10647,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the yellow 1 right away and strike."
+    "reason": "player 0 would play the yellow 1 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -9743,7 +10663,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the purple 4 right away and strike."
+    "reason": "player 0 would play the purple 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -9756,7 +10679,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the yellow 1 right away and strike."
+    "reason": "player 0 would play the yellow 1 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -9769,7 +10695,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the red 4 right away and strike."
+    "reason": "player 0 would play the red 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -9782,7 +10711,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the rainbow 4 right away and strike."
+    "reason": "player 1 would play the rainbow 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -9795,7 +10727,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the rainbow 4 right away and strike."
+    "reason": "player 1 would play the rainbow 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -9808,7 +10743,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the blue 4 right away and strike."
+    "reason": "player 2 would play the blue 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -9821,10 +10759,13 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the blue 4 right away and strike."
+    "reason": "player 2 would play the blue 4 right away and strike.",
+    "rules": [
+     5
+    ]
    }
   ],
-  "verified": "bluffed: the yellow 4 played, and the rainbow 2 was kept as one away"
+  "verified": "bluffed: the yellow 4 played, and the rainbow 2 was kept as one away. Played out over the next 8 turns: the answer averages 4.8 points, the best other move 3.3."
  },
  {
   "id": "4p-rainbow-s41014-t18",
@@ -10265,7 +11206,11 @@
     },
     "kind": "bridge",
     "score": 95,
-    "reason": "Your clued card can't be playable and nobody else can start its bridge, so the first missing card must be your newest card (slot 1). Blind-play it."
+    "reason": "Your clued card can't be playable and nobody else can start its bridge, so the first missing card must be your newest card (slot 1). Blind-play it.",
+    "rules": [
+     3,
+     4
+    ]
    },
    {
     "action": {
@@ -10278,7 +11223,11 @@
     },
     "kind": "save",
     "score": 58,
-    "reason": "5 to player 2 saves the green 5 on their chop. It's the last copy. It also protects the purple 5, also last copies."
+    "reason": "5 to player 2 saves the green 5 on their chop. It's the last copy. It also protects the purple 5, also last copies.",
+    "rules": [
+     1,
+     2
+    ]
    },
    {
     "action": {
@@ -10287,7 +11236,10 @@
     },
     "kind": "discard-chop",
     "score": 50,
-    "reason": "Discard your oldest unclued card to get a clue back (3 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (3 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -10300,7 +11252,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "rainbow to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "rainbow to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -10313,7 +11268,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "5 to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "5 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -10326,7 +11284,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "yellow to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "yellow to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -10339,7 +11300,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "3 to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "3 to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -10352,7 +11316,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 0 would focus the red 1, but the clue doesn't fit a play or a save."
+    "reason": "player 0 would focus the red 1, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -10365,7 +11332,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 3 would focus the rainbow 4, but the clue doesn't fit a play or a save."
+    "reason": "player 3 would focus the rainbow 4, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -10378,7 +11348,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 3 would focus the green 4, but the clue doesn't fit a play or a save."
+    "reason": "player 3 would focus the green 4, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -10391,7 +11364,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 3 would focus the blue 5, but the clue doesn't fit a play or a save."
+    "reason": "player 3 would focus the blue 5, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -10400,7 +11376,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be red 4, yellow 4. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be red 4, yellow 4. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -10409,7 +11388,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -10418,7 +11400,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -10427,7 +11412,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -10436,7 +11424,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -10445,7 +11436,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -10458,7 +11452,10 @@
     },
     "kind": "bad-clue",
     "score": -55,
-    "reason": "player 0 would blind-play their newest card to start the bridge, but it isn't the card they need: a strike."
+    "reason": "player 0 would blind-play their newest card to start the bridge, but it isn't the card they need: a strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -10471,7 +11468,10 @@
     },
     "kind": "bad-clue",
     "score": -55,
-    "reason": "player 3 would blind-play their newest card to start the bridge, but it isn't the card they need: a strike."
+    "reason": "player 3 would blind-play their newest card to start the bridge, but it isn't the card they need: a strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -10484,7 +11484,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the red 3 right away and strike."
+    "reason": "player 0 would play the red 3 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -10497,7 +11500,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the green 5 right away and strike."
+    "reason": "player 2 would play the green 5 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -10510,7 +11516,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the purple 5 right away and strike."
+    "reason": "player 2 would play the purple 5 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -10523,7 +11532,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 3 would play the green 4 right away and strike."
+    "reason": "player 3 would play the green 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -10536,10 +11548,13 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 3 would play the blue 5 right away and strike."
+    "reason": "player 3 would play the blue 5 right away and strike.",
+    "rules": [
+     5
+    ]
    }
   ],
-  "verified": "bridged with the red 2, then the red 4 played"
+  "verified": "bridged with the red 2, then the red 4 played. Played out over the next 8 turns: the answer averages 4.0 points, the best other move 3.7."
  },
  {
   "id": "3p-rainbow-s41016-t46",
@@ -11156,7 +12171,11 @@
     },
     "kind": "bluff-clue",
     "score": 86,
-    "reason": "yellow to player 2 is a bluff: player 1 will blind-play their newest card (the rainbow 4), and player 2 then knows the yellow 4 is one away from playable."
+    "reason": "yellow to player 2 is a bluff: player 1 will blind-play their newest card (the rainbow 4), and player 2 then knows the yellow 4 is one away from playable.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -11169,7 +12188,11 @@
     },
     "kind": "bluff-clue",
     "score": 86,
-    "reason": "4 to player 2 is a bluff: player 1 will blind-play their newest card (the rainbow 4), and player 2 then knows the yellow 4 is one away from playable."
+    "reason": "4 to player 2 is a bluff: player 1 will blind-play their newest card (the rainbow 4), and player 2 then knows the yellow 4 is one away from playable.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -11182,7 +12205,11 @@
     },
     "kind": "bluff-clue",
     "score": 84,
-    "reason": "purple to player 2 is a bluff: player 1 will blind-play their newest card (the rainbow 4), and player 2 then knows the clued card is trash (the purple 1)."
+    "reason": "purple to player 2 is a bluff: player 1 will blind-play their newest card (the rainbow 4), and player 2 then knows the clued card is trash (the purple 1).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -11195,7 +12222,11 @@
     },
     "kind": "bluff-clue",
     "score": 84,
-    "reason": "1 to player 2 is a bluff: player 1 will blind-play their newest card (the rainbow 4), and player 2 then knows the clued card is trash (the purple 1)."
+    "reason": "1 to player 2 is a bluff: player 1 will blind-play their newest card (the rainbow 4), and player 2 then knows the clued card is trash (the purple 1).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -11208,7 +12239,13 @@
     },
     "kind": "play-clue",
     "score": 57,
-    "reason": "rainbow to player 1 gets the rainbow 4: they can't tell it's playable yet, so they may wait for a bridge; it also saves a critical chop card."
+    "reason": "rainbow to player 1 gets the rainbow 4: they can't tell it's playable yet, so they may wait for a bridge; it also saves a critical chop card.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -11221,7 +12258,13 @@
     },
     "kind": "play-clue",
     "score": 57,
-    "reason": "4 to player 1 gets the rainbow 4: they can't tell it's playable yet, so they may wait for a bridge; it also saves a critical chop card."
+    "reason": "4 to player 1 gets the rainbow 4: they can't tell it's playable yet, so they may wait for a bridge; it also saves a critical chop card.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -11230,7 +12273,11 @@
     },
     "kind": "discard-trash",
     "score": 55,
-    "reason": "Known trash: it can no longer be played."
+    "reason": "Known trash: it can no longer be played.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -11239,7 +12286,10 @@
     },
     "kind": "discard-chop",
     "score": 50,
-    "reason": "Discard your oldest unclued card to get a clue back (3 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (3 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -11252,7 +12302,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "red to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "red to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -11265,7 +12318,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "green to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "green to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -11278,7 +12334,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "blue to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "blue to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -11291,7 +12350,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "2 to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "2 to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -11304,7 +12366,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "green to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "green to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -11317,7 +12382,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "blue to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "blue to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -11330,7 +12398,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "3 to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "3 to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -11339,7 +12410,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -11348,7 +12422,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be purple 2, purple 3. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be purple 2, purple 3. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -11357,7 +12434,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be yellow 5. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be yellow 5. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -11366,7 +12446,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -11375,7 +12458,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -11384,7 +12470,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -11393,7 +12482,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -11402,10 +12494,13 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    }
   ],
-  "verified": "P1 blind-played the rainbow 4, and the yellow 4 was kept"
+  "verified": "P1 blind-played the rainbow 4, and the yellow 4 was kept. Played out: no other move comes close."
  },
  {
   "id": "3p-rainbow-s41016-t10",
@@ -11750,7 +12845,11 @@
     },
     "kind": "bridge",
     "score": 95,
-    "reason": "player 1 was clued a green 2, which needs the green 1 first. Nobody else shows it, so it must be your newest card (slot 1). You're right after the clue giver, so it may also be a bluff."
+    "reason": "player 1 was clued a green 2, which needs the green 1 first. Nobody else shows it, so it must be your newest card (slot 1). You're right after the clue giver, so it may also be a bluff.",
+    "rules": [
+     3,
+     4
+    ]
    },
    {
     "action": {
@@ -11759,7 +12858,10 @@
     },
     "kind": "discard-chop",
     "score": 40,
-    "reason": "Discard your oldest unclued card to get a clue back (5 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (5 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -11772,7 +12874,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "green to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "green to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -11781,7 +12886,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -11790,7 +12898,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -11803,7 +12914,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 1 would focus the red 5, but the clue doesn't fit a play or a save."
+    "reason": "player 1 would focus the red 5, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -11816,7 +12930,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 2 would focus the purple 4, but the clue doesn't fit a play or a save."
+    "reason": "player 2 would focus the purple 4, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -11825,7 +12942,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be yellow 5, green 5, blue 5, purple 5, rainbow 5. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be yellow 5, green 5, blue 5, purple 5, rainbow 5. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -11834,7 +12954,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -11843,7 +12966,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -11852,7 +12978,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -11861,7 +12990,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -11870,7 +13002,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -11883,7 +13018,10 @@
     },
     "kind": "bad-clue",
     "score": -55,
-    "reason": "player 1 would blind-play their newest card to start the bridge, but it isn't the card they need: a strike."
+    "reason": "player 1 would blind-play their newest card to start the bridge, but it isn't the card they need: a strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -11896,7 +13034,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the red 5 right away and strike."
+    "reason": "player 1 would play the red 5 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -11909,7 +13050,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the blue 2 right away and strike."
+    "reason": "player 1 would play the blue 2 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -11922,7 +13066,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the red 1 right away and strike."
+    "reason": "player 1 would play the red 1 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -11935,7 +13082,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the blue 2 right away and strike."
+    "reason": "player 1 would play the blue 2 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -11948,7 +13098,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the red 1 right away and strike."
+    "reason": "player 2 would play the red 1 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -11961,7 +13114,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the green 3 right away and strike."
+    "reason": "player 2 would play the green 3 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -11974,7 +13130,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the blue 3 right away and strike."
+    "reason": "player 2 would play the blue 3 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -11987,7 +13146,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the purple 4 right away and strike."
+    "reason": "player 2 would play the purple 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -12000,7 +13162,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the red 1 right away and strike."
+    "reason": "player 2 would play the red 1 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -12013,10 +13178,13 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the green 3 right away and strike."
+    "reason": "player 2 would play the green 3 right away and strike.",
+    "rules": [
+     5
+    ]
    }
   ],
-  "verified": "bluffed: the yellow 2 played, and the green 2 was kept as one away"
+  "verified": "bluffed: the yellow 2 played, and the green 2 was kept as one away. Played out over the next 6 turns: the answer averages 3.2 points, the best other move 1.7."
  },
  {
   "id": "4p-rainbow-s41017-t21",
@@ -12456,7 +13624,11 @@
     },
     "kind": "bridge",
     "score": 95,
-    "reason": "player 1 was clued a blue 4, which needs the blue 2 first. Nobody else shows it, so it must be your newest card (slot 1). You're right after the clue giver, so it may also be a bluff."
+    "reason": "player 1 was clued a blue 4, which needs the blue 2 first. Nobody else shows it, so it must be your newest card (slot 1). You're right after the clue giver, so it may also be a bluff.",
+    "rules": [
+     3,
+     4
+    ]
    },
    {
     "action": {
@@ -12465,7 +13637,10 @@
     },
     "kind": "discard-chop",
     "score": 55,
-    "reason": "Discard your oldest unclued card to get a clue back (2 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (2 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -12478,7 +13653,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "blue to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "blue to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -12491,7 +13669,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "2 to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "2 to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -12504,7 +13685,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "2 to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "2 to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -12513,7 +13697,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -12522,7 +13709,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -12535,7 +13725,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 1 would focus the green 4, but the clue doesn't fit a play or a save."
+    "reason": "player 1 would focus the green 4, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -12548,7 +13741,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 2 would focus the yellow 4, but the clue doesn't fit a play or a save."
+    "reason": "player 2 would focus the yellow 4, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -12561,7 +13757,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 2 would focus the red 5, but the clue doesn't fit a play or a save."
+    "reason": "player 2 would focus the red 5, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -12574,7 +13773,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 3 would focus the red 3, but the clue doesn't fit a play or a save."
+    "reason": "player 3 would focus the red 3, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -12583,7 +13785,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be green 3, blue 3. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be green 3, blue 3. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -12592,7 +13797,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -12601,7 +13809,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -12610,7 +13821,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -12623,7 +13837,10 @@
     },
     "kind": "bad-clue",
     "score": -55,
-    "reason": "player 3 would blind-play their newest card to start the bridge, but it isn't the card they need: a strike."
+    "reason": "player 3 would blind-play their newest card to start the bridge, but it isn't the card they need: a strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -12636,7 +13853,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the red 4 right away and strike."
+    "reason": "player 1 would play the red 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -12649,7 +13869,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the green 4 right away and strike."
+    "reason": "player 1 would play the green 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -12662,7 +13885,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the red 5 right away and strike."
+    "reason": "player 2 would play the red 5 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -12675,7 +13901,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the yellow 4 right away and strike."
+    "reason": "player 2 would play the yellow 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -12688,7 +13917,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the yellow 1 right away and strike."
+    "reason": "player 2 would play the yellow 1 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -12701,7 +13933,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 3 would play the red 3 right away and strike."
+    "reason": "player 3 would play the red 3 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -12714,7 +13949,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 3 would play the green 4 right away and strike."
+    "reason": "player 3 would play the green 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -12727,7 +13965,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 3 would play the blue 1 right away and strike."
+    "reason": "player 3 would play the blue 1 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -12740,7 +13981,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 3 would play the purple 4 right away and strike."
+    "reason": "player 3 would play the purple 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -12753,10 +13997,13 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 3 would play the blue 1 right away and strike."
+    "reason": "player 3 would play the blue 1 right away and strike.",
+    "rules": [
+     5
+    ]
    }
   ],
-  "verified": "bridged with the blue 2, then the blue 4 played"
+  "verified": "bridged with the blue 2, then the blue 4 played. Played out over the next 8 turns: the answer averages 3.3 points, the best other move -0.7."
  },
  {
   "id": "4p-rainbow-s41017-t46",
@@ -13349,7 +14596,11 @@
     },
     "kind": "bridge",
     "score": 95,
-    "reason": "player 0 was clued a rainbow 3, which needs the rainbow 2 first. Nobody else shows it, so it must be your newest card (slot 1)."
+    "reason": "player 0 was clued a rainbow 3, which needs the rainbow 2 first. Nobody else shows it, so it must be your newest card (slot 1).",
+    "rules": [
+     3,
+     4
+    ]
    },
    {
     "action": {
@@ -13358,7 +14609,10 @@
     },
     "kind": "play",
     "score": 78.5,
-    "reason": "Known playable: it can only be red 2. Newest plays go first."
+    "reason": "Known playable: it can only be red 2. Newest plays go first.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -13367,7 +14621,10 @@
     },
     "kind": "discard-chop",
     "score": 55,
-    "reason": "Discard your oldest unclued card to get a clue back (2 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (2 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -13380,7 +14637,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "green to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "green to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -13393,7 +14653,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "rainbow to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "rainbow to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -13406,7 +14669,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "3 to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "3 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -13419,7 +14685,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "5 to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "5 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -13432,7 +14701,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "red to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "red to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -13445,7 +14717,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "yellow to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "yellow to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -13458,7 +14733,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "2 to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "2 to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -13471,7 +14749,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "3 to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "3 to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -13484,7 +14765,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "5 to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "5 to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -13497,7 +14781,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "yellow to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "yellow to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -13510,7 +14797,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "green to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "green to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -13523,7 +14813,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "purple to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "purple to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -13536,7 +14829,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "2 to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "2 to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -13549,7 +14845,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "4 to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "4 to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -13558,7 +14857,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -13567,7 +14869,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -13580,7 +14885,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 0 would focus the purple 1, but the clue doesn't fit a play or a save."
+    "reason": "player 0 would focus the purple 1, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -13593,7 +14901,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 0 would focus the purple 1, but the clue doesn't fit a play or a save."
+    "reason": "player 0 would focus the purple 1, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -13602,7 +14913,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -13611,7 +14925,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -13620,10 +14937,13 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    }
   ],
-  "verified": "bridged with the rainbow 2, then the rainbow 3 played"
+  "verified": "bridged with the rainbow 2, then the rainbow 3 played. Played out over the next 8 turns: the answer averages 6.2 points, the best other move 4.2."
  },
  {
   "id": "3p-rainbow-s41019-t19",
@@ -14041,7 +15361,11 @@
     },
     "kind": "bridge",
     "score": 95,
-    "reason": "Your clued card can't be playable and nobody else can start its bridge, so the first missing card must be your newest card when the clue was given that wasn't already promised to another bridge (now slot 3). Blind-play it."
+    "reason": "Your clued card can't be playable and nobody else can start its bridge, so the first missing card must be your newest card when the clue was given that wasn't already promised to another bridge (now slot 3). Blind-play it.",
+    "rules": [
+     3,
+     4
+    ]
    },
    {
     "action": {
@@ -14054,7 +15378,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "red to player 2 is a bluff: player 1 will blind-play their newest card (the yellow 3), and player 2 then knows the red 2 is one away from playable."
+    "reason": "red to player 2 is a bluff: player 1 will blind-play their newest card (the yellow 3), and player 2 then knows the red 2 is one away from playable.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -14067,7 +15395,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "2 to player 2 is a bluff: player 1 will blind-play their newest card (the yellow 3), and player 2 then knows the red 2 is one away from playable."
+    "reason": "2 to player 2 is a bluff: player 1 will blind-play their newest card (the yellow 3), and player 2 then knows the red 2 is one away from playable.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -14080,7 +15412,13 @@
     },
     "kind": "play-clue",
     "score": 72,
-    "reason": "yellow to player 1 gets the yellow 3: they can play it right away."
+    "reason": "yellow to player 1 gets the yellow 3: they can play it right away.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -14093,7 +15431,13 @@
     },
     "kind": "play-clue",
     "score": 72,
-    "reason": "3 to player 1 gets the yellow 3: they can play it right away."
+    "reason": "3 to player 1 gets the yellow 3: they can play it right away.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -14106,7 +15450,13 @@
     },
     "kind": "play-clue",
     "score": 72,
-    "reason": "yellow to player 2 gets the yellow 4: someone must bridge the yellow 3 first: 2 plays from one clue."
+    "reason": "yellow to player 2 gets the yellow 4: someone must bridge the yellow 3 first: 2 plays from one clue.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -14115,7 +15465,10 @@
     },
     "kind": "discard-chop",
     "score": 55,
-    "reason": "Discard your oldest unclued card to get a clue back (2 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (2 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -14128,7 +15481,13 @@
     },
     "kind": "play-clue",
     "score": 52,
-    "reason": "red to player 1 gets the red 1: they can play it right away; it touches two copies of the same card, so the extra copy will be misread later; but the focus is a close call and could be misread."
+    "reason": "red to player 1 gets the red 1: they can play it right away; it touches two copies of the same card, so the extra copy will be misread later; but the focus is a close call and could be misread.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -14141,7 +15500,13 @@
     },
     "kind": "play-clue",
     "score": 52,
-    "reason": "1 to player 1 gets the red 1: they can play it right away; it touches two copies of the same card, so the extra copy will be misread later; but the focus is a close call and could be misread."
+    "reason": "1 to player 1 gets the red 1: they can play it right away; it touches two copies of the same card, so the extra copy will be misread later; but the focus is a close call and could be misread.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -14154,7 +15519,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "5 to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "5 to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -14163,7 +15531,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -14172,7 +15543,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -14185,7 +15559,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 2 would focus the purple 4, but the clue doesn't fit a play or a save."
+    "reason": "player 2 would focus the purple 4, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -14198,7 +15575,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 2 would focus the purple 4, but the clue doesn't fit a play or a save."
+    "reason": "player 2 would focus the purple 4, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -14211,7 +15591,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 2 would focus the blue 5, but the clue doesn't fit a play or a save."
+    "reason": "player 2 would focus the blue 5, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -14220,7 +15603,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be green 5. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be green 5. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -14229,7 +15615,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -14238,7 +15627,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -14247,7 +15639,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -14256,7 +15651,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -14265,7 +15663,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -14278,7 +15679,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the rainbow 4 right away and strike."
+    "reason": "player 1 would play the rainbow 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -14291,7 +15695,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the rainbow 4 right away and strike."
+    "reason": "player 1 would play the rainbow 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -14304,10 +15711,13 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the blue 5 right away and strike."
+    "reason": "player 2 would play the blue 5 right away and strike.",
+    "rules": [
+     5
+    ]
    }
   ],
-  "verified": "bridged with the green 4, then the green 5 played"
+  "verified": "bridged with the green 4, then the green 5 played. Played out over the next 6 turns: the answer averages 3.3 points, the best other move 3.0."
  },
  {
   "id": "4p-rainbow-s41020-t40",
@@ -14914,7 +16324,11 @@
     },
     "kind": "bluff-clue",
     "score": 96,
-    "reason": "red to player 1 is a bluff: player 0 will blind-play their newest card (the yellow 3), and player 1 then knows the red 5 is one away from playable. It also keeps player 0 from discarding the yellow 4; your own plays can wait."
+    "reason": "red to player 1 is a bluff: player 0 will blind-play their newest card (the yellow 3), and player 1 then knows the red 5 is one away from playable. It also keeps player 0 from discarding the yellow 4; your own plays can wait.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -14927,7 +16341,11 @@
     },
     "kind": "bluff-clue",
     "score": 96,
-    "reason": "5 to player 1 is a bluff: player 0 will blind-play their newest card (the yellow 3), and player 1 then knows the red 5 is one away from playable. It also keeps player 0 from discarding the yellow 4; your own plays can wait."
+    "reason": "5 to player 1 is a bluff: player 0 will blind-play their newest card (the yellow 3), and player 1 then knows the red 5 is one away from playable. It also keeps player 0 from discarding the yellow 4; your own plays can wait.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -14940,7 +16358,11 @@
     },
     "kind": "bluff-clue",
     "score": 94,
-    "reason": "blue to player 1 is a bluff: player 0 will blind-play their newest card (the yellow 3), and player 1 then knows the clued card is trash (the blue 2). It also keeps player 0 from discarding the yellow 4; your own plays can wait."
+    "reason": "blue to player 1 is a bluff: player 0 will blind-play their newest card (the yellow 3), and player 1 then knows the clued card is trash (the blue 2). It also keeps player 0 from discarding the yellow 4; your own plays can wait.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -14953,7 +16375,11 @@
     },
     "kind": "bluff-clue",
     "score": 94,
-    "reason": "purple to player 1 is a bluff: player 0 will blind-play their newest card (the yellow 3), and player 1 then knows the clued card is trash (the purple 2). It also keeps player 0 from discarding the yellow 4; your own plays can wait."
+    "reason": "purple to player 1 is a bluff: player 0 will blind-play their newest card (the yellow 3), and player 1 then knows the clued card is trash (the purple 2). It also keeps player 0 from discarding the yellow 4; your own plays can wait.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -14966,7 +16392,11 @@
     },
     "kind": "bluff-clue",
     "score": 94,
-    "reason": "2 to player 1 is a bluff: player 0 will blind-play their newest card (the yellow 3), and player 1 then knows the clued card is trash (the blue 2). It also keeps player 0 from discarding the yellow 4; your own plays can wait."
+    "reason": "2 to player 1 is a bluff: player 0 will blind-play their newest card (the yellow 3), and player 1 then knows the clued card is trash (the blue 2). It also keeps player 0 from discarding the yellow 4; your own plays can wait.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -14979,7 +16409,11 @@
     },
     "kind": "bluff-clue",
     "score": 94,
-    "reason": "yellow to player 2 is a bluff: player 0 will blind-play their newest card (the yellow 3), and player 2 then knows the clued card is trash (the yellow 1). It also keeps player 0 from discarding the yellow 4; your own plays can wait."
+    "reason": "yellow to player 2 is a bluff: player 0 will blind-play their newest card (the yellow 3), and player 2 then knows the clued card is trash (the yellow 1). It also keeps player 0 from discarding the yellow 4; your own plays can wait.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -14992,7 +16426,11 @@
     },
     "kind": "bluff-clue",
     "score": 94,
-    "reason": "1 to player 2 is a bluff: player 0 will blind-play their newest card (the yellow 3), and player 2 then knows the clued card is trash (the yellow 1). It also keeps player 0 from discarding the yellow 4; your own plays can wait."
+    "reason": "1 to player 2 is a bluff: player 0 will blind-play their newest card (the yellow 3), and player 2 then knows the clued card is trash (the yellow 1). It also keeps player 0 from discarding the yellow 4; your own plays can wait.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -15001,7 +16439,10 @@
     },
     "kind": "play",
     "score": 80,
-    "reason": "Known playable: it can only be purple 3. Newest plays go first."
+    "reason": "Known playable: it can only be purple 3. Newest plays go first.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -15014,7 +16455,13 @@
     },
     "kind": "play-clue",
     "score": 79,
-    "reason": "4 to player 0 gets the yellow 4: someone must bridge the yellow 3 first: 2 plays from one clue; it also protects the yellow 4 on their chop."
+    "reason": "4 to player 0 gets the yellow 4: someone must bridge the yellow 3 first: 2 plays from one clue; it also protects the yellow 4 on their chop.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -15027,7 +16474,13 @@
     },
     "kind": "play-clue",
     "score": 75,
-    "reason": "3 to player 0 gets the yellow 3: they can play it right away; it gives them a play instead of discarding the yellow 4."
+    "reason": "3 to player 0 gets the yellow 3: they can play it right away; it gives them a play instead of discarding the yellow 4.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -15040,7 +16493,13 @@
     },
     "kind": "play-clue",
     "score": 56,
-    "reason": "yellow to player 0 gets the yellow 3: they can't tell it's playable yet, so they may wait for a bridge; it also sets up another card to play later; it also protects the yellow 4 on their chop."
+    "reason": "yellow to player 0 gets the yellow 3: they can't tell it's playable yet, so they may wait for a bridge; it also sets up another card to play later; it also protects the yellow 4 on their chop.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -15053,7 +16512,13 @@
     },
     "kind": "play-clue",
     "score": 30,
-    "reason": "green to player 2 gets the green 4: they can play it right away; but player 0 can give this clue before player 2's turn, and otherwise they'd have nothing better than discarding the yellow 4: leave it to them; it also saves a critical chop card."
+    "reason": "green to player 2 gets the green 4: they can play it right away; but player 0 can give this clue before player 2's turn, and otherwise they'd have nothing better than discarding the yellow 4: leave it to them; it also saves a critical chop card.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -15066,7 +16531,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "red to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "red to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -15079,7 +16547,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "purple to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "purple to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -15092,7 +16563,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "1 to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "1 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -15105,7 +16579,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "blue to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "blue to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -15118,7 +16595,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "5 to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "5 to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -15127,7 +16607,10 @@
     },
     "kind": "discard-chop",
     "score": 10,
-    "reason": "Every card is clued; discard the oldest one that is not known playable."
+    "reason": "Every card is clued; discard the oldest one that is not known playable.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -15140,7 +16623,13 @@
     },
     "kind": "play-clue",
     "score": 8,
-    "reason": "3 to player 1 gets the yellow 3: they can play it right away; player 0 can give this clue before player 1's turn, and you have a play; but player 0 can give this clue before player 1's turn, and otherwise they'd have nothing better than discarding the yellow 4: leave it to them."
+    "reason": "3 to player 1 gets the yellow 3: they can play it right away; player 0 can give this clue before player 1's turn, and you have a play; but player 0 can give this clue before player 1's turn, and otherwise they'd have nothing better than discarding the yellow 4: leave it to them.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -15153,7 +16642,13 @@
     },
     "kind": "play-clue",
     "score": 5,
-    "reason": "4 to player 2 gets the green 4: they can't tell it's playable yet, so they may wait for a bridge; but player 0 can give this clue before player 2's turn, and otherwise they'd have nothing better than discarding the yellow 4: leave it to them; it also saves a critical chop card."
+    "reason": "4 to player 2 gets the green 4: they can't tell it's playable yet, so they may wait for a bridge; but player 0 can give this clue before player 2's turn, and otherwise they'd have nothing better than discarding the yellow 4: leave it to them; it also saves a critical chop card.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -15166,7 +16661,13 @@
     },
     "kind": "play-clue",
     "score": -17,
-    "reason": "yellow to player 1 gets the yellow 3: they can't tell it's playable yet, so they may wait for a bridge; player 0 can give this clue before player 1's turn, and you have a play; but player 0 can give this clue before player 1's turn, and otherwise they'd have nothing better than discarding the yellow 4: leave it to them."
+    "reason": "yellow to player 1 gets the yellow 3: they can't tell it's playable yet, so they may wait for a bridge; player 0 can give this clue before player 1's turn, and you have a play; but player 0 can give this clue before player 1's turn, and otherwise they'd have nothing better than discarding the yellow 4: leave it to them.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -15175,7 +16676,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be rainbow 3, rainbow 4, rainbow 5. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be rainbow 3, rainbow 4, rainbow 5. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -15184,7 +16688,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be rainbow 5. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be rainbow 5. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -15193,7 +16700,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -15202,7 +16712,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -15211,7 +16724,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -15220,10 +16736,13 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    }
   ],
-  "verified": "P0 blind-played the yellow 3, and the red 5 was kept"
+  "verified": "P0 blind-played the yellow 3, and the red 5 was kept. Played out: no other move comes close."
  },
  {
   "id": "4p-rainbow-s41020-t60",
@@ -15982,7 +17501,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "yellow to player 1 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 1 then knows the clued card is trash (the yellow 2)."
+    "reason": "yellow to player 1 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 1 then knows the clued card is trash (the yellow 2).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -15995,7 +17518,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "green to player 1 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 1 then knows the clued card is trash (the green 2)."
+    "reason": "green to player 1 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 1 then knows the clued card is trash (the green 2).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -16008,7 +17535,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "blue to player 1 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 1 then knows the clued card is trash (the blue 1)."
+    "reason": "blue to player 1 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 1 then knows the clued card is trash (the blue 1).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -16021,7 +17552,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "1 to player 1 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 1 then knows the clued card is trash (the blue 1)."
+    "reason": "1 to player 1 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 1 then knows the clued card is trash (the blue 1).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -16034,7 +17569,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "2 to player 1 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 1 then knows the clued card is trash (the green 2)."
+    "reason": "2 to player 1 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 1 then knows the clued card is trash (the green 2).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -16047,7 +17586,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "yellow to player 2 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 2 then knows the clued card is trash (the yellow 4)."
+    "reason": "yellow to player 2 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 2 then knows the clued card is trash (the yellow 4).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -16060,7 +17603,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "purple to player 2 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 2 then knows the clued card is trash (the purple 3)."
+    "reason": "purple to player 2 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 2 then knows the clued card is trash (the purple 3).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -16073,7 +17620,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "1 to player 2 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 2 then knows the clued card is trash (the yellow 1)."
+    "reason": "1 to player 2 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 2 then knows the clued card is trash (the yellow 1).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -16086,7 +17637,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "3 to player 2 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 2 then knows the clued card is trash (the purple 3)."
+    "reason": "3 to player 2 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 2 then knows the clued card is trash (the purple 3).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -16099,7 +17654,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "4 to player 2 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 2 then knows the clued card is trash (the yellow 4)."
+    "reason": "4 to player 2 is a bluff: player 0 will blind-play their newest card (the purple 4), and player 2 then knows the clued card is trash (the yellow 4).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -16108,7 +17667,10 @@
     },
     "kind": "discard-chop",
     "score": 55,
-    "reason": "Discard your oldest unclued card to get a clue back (2 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (2 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -16117,7 +17679,11 @@
     },
     "kind": "discard-trash",
     "score": 55,
-    "reason": "Known trash: it can no longer be played."
+    "reason": "Known trash: it can no longer be played.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -16130,7 +17696,11 @@
     },
     "kind": "save",
     "score": 55,
-    "reason": "5 to player 0 saves the purple 5 on their chop. It's the last copy."
+    "reason": "5 to player 0 saves the purple 5 on their chop. It's the last copy.",
+    "rules": [
+     1,
+     2
+    ]
    },
    {
     "action": {
@@ -16143,7 +17713,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "red to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "red to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -16156,7 +17729,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "1 to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "1 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -16169,7 +17745,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "red to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "red to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -16182,7 +17761,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "5 to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "5 to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -16195,7 +17777,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "blue to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "blue to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -16208,7 +17793,10 @@
     },
     "kind": "duplicate-clue",
     "score": 5,
-    "reason": "The purple 4 is already clued in the same hand."
+    "reason": "The purple 4 is already clued in the same hand.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -16221,7 +17809,10 @@
     },
     "kind": "duplicate-clue",
     "score": 5,
-    "reason": "The purple 4 is already clued in the same hand."
+    "reason": "The purple 4 is already clued in the same hand.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -16230,7 +17821,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be rainbow 4, rainbow 5. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be rainbow 4, rainbow 5. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -16239,7 +17833,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be rainbow 5. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be rainbow 5. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -16248,7 +17845,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -16257,7 +17857,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -16266,7 +17869,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -16275,10 +17881,13 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    }
   ],
-  "verified": "P0 blind-played the purple 4, and the yellow 2 was kept"
+  "verified": "P0 blind-played the purple 4, and the yellow 2 was kept. Played out: no other move comes close."
  },
  {
   "id": "4p-rainbow-s41023-t21",
@@ -16734,7 +18343,11 @@
     },
     "kind": "bluff-clue",
     "score": 94,
-    "reason": "purple to player 2 is a bluff: player 1 will blind-play their newest card (the rainbow 3), and player 2 then knows the clued card is trash (the purple 1). It also keeps player 1 from discarding the blue 4; your own plays can wait."
+    "reason": "purple to player 2 is a bluff: player 1 will blind-play their newest card (the rainbow 3), and player 2 then knows the clued card is trash (the purple 1). It also keeps player 1 from discarding the blue 4; your own plays can wait.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -16747,7 +18360,11 @@
     },
     "kind": "bluff-clue",
     "score": 94,
-    "reason": "1 to player 2 is a bluff: player 1 will blind-play their newest card (the rainbow 3), and player 2 then knows the clued card is trash (the purple 1). It also keeps player 1 from discarding the blue 4; your own plays can wait."
+    "reason": "1 to player 2 is a bluff: player 1 will blind-play their newest card (the rainbow 3), and player 2 then knows the clued card is trash (the purple 1). It also keeps player 1 from discarding the blue 4; your own plays can wait.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -16760,7 +18377,11 @@
     },
     "kind": "bluff-clue",
     "score": 94,
-    "reason": "blue to player 3 is a bluff: player 1 will blind-play their newest card (the rainbow 3), and player 3 then knows the blue 3 is one away from playable. It also keeps player 1 from discarding the blue 4; your own plays can wait."
+    "reason": "blue to player 3 is a bluff: player 1 will blind-play their newest card (the rainbow 3), and player 3 then knows the blue 3 is one away from playable. It also keeps player 1 from discarding the blue 4; your own plays can wait.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -16773,7 +18394,11 @@
     },
     "kind": "bluff-clue",
     "score": 94,
-    "reason": "3 to player 3 is a bluff: player 1 will blind-play their newest card (the rainbow 3), and player 3 then knows the blue 3 is one away from playable. It also keeps player 1 from discarding the blue 4; your own plays can wait."
+    "reason": "3 to player 3 is a bluff: player 1 will blind-play their newest card (the rainbow 3), and player 3 then knows the blue 3 is one away from playable. It also keeps player 1 from discarding the blue 4; your own plays can wait.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -16786,7 +18411,13 @@
     },
     "kind": "play-clue",
     "score": 75,
-    "reason": "rainbow to player 1 gets the rainbow 3: they can play it right away; it gives them a play instead of discarding the blue 4."
+    "reason": "rainbow to player 1 gets the rainbow 3: they can play it right away; it gives them a play instead of discarding the blue 4.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -16795,7 +18426,10 @@
     },
     "kind": "discard-chop",
     "score": 60,
-    "reason": "Discard your oldest unclued card to get a clue back (1 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (1 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -16808,7 +18442,13 @@
     },
     "kind": "play-clue",
     "score": 47,
-    "reason": "3 to player 1 gets the rainbow 3: they can't tell it's playable yet, so they may wait for a bridge."
+    "reason": "3 to player 1 gets the rainbow 3: they can't tell it's playable yet, so they may wait for a bridge.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -16821,7 +18461,11 @@
     },
     "kind": "save",
     "score": 45,
-    "reason": "5 to player 3 saves the red 5 on their chop. It's the last copy."
+    "reason": "5 to player 3 saves the red 5 on their chop. It's the last copy.",
+    "rules": [
+     1,
+     2
+    ]
    },
    {
     "action": {
@@ -16834,7 +18478,13 @@
     },
     "kind": "play-clue",
     "score": 20,
-    "reason": "green to player 2 gets the green 3: they can play it right away; but player 1 can give this clue before player 2's turn, and otherwise they'd have nothing better than discarding the blue 4: leave it to them."
+    "reason": "green to player 2 gets the green 3: they can play it right away; but player 1 can give this clue before player 2's turn, and otherwise they'd have nothing better than discarding the blue 4: leave it to them.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -16847,7 +18497,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "yellow to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "yellow to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -16860,7 +18513,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "purple to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "purple to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -16873,7 +18529,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "2 to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "2 to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -16882,7 +18541,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -16891,7 +18553,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -16904,7 +18569,13 @@
     },
     "kind": "play-clue",
     "score": -5,
-    "reason": "3 to player 2 gets the green 3: they can't tell it's playable yet, so they may wait for a bridge; but player 1 can give this clue before player 2's turn, and otherwise they'd have nothing better than discarding the blue 4: leave it to them."
+    "reason": "3 to player 2 gets the green 3: they can't tell it's playable yet, so they may wait for a bridge; but player 1 can give this clue before player 2's turn, and otherwise they'd have nothing better than discarding the blue 4: leave it to them.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -16917,7 +18588,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 2 would focus the yellow 4, but the clue doesn't fit a play or a save."
+    "reason": "player 2 would focus the yellow 4, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -16926,7 +18600,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be yellow 5, blue 5, rainbow 5. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be yellow 5, blue 5, rainbow 5. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -16935,7 +18612,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -16944,7 +18624,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -16953,7 +18636,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -16962,7 +18648,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -16975,7 +18664,10 @@
     },
     "kind": "bad-clue",
     "score": -40,
-    "reason": "red to player 2 lands on trash, but after the bluff player 2 would read the red 1 as a useful card one away from playable (like the red 3), not as trash."
+    "reason": "red to player 2 lands on trash, but after the bluff player 2 would read the red 1 as a useful card one away from playable (like the red 3), not as trash.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -16988,7 +18680,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the red 3 right away and strike."
+    "reason": "player 1 would play the red 3 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -17001,7 +18696,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the green 4 right away and strike."
+    "reason": "player 1 would play the green 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -17014,7 +18712,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the blue 4 right away and strike."
+    "reason": "player 1 would play the blue 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -17027,7 +18728,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the green 4 right away and strike."
+    "reason": "player 1 would play the green 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -17040,7 +18744,10 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the yellow 4 right away and strike."
+    "reason": "player 2 would play the yellow 4 right away and strike.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -17053,10 +18760,13 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 3 would play the red 5 right away and strike."
+    "reason": "player 3 would play the red 5 right away and strike.",
+    "rules": [
+     5
+    ]
    }
   ],
-  "verified": "P1 blind-played the rainbow 3, and the purple 1 was kept"
+  "verified": "P1 blind-played the rainbow 3, and the purple 1 was kept. Played out: no other move comes close."
  },
  {
   "id": "4p-rainbow-s41023-t50",
@@ -17713,7 +19423,11 @@
     },
     "kind": "bluff-clue",
     "score": 76,
-    "reason": "yellow to player 0 is a bluff: player 2 will blind-play their newest card (the red 4), and player 0 then knows the yellow 5 is one away from playable."
+    "reason": "yellow to player 0 is a bluff: player 2 will blind-play their newest card (the red 4), and player 0 then knows the yellow 5 is one away from playable.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -17726,7 +19440,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "green to player 0 is a bluff: player 2 will blind-play their newest card (the red 4), and player 0 then knows the clued card is trash (the green 2)."
+    "reason": "green to player 0 is a bluff: player 2 will blind-play their newest card (the red 4), and player 0 then knows the clued card is trash (the green 2).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -17739,7 +19457,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "2 to player 0 is a bluff: player 2 will blind-play their newest card (the red 4), and player 0 then knows the clued card is trash (the blue 2)."
+    "reason": "2 to player 0 is a bluff: player 2 will blind-play their newest card (the red 4), and player 0 then knows the clued card is trash (the blue 2).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -17752,7 +19474,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "yellow to player 3 is a bluff: player 2 will blind-play their newest card (the red 4), and player 3 then knows the clued card is trash (the yellow 3)."
+    "reason": "yellow to player 3 is a bluff: player 2 will blind-play their newest card (the red 4), and player 3 then knows the clued card is trash (the yellow 3).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -17765,7 +19491,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "3 to player 3 is a bluff: player 2 will blind-play their newest card (the red 4), and player 3 then knows the clued card is trash (the yellow 3)."
+    "reason": "3 to player 3 is a bluff: player 2 will blind-play their newest card (the red 4), and player 3 then knows the clued card is trash (the yellow 3).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -17778,7 +19508,13 @@
     },
     "kind": "play-clue",
     "score": 66,
-    "reason": "red to player 2 gets the red 4: they can play it right away; it also touches a trash card, which is noise."
+    "reason": "red to player 2 gets the red 4: they can play it right away; it also touches a trash card, which is noise.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -17791,7 +19527,13 @@
     },
     "kind": "play-clue",
     "score": 66,
-    "reason": "4 to player 2 gets the red 4: they can play it right away; it also touches a trash card, which is noise."
+    "reason": "4 to player 2 gets the red 4: they can play it right away; it also touches a trash card, which is noise.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -17800,7 +19542,10 @@
     },
     "kind": "discard-chop",
     "score": 60,
-    "reason": "Discard your oldest unclued card to get a clue back (1 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (1 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -17813,7 +19558,13 @@
     },
     "kind": "play-clue",
     "score": 55,
-    "reason": "4 to player 3 gets the yellow 4: they can't tell it's playable yet, so they may wait for a bridge; it also saves a critical chop card."
+    "reason": "4 to player 3 gets the yellow 4: they can't tell it's playable yet, so they may wait for a bridge; it also saves a critical chop card.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
    },
    {
     "action": {
@@ -17826,7 +19577,11 @@
     },
     "kind": "save",
     "score": 45,
-    "reason": "5 to player 0 saves the yellow 5 on their chop. It's the last copy."
+    "reason": "5 to player 0 saves the yellow 5 on their chop. It's the last copy.",
+    "rules": [
+     1,
+     2
+    ]
    },
    {
     "action": {
@@ -17839,7 +19594,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "purple to player 2 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "purple to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -17852,7 +19610,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "red to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "red to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -17865,7 +19626,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "2 to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "2 to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -17878,7 +19642,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "5 to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "5 to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -17887,7 +19654,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -17896,7 +19666,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -17909,7 +19682,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 2 would focus the green 4, but the clue doesn't fit a play or a save."
+    "reason": "player 2 would focus the green 4, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -17922,7 +19698,10 @@
     },
     "kind": "bad-clue",
     "score": -25,
-    "reason": "player 2 would focus the red 1, but the clue doesn't fit a play or a save."
+    "reason": "player 2 would focus the red 1, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -17931,7 +19710,10 @@
     },
     "kind": "too-early",
     "score": -30,
-    "reason": "It was clued, but it could still be red 4, blue 4. Wait until it is surely playable."
+    "reason": "It was clued, but it could still be red 4, blue 4. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
    },
    {
     "action": {
@@ -17940,7 +19722,10 @@
     },
     "kind": "bad-discard",
     "score": -30,
-    "reason": "Throws away a clued card."
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -17949,7 +19734,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -17958,7 +19746,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -17967,7 +19758,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -17980,10 +19774,13 @@
     },
     "kind": "bad-clue",
     "score": -40,
-    "reason": "blue to player 0 lands on trash, but after the bluff player 0 would read the blue 2 as a useful card one away from playable (like the blue 4), not as trash."
+    "reason": "blue to player 0 lands on trash, but after the bluff player 0 would read the blue 2 as a useful card one away from playable (like the blue 4), not as trash.",
+    "rules": [
+     5
+    ]
    }
   ],
-  "verified": "P2 blind-played the red 4, and the yellow 5 was kept"
+  "verified": "P2 blind-played the red 4, and the yellow 5 was kept. Played out: no other move comes close."
  },
  {
   "id": "4p-rainbow-s41026-t31",
@@ -18521,7 +20318,11 @@
     },
     "kind": "bluff-clue",
     "score": 76,
-    "reason": "red to player 1 is a bluff: player 3 will blind-play their newest card (the purple 4), and player 1 then knows the red 4 is one away from playable."
+    "reason": "red to player 1 is a bluff: player 3 will blind-play their newest card (the purple 4), and player 1 then knows the red 4 is one away from playable.",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -18534,7 +20335,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "1 to player 0 is a bluff: player 3 will blind-play their newest card (the purple 4), and player 0 then knows the clued card is trash (the blue 1)."
+    "reason": "1 to player 0 is a bluff: player 3 will blind-play their newest card (the purple 4), and player 0 then knows the clued card is trash (the blue 1).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -18547,7 +20352,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "yellow to player 1 is a bluff: player 3 will blind-play their newest card (the purple 4), and player 1 then knows the clued card is trash (the yellow 3)."
+    "reason": "yellow to player 1 is a bluff: player 3 will blind-play their newest card (the purple 4), and player 1 then knows the clued card is trash (the yellow 3).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -18560,7 +20369,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "green to player 1 is a bluff: player 3 will blind-play their newest card (the purple 4), and player 1 then knows the clued card is trash (the green 1)."
+    "reason": "green to player 1 is a bluff: player 3 will blind-play their newest card (the purple 4), and player 1 then knows the clued card is trash (the green 1).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -18573,7 +20386,11 @@
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "1 to player 1 is a bluff: player 3 will blind-play their newest card (the purple 4), and player 1 then knows the clued card is trash (the green 1)."
+    "reason": "1 to player 1 is a bluff: player 3 will blind-play their newest card (the purple 4), and player 1 then knows the clued card is trash (the green 1).",
+    "rules": [
+     4,
+     6
+    ]
    },
    {
     "action": {
@@ -18582,7 +20399,10 @@
     },
     "kind": "discard-chop",
     "score": 55,
-    "reason": "Discard your oldest unclued card to get a clue back (2 left)."
+    "reason": "Discard your oldest unclued card to get a clue back (2 left).",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -18595,7 +20415,11 @@
     },
     "kind": "save",
     "score": 45,
-    "reason": "4 to player 1 saves the red 4 on their chop. It's the last copy."
+    "reason": "4 to player 1 saves the red 4 on their chop. It's the last copy.",
+    "rules": [
+     1,
+     2
+    ]
    },
    {
     "action": {
@@ -18608,7 +20432,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "purple to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "purple to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -18621,7 +20448,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "4 to player 0 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "4 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -18634,7 +20464,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "5 to player 1 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "5 to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -18647,7 +20480,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "green to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "green to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -18660,7 +20496,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "1 to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "1 to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -18673,7 +20512,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "2 to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "2 to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -18686,7 +20528,10 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "3 to player 3 only re-touches clued cards: extra info, nothing new to act on."
+    "reason": "3 to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -18699,7 +20544,10 @@
     },
     "kind": "duplicate-clue",
     "score": 5,
-    "reason": "The green 2 is already clued in player 3's hand."
+    "reason": "The green 2 is already clued in player 3's hand.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -18712,7 +20560,10 @@
     },
     "kind": "duplicate-clue",
     "score": 5,
-    "reason": "The green 2 is already clued in player 3's hand."
+    "reason": "The green 2 is already clued in player 3's hand.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -18725,7 +20576,10 @@
     },
     "kind": "duplicate-clue",
     "score": 5,
-    "reason": "The green 3 is already clued in player 3's hand."
+    "reason": "The green 3 is already clued in player 3's hand.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -18738,7 +20592,10 @@
     },
     "kind": "duplicate-clue",
     "score": 5,
-    "reason": "The purple 4 is already clued in player 0's hand."
+    "reason": "The purple 4 is already clued in player 0's hand.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -18751,7 +20608,10 @@
     },
     "kind": "duplicate-clue",
     "score": 5,
-    "reason": "The purple 4 is already clued in player 0's hand."
+    "reason": "The purple 4 is already clued in player 0's hand.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -18760,7 +20620,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -18769,7 +20632,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -18778,7 +20644,10 @@
     },
     "kind": "bad-discard",
     "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card."
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
    },
    {
     "action": {
@@ -18787,7 +20656,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -18796,7 +20668,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -18805,7 +20680,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -18814,7 +20692,10 @@
     },
     "kind": "blind-play",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it."
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
    },
    {
     "action": {
@@ -18827,7 +20708,10 @@
     },
     "kind": "bad-clue",
     "score": -40,
-    "reason": "blue to player 0 lands on trash, but after the bluff player 0 would read the blue 1 as a useful card one away from playable (like the blue 3), not as trash."
+    "reason": "blue to player 0 lands on trash, but after the bluff player 0 would read the blue 1 as a useful card one away from playable (like the blue 3), not as trash.",
+    "rules": [
+     5
+    ]
    },
    {
     "action": {
@@ -18840,9 +20724,12 @@
     },
     "kind": "bad-clue",
     "score": -40,
-    "reason": "3 to player 1 lands on trash, but after the bluff player 1 would read the yellow 3 as a useful card one away from playable (like the blue 3), not as trash."
+    "reason": "3 to player 1 lands on trash, but after the bluff player 1 would read the yellow 3 as a useful card one away from playable (like the blue 3), not as trash.",
+    "rules": [
+     5
+    ]
    }
   ],
-  "verified": "P3 blind-played the purple 4, and the red 4 was kept"
+  "verified": "P3 blind-played the purple 4, and the red 4 was kept. Played out: no other move comes close."
  }
 ]
