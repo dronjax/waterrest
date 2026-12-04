@@ -1262,8 +1262,10 @@ export function recommend(state: GameState): ScoredMove[] {
 
     const playable = isPlayable(state, focus);
     const selfNewest = bridgeSlot(after, t);
+    // A self-bridge only works when the receiver plays right after you: anyone in between can't
+    // see their own hand, so they'd think the missing card might be theirs and blind-play it.
     const selfOk =
-      r.selfBridge &&
+      r.selfBridge && distance === 1 &&
       selfNewest !== null &&
       sameId(state.cards[selfNewest]!, { suit: focus.suit, rank: ((state.stacks[focus.suit] ?? 0) + 1) as Rank }) &&
       isSelfBridgeable(state, focus, [me, t]);
@@ -1272,7 +1274,9 @@ export function recommend(state: GameState): ScoredMove[] {
         action: a,
         kind: 'bad-clue',
         score: -55,
-        reason: `${who} would blind-play their newest card to start the bridge, but it isn't the card they need: a strike.`,
+        reason: distance > 1
+          ? `Nobody visibly holds the card it needs, so ${Array.from({ length: distance - 1 }, (_, i) => playerName((me + 1 + i) % n)).join(' and ')} would each think it might be their newest card and blind-play it before ${who} can.`
+          : `${who} would blind-play their newest card to start the bridge, but it isn't the card they need: a strike.`,
       };
     }
     const ownOk = !playable && isOwnBridgeable(state, focus, t, true);
