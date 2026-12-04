@@ -2019,8 +2019,8 @@
     "type": "clue",
     "target": 2,
     "clue": {
-     "kind": "suit",
-     "suit": "green"
+     "kind": "rank",
+     "rank": 1
     }
    }
   ],
@@ -2095,7 +2095,7 @@
    "58. P0 clues rainbow to P2 (slot 1)",
    "59. P1 discards blue 3 from slot 2",
    "60. P2 plays rainbow 3 from slot 1",
-   "61. P0 clues green to P2 (slots 1, 2, 5)"
+   "61. P0 clues 1 to P2 (slot 1)"
   ],
   "source": {
    "seed": 40001,
@@ -2173,22 +2173,6 @@
      "type": "clue",
      "target": 2,
      "clue": {
-      "kind": "suit",
-      "suit": "green"
-     }
-    },
-    "kind": "fill-in-clue",
-    "score": 12,
-    "reason": "green to player 2 only re-touches clued cards: extra info, nothing new to act on.",
-    "rules": [
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 2,
-     "clue": {
       "kind": "rank",
       "rank": 1
      }
@@ -2205,13 +2189,13 @@
      "type": "clue",
      "target": 2,
      "clue": {
-      "kind": "rank",
-      "rank": 3
+      "kind": "suit",
+      "suit": "yellow"
      }
     },
-    "kind": "fill-in-clue",
-    "score": 12,
-    "reason": "3 to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "kind": "duplicate-clue",
+    "score": 5,
+    "reason": "The yellow 4 is already clued in the same hand.",
     "rules": [
      6
     ]
@@ -2222,12 +2206,28 @@
      "target": 2,
      "clue": {
       "kind": "suit",
-      "suit": "yellow"
+      "suit": "green"
      }
     },
     "kind": "duplicate-clue",
     "score": 5,
-    "reason": "The yellow 4 is already clued in the same hand.",
+    "reason": "The green 3 is already clued in the same hand.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 2,
+     "clue": {
+      "kind": "rank",
+      "rank": 3
+     }
+    },
+    "kind": "duplicate-clue",
+    "score": 5,
+    "reason": "The green 3 is already clued in the same hand.",
     "rules": [
      6
     ]
@@ -2258,54 +2258,6 @@
     "reason": "Out of order: the convention discards the oldest unclued card.",
     "rules": [
      6
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "suit",
-      "suit": "purple"
-     }
-    },
-    "kind": "bad-clue",
-    "score": -25,
-    "reason": "player 0 would focus the purple 1, but the clue doesn't fit a play or a save.",
-    "rules": [
-     5
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "rank",
-      "rank": 1
-     }
-    },
-    "kind": "bad-clue",
-    "score": -25,
-    "reason": "player 0 would focus the purple 1, but the clue doesn't fit a play or a save.",
-    "rules": [
-     5
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "rank",
-      "rank": 2
-     }
-    },
-    "kind": "bad-clue",
-    "score": -25,
-    "reason": "player 0 would focus the yellow 2, but the clue doesn't fit a play or a save.",
-    "rules": [
-     5
     ]
    },
    {
@@ -2402,8 +2354,56 @@
      }
     },
     "kind": "bad-clue",
-    "score": -60,
-    "reason": "player 0 would play the yellow 2 right away and strike.",
+    "score": -40,
+    "reason": "yellow to player 0 would make player 2 blind-play the green 3, which player 2 already holds clued: no new play, and their copy becomes trash.",
+    "rules": [
+     5
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 0,
+     "clue": {
+      "kind": "suit",
+      "suit": "purple"
+     }
+    },
+    "kind": "bad-clue",
+    "score": -40,
+    "reason": "purple to player 0 would make player 2 blind-play the green 3, which player 2 already holds clued: no new play, and their copy becomes trash.",
+    "rules": [
+     5
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 0,
+     "clue": {
+      "kind": "rank",
+      "rank": 1
+     }
+    },
+    "kind": "bad-clue",
+    "score": -40,
+    "reason": "1 to player 0 would make player 2 blind-play the green 3, which player 2 already holds clued: no new play, and their copy becomes trash.",
+    "rules": [
+     5
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 0,
+     "clue": {
+      "kind": "rank",
+      "rank": 2
+     }
+    },
+    "kind": "bad-clue",
+    "score": -40,
+    "reason": "2 to player 0 would make player 2 blind-play the green 3, which player 2 already holds clued: no new play, and their copy becomes trash.",
     "rules": [
      5
     ]
@@ -2418,14 +2418,14 @@
      }
     },
     "kind": "bad-clue",
-    "score": -60,
-    "reason": "player 0 would play the purple 4 right away and strike.",
+    "score": -40,
+    "reason": "4 to player 0 would make player 2 blind-play the green 3, which player 2 already holds clued: no new play, and their copy becomes trash.",
     "rules": [
      5
     ]
    }
   ],
-  "verified": "bluffed: the rainbow 4 played, and the green 1 was kept as one away. Played out over the next 6 turns: the answer averages 4.0 points, the best other move 1.0."
+  "verified": "bluffed: the rainbow 4 played, and the green 1 was kept as one away. Played out over the next 6 turns: the answer averages 4.0 points, the best other move 3.0."
  },
  {
   "id": "3p-rainbow-s40001-t19",
@@ -8374,7 +8374,7 @@
      }
     },
     "kind": "bluff-clue",
-    "score": 94,
+    "score": 95,
     "reason": "red to player 3 is a bluff: player 2 will blind-play their newest card (the green 4), and player 3 then knows the clued card is trash (the red 3). It also keeps player 2 from discarding the yellow 4; your own plays can wait.",
     "rules": [
      4,
@@ -8391,7 +8391,7 @@
      }
     },
     "kind": "bluff-clue",
-    "score": 94,
+    "score": 95,
     "reason": "yellow to player 3 is a bluff: player 2 will blind-play their newest card (the green 4), and player 3 then knows the yellow 3 is one away from playable. It also keeps player 2 from discarding the yellow 4; your own plays can wait.",
     "rules": [
      4,
@@ -8408,7 +8408,7 @@
      }
     },
     "kind": "bluff-clue",
-    "score": 94,
+    "score": 95,
     "reason": "1 to player 3 is a bluff: player 2 will blind-play their newest card (the green 4), and player 3 then knows the clued card is trash (the purple 1). It also keeps player 2 from discarding the yellow 4; your own plays can wait.",
     "rules": [
      4,
@@ -9520,7 +9520,7 @@
     ]
    }
   ],
-  "verified": "bridged with the purple 2, then the purple 3 played. Played out over the next 8 turns: the answer averages 3.7 points, the best other move 3.8."
+  "verified": "bridged with the purple 2, then the purple 3 played. Played out over the next 8 turns: the answer averages 3.7 points, the best other move 4.0."
  },
  {
   "id": "2p-rainbow-s40006-t16",
@@ -11431,10 +11431,10 @@
    },
    {
     "type": "clue",
-    "target": 1,
+    "target": 2,
     "clue": {
      "kind": "suit",
-     "suit": "red"
+     "suit": "yellow"
     }
    },
    {
@@ -11459,7 +11459,7 @@
    },
    {
     "type": "discard",
-    "cardOrder": 24
+    "cardOrder": 39
    },
    {
     "type": "clue",
@@ -11475,7 +11475,7 @@
    },
    {
     "type": "discard",
-    "cardOrder": 35
+    "cardOrder": 24
    },
    {
     "type": "clue",
@@ -11511,7 +11511,7 @@
    },
    {
     "type": "discard",
-    "cardOrder": 37
+    "cardOrder": 35
    },
    {
     "type": "play",
@@ -11576,21 +11576,21 @@
    "37. P0 clues green to P2 (slot 3)",
    "38. P1 discards yellow 3 from slot 3",
    "39. P2 plays green 2 from slot 3",
-   "40. P0 clues red to P1 (slot 1)",
-   "41. P1 plays red 2 from slot 1",
+   "40. P0 clues yellow to P2 (slot 1)",
+   "41. P1 blind-plays red 2 from slot 1",
    "42. P2 clues yellow to P1 (slot 1)",
    "43. P0 plays red 3 from slot 5",
    "44. P1 plays yellow 5 from slot 1",
-   "45. P2 discards blue 1 from slot 4",
+   "45. P2 discards yellow 2 from slot 1",
    "46. P0 clues rainbow to P1 (slots 1, 3)",
    "47. P1 discards blue 3 from slot 2",
-   "48. P2 discards blue 2 from slot 4",
+   "48. P2 discards blue 1 from slot 4",
    "49. P0 clues 5 to P1 (slots 1, 5)",
    "50. P1 clues yellow to P0 (slot 4)",
    "51. P2 blind-plays rainbow 1 from slot 1",
    "52. P0 discards yellow 1 from slot 4",
    "53. P1 clues 2 to P0 (slot 2)",
-   "54. P2 discards purple 1 from slot 4",
+   "54. P2 discards blue 2 from slot 4",
    "55. P0 plays rainbow 2 from slot 2",
    "56. P1 clues green to P0 (slot 3)"
   ],
@@ -11624,7 +11624,7 @@
    {
     "action": {
      "type": "discard",
-     "cardOrder": 39
+     "cardOrder": 37
     },
     "kind": "discard-chop",
     "score": 40,
@@ -11930,7 +11930,7 @@
    {
     "action": {
      "type": "play",
-     "cardOrder": 39
+     "cardOrder": 37
     },
     "kind": "blind-play",
     "score": -40,
@@ -11956,7 +11956,7 @@
     ]
    }
   ],
-  "verified": "bluffed: the purple 3 played, and the green 1 was kept as one away. Played out over the next 6 turns: the answer averages 4.5 points, the best other move 3.3."
+  "verified": "bluffed: the purple 3 played, and the green 1 was kept as one away. Played out over the next 6 turns: the answer averages 4.3 points, the best other move 3.0."
  },
  {
   "id": "3p-rainbow-s40007-t24",
@@ -13305,10 +13305,10 @@
    },
    {
     "type": "clue",
-    "target": 1,
+    "target": 2,
     "clue": {
      "kind": "suit",
-     "suit": "green"
+     "suit": "red"
     }
    }
   ],
@@ -13408,14 +13408,6 @@
     "target": 3,
     "clue": {
      "kind": "suit",
-     "suit": "red"
-    }
-   },
-   {
-    "type": "clue",
-    "target": 3,
-    "clue": {
-     "kind": "suit",
      "suit": "green"
     }
    },
@@ -13424,7 +13416,15 @@
     "target": 3,
     "clue": {
      "kind": "rank",
-     "rank": 1
+     "rank": 2
+    }
+   },
+   {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "red"
     }
    },
    {
@@ -13432,7 +13432,7 @@
     "target": 3,
     "clue": {
      "kind": "rank",
-     "rank": 2
+     "rank": 1
     }
    }
   ],
@@ -13528,23 +13528,6 @@
      "target": 3,
      "clue": {
       "kind": "suit",
-      "suit": "red"
-     }
-    },
-    "kind": "bluff-clue",
-    "score": 74,
-    "reason": "red to player 3 is a bluff: player 2 will blind-play their newest card (the yellow 4), and player 3 then knows the clued card is trash (the red 1).",
-    "rules": [
-     4,
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 3,
-     "clue": {
-      "kind": "suit",
       "suit": "green"
      }
     },
@@ -13562,12 +13545,29 @@
      "target": 3,
      "clue": {
       "kind": "rank",
-      "rank": 1
+      "rank": 2
      }
     },
     "kind": "bluff-clue",
     "score": 74,
-    "reason": "1 to player 3 is a bluff: player 2 will blind-play their newest card (the yellow 4), and player 3 then knows the clued card is trash (the red 1).",
+    "reason": "2 to player 3 is a bluff: player 2 will blind-play their newest card (the yellow 4), and player 3 then knows the clued card is trash (the red 2).",
+    "rules": [
+     4,
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 3,
+     "clue": {
+      "kind": "suit",
+      "suit": "red"
+     }
+    },
+    "kind": "bluff-clue",
+    "score": 73,
+    "reason": "red to player 3 is a bluff: player 2 will blind-play their newest card (the yellow 4), and player 3 then knows the clued card is trash (the red 1).",
     "rules": [
      4,
      6
@@ -13579,12 +13579,12 @@
      "target": 3,
      "clue": {
       "kind": "rank",
-      "rank": 2
+      "rank": 1
      }
     },
     "kind": "bluff-clue",
-    "score": 74,
-    "reason": "2 to player 3 is a bluff: player 2 will blind-play their newest card (the yellow 4), and player 3 then knows the clued card is trash (the red 2).",
+    "score": 73,
+    "reason": "1 to player 3 is a bluff: player 2 will blind-play their newest card (the yellow 4), and player 3 then knows the clued card is trash (the red 1).",
     "rules": [
      4,
      6
@@ -16450,7 +16450,7 @@
      }
     },
     "kind": "bluff-clue",
-    "score": 94,
+    "score": 95,
     "reason": "purple to player 1 is a bluff: player 0 will blind-play their newest card (the red 4), and player 1 then knows the purple 2 is one away from playable. It also keeps player 0 from discarding the blue 3; your own plays can wait.",
     "rules": [
      4,
@@ -16467,7 +16467,7 @@
      }
     },
     "kind": "bluff-clue",
-    "score": 94,
+    "score": 93,
     "reason": "2 to player 1 is a bluff: player 0 will blind-play their newest card (the red 4), and player 1 then knows the purple 2 is one away from playable. It also keeps player 0 from discarding the blue 3; your own plays can wait.",
     "rules": [
      4,
@@ -17463,7 +17463,7 @@
     ]
    }
   ],
-  "verified": "bridged with the red 2, then the red 3 played. Played out over the next 6 turns: the answer averages 3.2 points, the best other move 2.3."
+  "verified": "bridged with the red 2, then the red 3 played. Played out over the next 6 turns: the answer averages 3.2 points, the best other move 2.5."
  },
  {
   "id": "4p-rainbow-s40011-t45",
@@ -19373,7 +19373,7 @@
     ]
    }
   ],
-  "verified": "the red 3 was saved and later played. Played out over the next 8 turns: the answer averages 1.8 points, the best other move 1.5."
+  "verified": "the red 3 was saved and later played. Played out over the next 8 turns: the answer averages 2.0 points, the best other move 1.5."
  },
  {
   "id": "2p-rainbow-s40012-t29",

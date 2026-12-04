@@ -1040,17 +1040,23 @@ export function recommend(state: GameState): ScoredMove[] {
         const mineToo = state.hands[me]!.some(
           (o) => state.knowledge[o]!.clued && knowledgeCandidates(state, o, [me]).some((c) => sameId(c.id, seatCard)),
         );
-        const busy = seatChop !== null && exposedChop(state, seat) && !hasKnownPlay(seat) && !mineToo;
+        const seatChopCard = seatChop === null ? null : state.cards[seatChop]!;
+        const busy = seatChopCard !== null && !hasKnownPlay(seat) && !mineToo &&
+          (exposedChop(state, seat) || (isCritical(state, seatChopCard) && !isTrash(state, seatChopCard)));
         return {
           action: a,
           kind: 'bluff-clue',
           // The seat's blind play is a play now, like a direct play clue (70), plus the
           // receiver learns their card is one away: worth a little more than cluing the play.
           score:
-            (busy ? 94 : 74 + (distance === 1 ? 2 : 0)) +
+            // Busy: like a play clue that keeps them busy (which ranks just above a save), plus the
+            // receiver learns something.
+            (busy ? 95 : 74 + (distance === 1 ? 2 : 0)) +
             (isCritical(state, focus) ? 2 : 0) +
             // The blind play also rescues a last copy sitting on the seat's chop.
-            (seatChop === newestUnclued(state, seat) && isCritical(state, seatCard) ? 10 : 0),
+            (seatChop === newestUnclued(state, seat) && isCritical(state, seatCard) ? 10 : 0) -
+            // Prefer a clean bluff: other touched cards only muddy what the receiver learns.
+            (r.newlyTouched.length - 1),
           reason:
             `${label} is a bluff: ${playerName(seat)} will blind-play their newest card (the ${cardName(seatCard)}), ` +
             (trashBluff
