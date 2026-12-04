@@ -1597,6 +1597,13 @@ export function recommend(state: GameState): ScoredMove[] {
     if (nc !== null && !hasKnownPlay(np) && isCritical(state, state.cards[nc]!) && !isTrash(state, state.cards[nc]!)) {
       for (const m of moves) {
         if (m.action.type !== 'discard' || m.kind === 'bad-discard' || m.score < 0) continue;
+        // Not if my own discard could well be a last copy: trading one for another gains nothing.
+        if (m.kind !== 'discard-trash') {
+          const c = cardCandidates(state, m.action.cardOrder, me, notes, [me]);
+          const tot = c.reduce((x, y) => x + y.weight, 0);
+          const crit = c.filter((y) => isCritical(state, y.id)).reduce((x, y) => x + y.weight, 0);
+          if (tot === 0 || crit / tot > 0.2) continue;
+        }
         // Only if they'd spend that clue rather than discard anyway (they can't see their chop).
         if (LOOKAHEAD_DEPTH > 0) continue;
         LOOKAHEAD_DEPTH++;

@@ -265,6 +265,28 @@
     "cardOrder": 30
    },
    "note": "0 clues: P1 would have to discard its rainbow 5; give P1 a clue instead"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 5
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 11
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 12
+   }
   }
  ]
 }
