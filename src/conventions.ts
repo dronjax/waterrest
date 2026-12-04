@@ -102,6 +102,7 @@ export type MoveKind =
   | 'gamble'
   | 'bomb'
   | 'stall'
+  | 'trash-clue'
   | 'blind-play'
   | 'duplicate-clue'
   | 'bad-clue'
@@ -119,7 +120,7 @@ export interface ScoredMove {
 /** The rules behind each kind of move. */
 export const RULES_FOR: Record<MoveKind, number[]> = {
   play: [3], 'too-early': [3], gamble: [3], 'blind-play': [4], bomb: [6], bridge: [3, 4],
-  save: [1, 2], 'play-clue': [1, 2, 3, 6], 'bluff-clue': [4, 6], 'fill-in-clue': [6], stall: [1, 6], 'duplicate-clue': [6],
+  save: [1, 2], 'play-clue': [1, 2, 3, 6], 'bluff-clue': [4, 6], 'fill-in-clue': [6], stall: [1, 6], 'trash-clue': [1, 6], 'duplicate-clue': [6],
   'bad-clue': [5], 'discard-chop': [6], 'discard-trash': [4, 6], 'bad-discard': [6],
 };
 
@@ -985,6 +986,14 @@ export function recommend(state: GameState): ScoredMove[] {
       return c.length > 0 && c.every((x) => isPlayable(after, x.id));
     } finally { VIEWER = prev; COMMITTED = prevC; }
   };
+  /** Could the player after p bluff out the newest card of the player after that? */
+  const bluffAfter = (p: number) => {
+    const x = (p + 2) % n;
+    if (x === me || x === p) return false;
+    const o = newestUnclued(state, x);
+    return o !== null && isPlayable(state, state.cards[o]!) && !COMMITTED.has(o) &&
+      !state.hands.some((h) => h.some((y) => state.knowledge[y]!.clued && sameId(state.cards[y]!, state.cards[o]!)));
+  };
   const hasKnownPlay = (p: number) =>
     state.hands[p]!.some((o) => {
       const cands = cardCandidates(state, o, p, notes, [p, me]);
@@ -1270,6 +1279,27 @@ export function recommend(state: GameState): ScoredMove[] {
         score: 5,
         reason: `At ${state.clueTokens} clues you can't discard. A 5 off the chop can't be a play or a save, so ${who} reads it as a stall: nothing to do, but the 5s are marked.`,
       };
+    }
+    // A clue that only touches cards the receiver can tell are trash gives them something to
+    // discard other than a last copy (or useful card) on their chop, and the discard gets the
+    // clue back. When clues are scarce that beats spending one on a play.
+    {
+      const tc = chopOf(state, t);
+      const allTrash = r.newlyTouched.length > 0 && r.newlyTouched.every((o) => {
+        const c = knowledgeCandidates(after, o, [t]);
+        return c.length > 0 && c.every((x) => isTrash(after, x.id));
+      });
+      if (allTrash && distance === 1 && tc !== null && !r.newlyTouched.includes(tc) && !hasKnownPlay(t) &&
+          (isCritical(state, state.cards[tc]!) || exposedChop(state, t)) && !isTrash(state, state.cards[tc]!)) {
+        return {
+          action: a,
+          kind: 'trash-clue',
+          // The clue they win back lets the player after them bluff out a playable card.
+          score: (state.clueTokens <= 1 ? 95 : 85) + (bluffAfter(t) ? 2 : 0),
+          reason: `${who} can tell the ${cardName(focus)} is trash, so they'll discard it instead of the ${cardName(state.cards[tc]!)} on their chop, and get the clue back` +
+            (bluffAfter(t) ? `, which ${playerName((t + 1) % n)} can use to bluff out ${playerName((t + 2) % n)}'s ${cardName(state.cards[newestUnclued(state, (t + 2) % n)!]!)}.` : '.'),
+        };
+      }
     }
     if (r.unclear || !r.allowed.some((x) => sameId(x, focus))) {
       return {
