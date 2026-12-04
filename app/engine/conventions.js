@@ -967,7 +967,11 @@ export function recommend(state) {
             // Other last copies touched on the way are protected for free (the chop is handled below).
             const tChopNow = chopOf(state, t);
             const savedToo = r.newlyTouched.filter((o) => o !== r.focus && o !== tChopNow && isCritical(state, state.cards[o]) && !isPlayable(state, state.cards[o]));
-            score += 3 * extra + 4 * later - 6 * junk - 8 * dupes + 4 * savedToo.length;
+            // In the opening a 1 clue promises every 1 it touches, so each extra 1 is a full play.
+            const promised = early && a.clue.kind === 'rank' && a.clue.rank === 1;
+            score += (promised ? 12 : 3) * extra + 4 * later - 6 * junk - 8 * dupes + 4 * savedToo.length;
+            if (promised && extra > 0)
+                why.push(`${extra + 1} plays from one clue: in the opening every 1 it touches gets played`);
             if (savedToo.length > 0)
                 why.push(`it also protects the ${savedToo.map((o) => cardName(state.cards[o])).join(' and ')}`);
             if (dupes > 0)
