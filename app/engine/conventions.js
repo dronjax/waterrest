@@ -1114,21 +1114,23 @@ export function recommend(state) {
                     why.push(`it gives them a play instead of discarding the ${cardName(state.cards[tChop])}`);
                 }
             }
-            // Not urgent, and someone sitting between you and the receiver can give it in time.
+            // Someone sitting between you and the receiver can give this clue in time. One penalty,
+            // whichever reason is stronger:
+            //  - the next player has nothing to do and would discard a useful card nobody else holds,
+            //    so you discard and leave the clue to them (it can't beat your own discard);
+            //  - otherwise, if it isn't urgent and you have a play, you play and leave it to them.
             const between = Array.from({ length: distance - 1 }, (_, i) => (me + 1 + i) % n);
+            const q = (me + 1) % n;
             const urgent = r.focus === chopOf(state, t) || isCritical(state, focus);
-            if (!urgent && between.length > 0 && myKnownPlay) {
+            if (distance >= 2 && state.clueTokens < state.config.maxClueTokens && exposedChop(state, q) && !hasKnownPlay(q)) {
+                const myDiscard = 25 + 5 * (state.config.maxClueTokens - state.clueTokens);
+                score = Math.min(score, myDiscard - 5);
+                why.push(`but this leaves ${playerName(q)} idle: they'd have nothing better than discarding the ` +
+                    `${cardName(state.cards[chopOf(state, q)])}, and they can give this clue before ${who}'s turn. Leave it to them`);
+            }
+            else if (!urgent && between.length > 0 && myKnownPlay) {
                 score -= 12;
                 why.push(`${between.map(playerName).join(' or ')} can give this clue before ${who}'s turn, and you have a play`);
-            }
-            // Leave it to the next player: they sit between you and the receiver, so they can give this
-            // clue in time. They have no play, and otherwise they'd discard a useful card nobody else
-            // holds. Discard yourself instead and let them clue.
-            const q = (me + 1) % n;
-            if (distance >= 2 && state.clueTokens < state.config.maxClueTokens && exposedChop(state, q) && !hasKnownPlay(q)) {
-                score -= 50;
-                why.push(`but ${playerName(q)} can give this clue before ${who}'s turn, and otherwise they'd have nothing better ` +
-                    `than discarding the ${cardName(state.cards[chopOf(state, q)])}: leave it to them`);
             }
             // A tie between cards everyone knows the same about is certain: newest wins. Other near-ties
             // are risky, since the giver can't see their own hand and the receiver can.
