@@ -840,6 +840,18 @@ export function recommend(state) {
             const needed = { suit: focus.suit, rank: ((state.stacks[focus.suit] ?? 0) + 1) };
             // The seat won't blind-play if one of their clued cards could be the missing card.
             const trashBluff = isTrash(state, focus);
+            // If the blind card could connect to what the receiver might hold (a red 1 under a clued
+            // 2 that could be red), they'd read it as a finesse, not a bluff.
+            const connects = r.allowed.find((x) => x.suit === seatCard.suit && x.rank === seatCard.rank + 1 && !sameId(x, focus));
+            if (connects) {
+                return {
+                    action: a,
+                    kind: 'bad-clue',
+                    score: -40,
+                    reason: `${label} would make ${playerName(seat)} blind-play the ${cardName(seatCard)}, and then ${who} would ` +
+                        `read the ${focusName} as the ${cardName(connects)}.`,
+                };
+            }
             // A trash bluff only works if the receiver can't read their card as a useful one-away card
             // after the bluff (a green clue on a dead green 1 reads as a green 3). A 1 clue can't be one away.
             if (trashBluff && r.bluffOnly.some((x) => !isTrash(after, x))) {
@@ -928,9 +940,13 @@ export function recommend(state) {
             return {
                 action: a,
                 kind: 'save',
-                score: (urgent ? 90 : 60 - 5 * distance) + 3 * alsoCritical.length,
+                // Save only when it's needed: a save that isn't urgent could be read as a play clue,
+                // and it can wait until they're actually about to discard.
+                score: (urgent ? 90 : 20 - 5 * distance) + 3 * alsoCritical.length,
                 reason: `${label} saves the ${focusName} on their chop. It's the last copy` +
-                    (urgent ? ', and they are about to discard.' : '.') +
+                    (urgent ? ', and they are about to discard.' : knownTrash
+                        ? ', but they have known trash to throw away first, so the save can wait.'
+                        : ', but they won’t discard it yet, so the save can wait.') +
                     (alsoCritical.length > 0
                         ? ` It also protects the ${alsoCritical.map((o) => cardName(state.cards[o])).join(' and ')}, also last copies.`
                         : ''),

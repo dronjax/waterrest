@@ -167,9 +167,8 @@ test('own bridge: the receiver plays their own clued card first, then the newly 
   g = applyAction(g, clue(1, 2));
   g = applyAction(g, recommend(g)[0]!.action); // P1: red 1
   assert.equal(g.stacks.red, 1);
-  g = applyAction(g, recommend(g)[0]!.action); // P2
-  g = applyAction(g, recommend(g)[0]!.action); // P0
-  g = applyAction(g, recommend(g)[0]!.action); // P1: red 2
+  // P1 plays the red 2 once nothing more urgent (like a save) comes first.
+  for (let i = 0; i < 6 && g.stacks.red < 2; i++) g = applyAction(g, recommend(g)[0]!.action);
   assert.equal(g.stacks.red, 2);
   assert.equal(g.strikes, 0);
 });
@@ -242,6 +241,16 @@ test('a play clue that keeps the next player busy beats saving their chop right 
   assert.equal(one.kind, 'play-clue');
   assert.match(one.reason, /busy playing/);
   assert.ok(one.score > find(recommend(g), clue(1, 5)).score);
+});
+
+test('save: only when needed, not while the receiver has something else to do', () => {
+  // P1's chop is a yellow 5, but P1 holds a playable red 1 clued: they won't discard yet.
+  let g = game([P0, ['y5', 'g4', 'b4', 'p4', 'r1'], ['g3', 'b5', 'p5', 'r3', 'y3']]);
+  g = applyAction(g, clue(1, 'red')); // P0
+  g = applyAction(g, clue(0, 'blue')); // P1
+  const save = find(recommend(g), clue(1, 5)); // P2
+  assert.ok(save.score < 35, 'below a plain discard');
+  assert.match(save.reason, /can wait/);
 });
 
 test('save: in multicolor, any color clue on a rainbow chop card is a save', () => {
