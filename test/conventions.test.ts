@@ -273,6 +273,16 @@ test('bluff: not when the blind card is already clued in another hand', () => {
   assert.match(m.reason, /already holds clued/);
 });
 
+test('what didn’t happen: the player before me could have saved my chop and didn’t', () => {
+  let g = game([P0, ['y3', 'g3', 'b3', 'p4', 'r1'], ['g2', 'b4', 'p2', 'y2', 'r4']]);
+  g = applyAction(g, clue(1, 'red'));    // P0
+  g = applyAction(g, clue(2, 'green'));  // P1
+  g = applyAction(g, clue(1, 'blue'));   // P2: clues P1 (not P1's chop), not a save for me
+  const d = find(recommend(g), discard(0));
+  assert.equal(d.kind, 'discard-chop');
+  assert.match(d.reason, /could have saved it and didn.t/);
+});
+
 test('save: in multicolor, any color clue on a rainbow chop card is a save', () => {
   const g = game([P0, ['m3', 'y3', 'g3', 'b3', 'p4']], MULTICOLOR_VARIANT, 6);
   assert.equal(find(recommend(g), clue(1, 'red')).kind, 'save');

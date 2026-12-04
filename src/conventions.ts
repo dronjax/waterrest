@@ -200,6 +200,12 @@ export function cardCandidates(
       if (hand.length === 1 && hand[0] === order && state.knowledge[order]!.clued) base = base.filter((c) => sameId(c.id, id));
     }
   }
+  // What didn't happen: the player right before me had a clue to spend and didn't save my
+  // chop, so my chop isn't a last copy (they'd have saved it).
+  if (owner >= 0 && (owner === viewer || hidden.includes(owner)) && order === chopOf(state, owner) && notSavedByPrevious(state, owner, order)) {
+    const safe = base.filter((c) => !isCritical(state, c.id) || isTrash(state, c.id));
+    if (safe.length > 0) base = safe;
+  }
   const note = notes.get(order);
   if (!note) return base;
   if (note.sameAs !== undefined) {
@@ -215,6 +221,30 @@ export function cardCandidates(
   const options = liveOptions(state, note);
   const live = narrowed.filter((c) => options.some((a) => sameId(a, c.id)));
   return live.length > 0 ? live : narrowed;
+}
+
+/**
+ * Did the player right before `p` pass up a chance to save this chop card? They had a clue
+ * token, the card was already this player's chop then, and they didn't clue this player or
+ * do something more urgent (a blind play for a bridge, or a save for someone else).
+ */
+function notSavedByPrevious(state: GameState, p: number, chop: number): boolean {
+  const n = state.config.numPlayers;
+  const i = state.history.length - 1;
+  const last = state.history[i];
+  if (!last || last.player !== (p - 1 + n) % n) return false;
+  if (chopAt(state, i, p) !== chop) return false;
+  // Clue tokens they had: reconstruct from the end (a clue spends one, a discard gains one).
+  const tokensBefore = state.clueTokens + (last.type === 'clue' ? 1 : last.type === 'discard' ? -1 : 0);
+  if (tokensBefore <= 0) return false;
+  if (last.type === 'clue' && last.target === p) return false;
+  if (last.type === 'play' && !state.knowledge[last.card.order]!.clued) return false; // a blind play: busy bridging
+  if (last.type === 'clue') {
+    // A save for someone else could have been more urgent.
+    const tChop = chopAt(state, i, last.target);
+    if (tChop !== null && last.touched.includes(tChop)) return false;
+  }
+  return true;
 }
 
 /** The chop of player p just before history entry i: oldest card not clued by then. */
@@ -994,11 +1024,15 @@ export function recommend(state: GameState): ScoredMove[] {
       }
       if (a.cardOrder === myChop) {
         const missing = state.config.maxClueTokens - state.clueTokens;
+        // My chop could be a last copy, unless something tells me it isn't (like nobody saving it).
+        const w = info.cands.reduce((t, c) => t + c.weight, 0);
+        const pCrit = w > 0 ? info.cands.filter((c) => isCritical(state, c.id) && !isTrash(state, c.id)).reduce((t, c) => t + c.weight, 0) / w : 0;
         return {
           action: a,
           kind: 'discard-chop',
-          score: 25 + 5 * missing,
-          reason: `Discard your oldest unclued card to get a clue back (${state.clueTokens} left).`,
+          score: 25 + 5 * missing - Math.round(30 * pCrit),
+          reason: `Discard your oldest unclued card to get a clue back (${state.clueTokens} left).` +
+            (pCrit === 0 && notSavedByPrevious(state, me, a.cardOrder) ? ` ${playerName((me - 1 + state.config.numPlayers) % state.config.numPlayers)} could have saved it and didn’t, so it isn’t a last copy.` : ''),
         };
       }
       if (state.knowledge[a.cardOrder]!.clued) {
