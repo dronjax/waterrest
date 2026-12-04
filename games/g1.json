@@ -90,6 +90,17 @@
     }
    },
    "note": "save non-duplicate green 4; P3 is in position to bluff"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "rank",
+     "rank": 2
+    }
+   },
+   "note": "low clues: give it myself, P3 discards, blue 2 waits"
   }
  ]
 }

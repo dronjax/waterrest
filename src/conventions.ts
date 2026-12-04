@@ -1452,7 +1452,9 @@ export function recommend(state: GameState): ScoredMove[] {
           `but this leaves ${playerName(q)} idle: they'd have nothing better than discarding the ` +
           `${cardName(state.cards[chopOf(state, q)!]!)}, and they can give this clue before ${who}'s turn. Leave it to them`,
         );
-      } else if (!urgent && between.length > 0 && myKnownPlay) {
+      } else if (!urgent && between.length > 0 && myKnownPlay && state.clueTokens > 2) {
+        // (Low on clues, give it yourself: they discard for a clue instead of spending one, and
+        // your play waits for a turn when you'd otherwise have to discard.)
         score -= 12;
         why.push(`${between.map(playerName).join(' or ')} can give this clue before ${who}'s turn, and you have a play`);
       }
