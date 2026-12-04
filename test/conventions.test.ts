@@ -14,6 +14,7 @@ import {
   MULTICOLOR_VARIANT,
   readClue,
   exposedChop,
+  heldByInference,
   recommend,
   score,
   validateAction,
@@ -198,6 +199,14 @@ test('a clue touching two copies of one card is marked down, and a duplicate cho
   const red = find(recommend(g), clue(1, 'red'));
   assert.match(red.reason, /two copies/);
   assert.equal(exposedChop(g, 1), false, 'the other red 1 in the same hand covers it');
+});
+
+test('discard inference: a playable card let go means another copy is in my hand', () => {
+  // P1 holds two red 1s. P0 clues P2 instead of protecting P1's chop, then P1 discards a red 1.
+  let g = game([P0, ['r1', 'g4', 'b4', 'p4', 'r1'], ['y4', 'b5', 'p5', 'r3', 'y1']], {}, 7);
+  g = applyAction(g, clue(2, 1)); // the yellow 1, not P2's chop
+  g = applyAction(g, discard(5));
+  assert.deepEqual(heldByInference(g, 1).map((x) => [x.suit, x.rank]), [['red', 1]]);
 });
 
 test('save: in multicolor, any color clue on a rainbow chop card is a save', () => {

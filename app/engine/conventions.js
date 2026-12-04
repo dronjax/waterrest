@@ -77,7 +77,19 @@ function knowledgeCandidates(state, order, hidden) {
  * can see, and any convention note on the card.
  */
 export function cardCandidates(state, order, viewer, notes, hidden = [viewer]) {
-    const base = knowledgeCandidates(state, order, hidden);
+    let base = knowledgeCandidates(state, order, hidden);
+    // Discard inference: a card I know is somewhere in my hand. If my clues leave only
+    // this card able to be it, it's this one.
+    const owner = state.hands.findIndex((h) => h.includes(order));
+    if (owner === viewer || hidden.includes(owner)) {
+        for (const id of heldByInference(state, owner)) {
+            const could = (o) => knowledgeCandidates(state, o, hidden).some((c) => sameId(c.id, id));
+            const hand = state.hands[owner].filter((o) => o < id.before && could(o));
+            // Only when what my clues tell me leaves exactly one card that could be it.
+            if (hand.length === 1 && hand[0] === order && state.knowledge[order].clued)
+                base = base.filter((c) => sameId(c.id, id));
+        }
+    }
     const note = notes.get(order);
     if (!note)
         return base;
@@ -87,6 +99,49 @@ export function cardCandidates(state, order, viewer, notes, hidden = [viewer]) {
     const options = liveOptions(state, note);
     const live = narrowed.filter((c) => options.some((a) => sameId(a, c.id)));
     return live.length > 0 ? live : narrowed;
+}
+/** The chop of player p just before history entry i: oldest card not clued by then. */
+function chopAt(state, i, p) {
+    // Cards p held then: drawn before entry i and not yet played or discarded by then.
+    const gone = new Set(state.history.slice(0, i).filter((h) => h.type !== 'clue').map((h) => h.card.order));
+    const cluedThen = new Set(state.history.slice(0, i).flatMap((h) => (h.type === 'clue' ? h.touched : [])));
+    const drawnAfter = new Set(state.history.slice(i).flatMap((h) => (h.type !== 'clue' && h.drew !== null ? [h.drew] : [])));
+    const held = [...state.hands[p], ...state.history.slice(i).filter((h) => h.type !== 'clue' && h.player === p).map((h) => h.card.order)]
+        .filter((o) => !gone.has(o) && !drawnAfter.has(o))
+        .sort((a, b) => a - b);
+    return held.find((o) => !cluedThen.has(o)) ?? null;
+}
+/**
+ * Discard inference: I discarded a card that's still useful, and nobody else holds a
+ * copy. Teammates would have clued it otherwise, so another copy is in my own hand.
+ */
+export function heldByInference(state, p) {
+    const out = [];
+    state.history.forEach((h, i) => {
+        if (h.type !== 'discard' || h.player !== p)
+            return;
+        const id = { suit: h.card.suit, rank: h.card.rank };
+        if (!isPlayable(state, id))
+            return; // only a playable card would have been clued to stop the discard
+        // The player right before me must have had a clue and spent it elsewhere on a play clue
+        // (not a save, which could have been more urgent). Then they chose not to protect my card.
+        const prev = state.history[i - 1];
+        if (!prev || prev.type !== 'clue' || prev.target === p)
+            return;
+        if (prev.touched.some((o) => o === chopAt(state, i - 1, prev.target)))
+            return;
+        if (prev.player !== (p - 1 + state.config.numPlayers) % state.config.numPlayers)
+            return;
+        if (state.hands.some((hand, q) => q !== p && hand.some((o) => sameId(state.cards[o], id))))
+            return;
+        // Not if I've since played or discarded another copy myself.
+        const later = state.history.slice(i + 1).some((x) => x.player === p && x.type !== 'clue' && sameId(x.card, id));
+        // Only cards already in my hand then can be the copy: anything drawn later is newer.
+        const before = h.drew ?? Infinity;
+        if (!later && !out.some((x) => sameId(x, id)))
+            out.push({ ...id, before });
+    });
+    return out;
 }
 /** How the bluff seat answered a clue, judged from the public history. */
 export function bluffOutcome(state, note) {
@@ -309,7 +364,11 @@ export function readClue(before, after, target, clue, hidden = []) {
     // Hand order, newest first.
     const newlyTouched = after.hands[target].filter((o) => touched.includes(o) && !before.knowledge[o].clued);
     const viewHidden = [target, ...hidden];
-    const reachable = (id) => isPlayable(after, id) || isBridgeable(after, id, [giver, target]) || isOwnBridgeable(after, id, target, false, newlyTouched);
+    const reachable = (id) => isPlayable(after, id) ||
+        isBridgeable(after, id, [giver, target]) ||
+        isOwnBridgeable(after, id, target, false, newlyTouched) ||
+        // The giver's own clued cards, which everyone else can see, bridge it too.
+        isOwnBridgeable(after, id, giver, true);
     if (newlyTouched.length === 0) {
         return {
             touched,
@@ -676,13 +735,18 @@ export function recommend(state) {
                 cardCandidates(state, x, seat, notes, [seat, me]).some((c) => sameId(c.id, needed)));
             if (!seatHasIt) {
                 const seatChop = chopOf(state, seat);
-                const busy = seatChop !== null && state.clueTokens <= 4 && exposedChop(state, seat);
+                // Discard management: the bluff keeps the next player busy, so they don't discard a
+                // useful chop card. That's only possible now, while a known play of mine can wait.
+                // Not if the blind card could be one of my own clued cards: it would make mine dead.
+                const mineToo = state.hands[me].some((o) => state.knowledge[o].clued && knowledgeCandidates(state, o, [me]).some((c) => sameId(c.id, seatCard)));
+                const busy = seatChop !== null && exposedChop(state, seat) && !hasKnownPlay(seat) && !mineToo;
                 return {
                     action: a,
                     kind: 'bluff-clue',
-                    score: 58 + (distance === 1 ? 2 : 0) + (busy ? 3 : 0),
+                    score: busy ? 94 : 58 + (distance === 1 ? 2 : 0),
                     reason: `${label} is a bluff: ${playerName(seat)} will blind-play their newest card (the ${cardName(seatCard)}), ` +
-                        `and ${who} then knows the ${focusName} is one away from playable.`,
+                        `and ${who} then knows the ${focusName} is one away from playable.` +
+                        (busy ? ` It also keeps ${playerName(seat)} from discarding the ${cardName(state.cards[seatChop])}; your own plays can wait.` : ''),
                 };
             }
         }
@@ -824,7 +888,13 @@ export function recommend(state) {
             // or keep the next player busy with a play so they don't discard it.
             const tChop = chopOf(state, t);
             if (tChop !== null && exposedChop(state, t)) {
-                if (r.touched.includes(tChop)) {
+                if (r.focus === tChop && distance === 1 && isPlayable(state, state.cards[tChop]) && !hasKnownPlay(t)) {
+                    // They'd discard the only visible copy of a playable card next: clue it now. Letting it go
+                    // tells them a copy is in their own hand.
+                    score = Math.max(score, 88);
+                    why.push(`otherwise they'd discard it next, and nobody else holds one`);
+                }
+                else if (r.touched.includes(tChop)) {
                     score += 5;
                     why.push(`it also protects the ${cardName(state.cards[tChop])} on their chop`);
                 }
