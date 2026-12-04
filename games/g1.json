@@ -159,6 +159,19 @@
     }
    },
    "note": "P1's known 2 becomes red 2; P3 blind-plays red 1 (finesse), keeps P3 off purple 5"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 23
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 1
+   },
+   "note": "keep the clue so P2 can bluff out P3's yellow 2"
   }
  ]
 }

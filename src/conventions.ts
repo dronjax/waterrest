@@ -1573,7 +1573,18 @@ export function recommend(state: GameState): ScoredMove[] {
   if (state.clueTokens === 1) {
     const r1 = (a: Action, o: number) => a.type === 'clue' && applyAction(state, a).history.at(-1)!.type === 'clue' &&
       (applyAction(state, a).history.at(-1) as { touched: number[] }).touched.includes(o);
-    const nx = (me + 1) % n, after2 = (me + 2) % n;
+    // The bluffer is the player right before the bluffed seat. Players in between me and the
+    // bluffer must have plays of their own, so they won't spend the clue first.
+    let nx = (me + 1) % n, after2 = (me + 2) % n;
+    for (let k = 2; k < n; k++) {
+      const x = (me + k) % n, b = (me + k - 1) % n;
+      const between = Array.from({ length: k - 2 }, (_, i) => (me + 1 + i) % n);
+      const nw = newestUnclued(state, x);
+      if (nw !== null && isPlayable(state, state.cards[nw]!) && !COMMITTED.has(nw) && between.every((q) => hasKnownPlay(q))) {
+        nx = b; after2 = x;
+        break;
+      }
+    }
     const o = after2 === me ? null : newestUnclued(state, after2);
     const c = o === null ? null : state.cards[o]!;
     const bluffable = c !== null && o !== null && isPlayable(state, c) && !COMMITTED.has(o) &&
@@ -1582,8 +1593,10 @@ export function recommend(state: GameState): ScoredMove[] {
       for (const m of moves) {
         if (m.action.type !== 'clue' || (m.kind !== 'play-clue' && m.kind !== 'fill-in-clue')) continue;
         if (m.score >= 85) continue; // urgent
-        m.score -= 12;
-        m.reason += m.action.target === after2 && m.action.type === 'clue' && r1(m.action, o!)
+        const direct = m.action.target === after2 && m.action.type === 'clue' && r1(m.action, o!);
+        // Cluing it yourself spends the token the bluff would have used for a two-for-one.
+        m.score -= direct ? 20 : 12;
+        m.reason += direct
           ? ` But ${playerName(nx)} can bluff it out instead, which also tells someone else something; discard to give them the clue.`
           : ` It spends the last clue, and ${playerName(nx)} is the only one who can bluff out ${playerName(after2)}'s ${cardName(c)}.`;
       }
