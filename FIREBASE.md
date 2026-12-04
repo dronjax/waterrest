@@ -46,8 +46,9 @@ firebase deploy --only firestore:rules
 
 ## What players see
 
-- Everyone starts as a guest, saved to that browser.
-- **Progress → Sign in with Google** links the guest account, so the same progress appears on every device.
+- Everyone starts as a guest. A guest's rating, streaks and badges live in that browser only, and don't touch shared data: guests aren't on the leaderboard and don't move puzzle ratings.
+- **Progress → Sign in with Google** merges the browser's progress into the account, syncs it across devices, and adds the player to the leaderboard. From then on, their attempts also move the shared puzzle ratings.
+- The Firestore rules enforce this: only signed-in (non-anonymous) accounts can write leaderboard rows or puzzle ratings.
 - **Progress → Leaderboard** shows the top 25 by rating. Players can change the name shown there.
 - Reports land in the `reports` collection in the Firestore console.
 

@@ -29,13 +29,16 @@ export async function firebaseBackend(config) {
   try { await A.getRedirectResult(auth); } catch {}
 
   const me = () => auth.currentUser;
+  // Guests play from this browser's own copy of their progress. Only signed-in players write to
+  // the shared data: the leaderboard and the puzzle ratings. Signing in merges the local progress in.
+  const guest = () => !me() || me().isAnonymous;
   const defaultName = () => me()?.displayName || localStorage.getItem('waterrest-name') || `Player ${me().uid.slice(0, 4).toUpperCase()}`;
 
   return {
     kind: 'firebase', shared: true, canRename: true,
     get canSignIn() { return !!me()?.isAnonymous; },
     label: () => me()?.isAnonymous
-      ? 'Saved to a guest account in this browser. Sign in with Google to keep it across devices.'
+      ? 'Playing as a guest: your rating and progress are kept in this browser, but don’t count on the leaderboard or toward puzzle ratings. Sign in with Google to sync them and join the leaderboard.'
       : `Signed in as ${me().displayName || me().email || 'you'}. Progress syncs across your devices.`,
     async signIn() {
       const provider = new A.GoogleAuthProvider();
@@ -59,10 +62,12 @@ export async function firebaseBackend(config) {
       await F.setDoc(F.doc(db, 'players', me().uid), { name: clean }, { merge: true });
     },
     async loadProgress() {
+      if (guest()) return null;
       const snap = await F.getDoc(F.doc(db, 'users', me().uid));
       return snap.exists() ? snap.data().progress ?? null : null;
     },
     async saveProgress(p) {
+      if (guest()) return;
       await F.setDoc(F.doc(db, 'users', me().uid), { progress: JSON.parse(JSON.stringify(p)) });
     },
     async puzzleRatings() {
@@ -70,6 +75,7 @@ export async function firebaseBackend(config) {
       return new Map(snap.docs.map((d) => [d.id, d.data()]));
     },
     async recordPuzzle(id, delta, base) {
+      if (guest()) return;
       const ref = F.doc(db, 'puzzles', id);
       await F.runTransaction(db, async (tx) => {
         const snap = await tx.get(ref);
@@ -78,6 +84,7 @@ export async function firebaseBackend(config) {
       });
     },
     async savePlayer(p) {
+      if (guest()) return;
       await F.setDoc(F.doc(db, 'players', me().uid), { name: defaultName(), rating: p.rating, n: p.n, solved: p.solved, badges: p.badges ?? 0, updated: Date.now() });
     },
     async leaderboard() {

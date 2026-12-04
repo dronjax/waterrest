@@ -1030,7 +1030,11 @@ function renderProgress(){
   c.querySelectorAll('[data-acc]').forEach(b => b.onclick = async () => {
     b.disabled = true;
     try {
-      if (b.dataset.acc === 'signin') { await backend.signIn(); const saved = await backend.loadProgress(); if (saved) prog = mergeProgress(prog, saved); saveProgress(); }
+      if (b.dataset.acc === 'signin') {
+        // Bring this browser's progress into the account, then join the leaderboard.
+        await backend.signIn(); const saved = await backend.loadProgress(); if (saved) prog = mergeProgress(prog, saved); saveProgress();
+        backend.savePlayer({rating: prog.rating.r, n: prog.rating.n, solved: solvedCount(), badges: Object.keys(prog.badges).length}).catch(() => {});
+      }
       if (b.dataset.acc === 'rename') await backend.rename($('boardName').value);
       board = null; render(); loadBoard();
     } catch { b.disabled = false; b.textContent = 'Didn’t work, try again'; }
