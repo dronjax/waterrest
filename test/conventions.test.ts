@@ -155,6 +155,32 @@ test('discard management: a useful chop card with no visible copy is exposed', (
   assert.match(find(recommend(g), clue(1, 'green')).reason, /protects the green 2/);
 });
 
+test('own bridge: the receiver plays their own clued card first, then the newly clued one', () => {
+  // P2 starts and clues P1's red 1; then P0 clues 2 on P1's chop, the red 2.
+  const hands = [P0, ['r2', 'g4', 'b4', 'p4', 'r1'], ['y4', 'b5', 'p5', 'r3', 'y3']];
+  let g = createGame({ numPlayers: 3, deckOrder: deckWith(hands.flat()), startingPlayer: 2 });
+  g = applyAction(g, clue(1, 1));
+  const m = find(recommend(g), clue(1, 2));
+  assert.equal(m.kind, 'play-clue');
+  assert.match(m.reason, /own clued red 1/);
+  g = applyAction(g, clue(1, 2));
+  g = applyAction(g, recommend(g)[0]!.action); // P1: red 1
+  assert.equal(g.stacks.red, 1);
+  g = applyAction(g, recommend(g)[0]!.action); // P2
+  g = applyAction(g, recommend(g)[0]!.action); // P0
+  g = applyAction(g, recommend(g)[0]!.action); // P1: red 2
+  assert.equal(g.stacks.red, 2);
+  assert.equal(g.strikes, 0);
+});
+
+test('opening 1s: a 1 clue that touches a 1 already clued elsewhere is bad', () => {
+  // P2 starts and clues P1's red 1. P0 sees P2 holds the other red 1.
+  const hands = [P0, ['g4', 'b4', 'p4', 'y3', 'r1'], ['y4', 'b5', 'p5', 'r3', 'r1']];
+  let g = createGame({ numPlayers: 3, deckOrder: deckWith(hands.flat()), startingPlayer: 2 });
+  g = applyAction(g, clue(1, 1));
+  assert.equal(find(recommend(g), clue(2, 1)).kind, 'bad-clue');
+});
+
 test('save: in multicolor, any color clue on a rainbow chop card is a save', () => {
   const g = game([P0, ['m3', 'y3', 'g3', 'b3', 'p4']], MULTICOLOR_VARIANT, 6);
   assert.equal(find(recommend(g), clue(1, 'red')).kind, 'save');
