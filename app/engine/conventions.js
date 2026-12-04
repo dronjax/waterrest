@@ -803,8 +803,9 @@ export function recommend(state) {
                 const c = state.cards[o];
                 return !isPlayable(state, c) && !isTrash(state, c) &&
                     (isBridgeable(state, c, [me, t]) ||
-                        // The receiver's clued cards, including a playable focus from this same clue.
-                        isOwnBridgeable(after, c, t, true, r.newlyTouched.filter((x) => x !== r.focus || !isPlayable(state, state.cards[x]))));
+                        // The receiver's earlier clued cards. Not this clue's own focus: after it plays, the
+                        // other touched cards are only known to be higher, not which rank.
+                        isOwnBridgeable(after, c, t, true, r.newlyTouched));
             }).length;
             score += 3 * extra + 4 * later - 6 * junk;
             if (later > 0)
