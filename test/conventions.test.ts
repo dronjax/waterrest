@@ -130,6 +130,19 @@ test('save: a 4 on the chop is never read as a rainbow 4 save', () => {
   assert.equal(find(recommend(g5), clue(1, 5)).kind, 'save');
 });
 
+test('self-bridge: nobody else can start the bridge, so the receiver blind-plays their newest card', () => {
+  // P1's chop is red 3; their newest is red 1. P2's newest is red 2.
+  let g = game([P0, ['r3', 'g4', 'b4', 'p4', 'r1'], ['y4', 'b5', 'p4', 'p5', 'r2']], {}, 6);
+  const r = readClue(g, applyAction(g, clue(1, 3)), 1, { kind: 'rank', rank: 3 }, [0]);
+  assert.equal(r.selfBridge, true);
+  assert.ok(r.allowed.some((id) => id.suit === 'red' && id.rank === 3));
+  assert.equal(find(recommend(g), clue(1, 3)).kind, 'play-clue');
+  g = applyAction(g, clue(1, 3));
+  for (let i = 0; i < 4; i++) g = applyAction(g, recommend(g)[0]!.action);
+  assert.equal(g.stacks.red, 3, 'red 1 (self), red 2 (bridge), then red 3');
+  assert.equal(g.strikes, 0);
+});
+
 test('save: in multicolor, any color clue on a rainbow chop card is a save', () => {
   const g = game([P0, ['m3', 'y3', 'g3', 'b3', 'p4']], MULTICOLOR_VARIANT, 6);
   assert.equal(find(recommend(g), clue(1, 'red')).kind, 'save');

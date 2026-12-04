@@ -113,6 +113,18 @@ export function bluffOutcome(state, note) {
 export function liveOptions(state, note) {
     if (note.unclear)
         return note.allowed;
+    if (note.selfBridge) {
+        const above = note.allowed.filter((id) => id.rank > (state.stacks[id.suit] ?? 0));
+        const own = note.newestAtClue[note.target];
+        const blind = state.history.slice(note.historyIndex + 1)
+            .find((h) => h.type === 'play' && h.player === note.target && h.card.order === own);
+        if (blind && blind.type === 'play' && blind.success) {
+            const suit = above.filter((id) => id.suit === blind.card.suit);
+            if (suit.length > 0)
+                return suit;
+        }
+        return above;
+    }
     const outcome = bluffOutcome(state, note);
     if (outcome === 'bluff') {
         const oneAway = note.allowed.filter((id) => id.rank === (note.stacksAtClue[id.suit] ?? 0) + 2);
@@ -179,6 +191,22 @@ export function isBridgeable(state, id, exclude) {
     }
     return true;
 }
+/**
+ * Self-bridge: the next card of the suit must come from the receiver's own newest
+ * card (one blind play), and every card after it from other players' bridge spots.
+ */
+export function isSelfBridgeable(state, id, exclude) {
+    const top = state.stacks[id.suit] ?? 0;
+    if (id.rank <= top + 1)
+        return false;
+    for (let r = top + 2; r < id.rank; r++) {
+        const found = state.hands.some((hand, p) => !exclude.includes(p) &&
+            hand.some((o) => sameId(state.cards[o], { suit: id.suit, rank: r }) && isBridgeSource(state, p, o)));
+        if (!found)
+            return false;
+    }
+    return true;
+}
 /** A color clue naming a suit whose cards are all unique (rainbow) can be a save, like a number clue. */
 function namesUniqueSuit(state, clue) {
     return clue.kind === 'suit' && state.config.uniqueSuits.includes(clue.suit);
@@ -217,6 +245,7 @@ export function readClue(before, after, target, clue, hidden = []) {
             focusMargin: 1,
             bluffSeat: null,
             bluffOnly: [],
+            selfBridge: false,
         };
     }
     const chop = chopOf(before, target);
@@ -253,9 +282,16 @@ export function readClue(before, after, target, clue, hidden = []) {
     const oneAway = (id) => id.rank === (after.stacks[id.suit] ?? 0) + 2;
     const bluffOnly = bluffSeat === null ? [] : cands.filter((id) => oneAway(id) && !reachable(id) && !saveable(id));
     const allowed = cands.filter((id) => reachable(id) || saveable(id) || bluffOnly.includes(id));
-    return allowed.length > 0
-        ? { touched, newlyTouched, focus, meaning, allowed, unclear: false, focusMargin, bluffSeat, bluffOnly }
-        : { touched, newlyTouched, focus, meaning, allowed: cands, unclear: true, focusMargin, bluffSeat, bluffOnly: [] };
+    if (allowed.length > 0) {
+        return { touched, newlyTouched, focus, meaning, allowed, unclear: false, focusMargin, bluffSeat, bluffOnly, selfBridge: false };
+    }
+    // Nothing fits, so the receiver must hold the first missing card: they blind-play
+    // their newest card and others bridge the rest.
+    const selfOnly = newestUnclued(after, target) === null ? [] : cands.filter((id) => isSelfBridgeable(after, id, [giver, target]));
+    if (selfOnly.length > 0) {
+        return { touched, newlyTouched, focus, meaning, allowed: selfOnly, unclear: false, focusMargin, bluffSeat, bluffOnly: [], selfBridge: true };
+    }
+    return { touched, newlyTouched, focus, meaning, allowed: cands, unclear: true, focusMargin, bluffSeat, bluffOnly: [], selfBridge: false };
 }
 function historyToAction(h) {
     if (h.type === 'clue')
@@ -295,6 +331,7 @@ export function analyzeGame(state) {
                     newestAtClue: g.hands.map((_, p) => newestUnclued(g, p)),
                     stacksAtClue: { ...g.stacks },
                     bluffSeat: r.bluffSeat,
+                    selfBridge: r.selfBridge,
                 });
                 // In the opening, a 1 clue promises every 1 it newly touches is playable, not just the focus.
                 if (h.clue.kind === 'rank' && h.clue.rank === 1 && isEarlyGame(g)) {
@@ -339,6 +376,18 @@ export function bridgeDuty(state, notes) {
     const me = state.currentPlayer;
     /** Still holding this card, unclued? */
     const holds = (p, o) => o != null && state.hands[p].includes(o) && !state.knowledge[o].clued;
+    // A self-bridge clue in my own hand: blind-play the card that was my newest when it was given.
+    for (const o of state.hands[me]) {
+        const note = notes.get(o);
+        if (!note || !note.selfBridge || note.target !== me || note.unclear)
+            continue;
+        const mine = note.newestAtClue[me];
+        if (!holds(me, mine))
+            continue; // already played it
+        const first = note.allowed[0];
+        const needed = { suit: first.suit, rank: ((note.stacksAtClue[first.suit] ?? 0) + 1) };
+        return { needed, cardOrder: mine, waitingCard: o, waitingHolder: me, maybeBluff: false, self: true };
+    }
     for (let p = 0; p < state.config.numPlayers; p++) {
         if (p === me)
             continue;
@@ -360,6 +409,9 @@ export function bridgeDuty(state, notes) {
             if (!holds(me, mine))
                 continue; // that card has been played or discarded since
             const needed = { suit: card.suit, rank: ((state.stacks[card.suit] ?? 0) + 1) };
+            // The receiver of a self-bridge clue supplies the first missing card themselves.
+            if (note.selfBridge && holds(p, note.newestAtClue[p]) && needed.rank === (note.stacksAtClue[card.suit] ?? 0) + 1)
+                continue;
             const someoneElse = state.hands.some((hand, q) => q !== me &&
                 q !== note.giver &&
                 q !== p &&
@@ -421,6 +473,16 @@ export function recommend(state) {
             const info = mine.get(a.cardOrder);
             if (duty && a.cardOrder === duty.cardOrder) {
                 const waiting = state.cards[duty.waitingCard];
+                if (duty.self) {
+                    return {
+                        action: a,
+                        kind: 'bridge',
+                        score: 95,
+                        reason: `Your clued card can't be playable and nobody else can start its bridge, so the first missing card ` +
+                            `must be ${info.slot === 0 ? 'your newest card (slot 1)' : `the card that was your newest when the clue was given (now slot ${info.slot + 1})`}. ` +
+                            `Blind-play it.`,
+                    };
+                }
                 return {
                     action: a,
                     kind: 'bridge',
@@ -587,7 +649,20 @@ export function recommend(state) {
             };
         }
         const playable = isPlayable(state, focus);
-        if (playable || isBridgeable(state, focus, [me, t])) {
+        const selfNewest = newestUnclued(after, t);
+        const selfOk = r.selfBridge &&
+            selfNewest !== null &&
+            sameId(state.cards[selfNewest], { suit: focus.suit, rank: ((state.stacks[focus.suit] ?? 0) + 1) }) &&
+            isSelfBridgeable(state, focus, [me, t]);
+        if (r.selfBridge && !selfOk) {
+            return {
+                action: a,
+                kind: 'bad-clue',
+                score: -55,
+                reason: `${who} would blind-play their newest card to start the bridge, but it isn't the card they need: a strike.`,
+            };
+        }
+        if (playable || selfOk || isBridgeable(state, focus, [me, t])) {
             let score = 60;
             const why = [];
             if (playable && receiverWillPlay) {
@@ -597,6 +672,10 @@ export function recommend(state) {
             else if (playable) {
                 score -= 15;
                 why.push("they can't tell it's playable yet, so they may wait for a bridge");
+            }
+            else if (selfOk) {
+                score -= 8;
+                why.push(`nobody else can start the bridge, so they blind-play their newest card (the ${cardName(state.cards[selfNewest])}) first`);
             }
             else {
                 score -= 8;
