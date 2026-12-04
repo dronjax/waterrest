@@ -305,15 +305,19 @@ function contextHTML(S, viewer, log, openLog){
 let all = [];
 let mode = 'puzzles';
 let filter = 'all';
+// Number of players to show ('all', '2', '3' or '4'), remembered between visits.
+let players = (() => { try { return localStorage.getItem('waterrest-players') || 'all'; } catch { return 'all'; } })();
 // The puzzle session is shared by Puzzles, Learn and Daily.
 let ps = null; // {list, idx, P, S, sel, result, replay, report, ctx}
 let lesson = null; // {L, intro}
 let game = null; // {S, setup, coach, sel, feedback, hint, timer, log}
 
 function filtered(){
-  if (filter === 'all') return all;
-  if (filter === 'rainbow') return all.filter(isRainbowGame);
-  return all.filter(p => filter.split(',').includes(p.category));
+  const byPlayers = players === 'all' ? all : all.filter(p => String(p.setup.numPlayers) === players);
+  const list = filter === 'all' ? byPlayers
+    : filter === 'rainbow' ? byPlayers.filter(isRainbowGame)
+    : byPlayers.filter(p => filter.split(',').includes(p.category));
+  return list.length ? list : byPlayers.length ? byPlayers : all; // never an empty set
 }
 function openPuzzle(list, idx, ctx){
   idx = (idx + list.length) % list.length;
@@ -1172,8 +1176,16 @@ function renderNav(){
     <select id="filter">
       ${[['all','All puzzles'],['play-clue','Play clues'],['save','Saves'],['bridge,bluff-clue','Bridges and bluffs'],['discard-chop,discard-trash','Discards'],['play','Known plays'],['rainbow','Rainbow games']].map(([v, t]) => `<option value="${v}" ${filter === v ? 'selected' : ''}>${t}</option>`).join('')}
     </select>
+    <select id="players" aria-label="Number of players">
+      ${[['all','Any players'],['2','2 players'],['3','3 players'],['4','4 players']].map(([v, t]) => `<option value="${v}" ${players === v ? 'selected' : ''}>${t}</option>`).join('')}
+    </select>
     <button id="prev" aria-label="Previous puzzle">‹</button><button id="next" aria-label="Next puzzle">›</button>`;
   $('filter').onchange = e => { filter = e.target.value; openPuzzle(filtered(), 0, {kind:'browse'}); };
+  $('players').onchange = e => {
+    players = e.target.value;
+    try { localStorage.setItem('waterrest-players', players); } catch {}
+    openPuzzle(filtered(), 0, {kind:'browse'});
+  };
   $('prev').onclick = () => openPuzzle(ps.list, ps.idx - 1, ps.ctx);
   $('next').onclick = () => openPuzzle(ps.list, ps.idx + 1, ps.ctx);
 }
