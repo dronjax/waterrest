@@ -658,6 +658,16 @@ function readClueFrom(
   const chopSave =
     (clue.kind === 'rank' || namesUniqueSuit(after, clue)) && chop !== null && newlyTouched.includes(chop) &&
     knowledgeCandidates(after, chop, viewHidden).some((c) => isSave(after, 'play-or-save', clue, c.id));
+  // A card that was already clued and that this clue pins down exactly, as a card that can
+  // be played or bridged, is the most likely playable card: it's the focus (a fill-in that
+  // asks for a play, e.g. a known 2 shown to be the red 2, with the red 1 to bridge).
+  const pinned = touched.filter((o) => after.hands[target]!.includes(o) && before.knowledge[o]!.clued && (() => {
+    const all = [...Array(after.config.numPlayers).keys()];
+    const now = knowledgeCandidates(after, o, all);
+    // Only a color clue naming a known rank one away from playable: a finesse through it.
+    return clue.kind === 'suit' && now.length === 1 && knowledgeCandidates(before, o, all).length > 1 &&
+      now[0]!.id.rank === (after.stacks[now[0]!.id.suit] ?? 0) + 2 && stepOf(now[0]!.id) !== null;
+  })());
   if (chopSave) {
     focus = chop!;
   } else {
@@ -677,6 +687,17 @@ function readClueFrom(
     focus = newlyTouched[bestIndex]!;
     const others = odds.filter((_, i) => i !== bestIndex);
     if (others.length > 0) focusMargin = odds[bestIndex]! - Math.max(...others);
+    // The pinned card is certain to be playable or bridgeable: it wins unless a new card is
+    // known playable from the clues alone (the same for every viewer).
+    const everyone = [...Array(after.config.numPlayers).keys()];
+    const newSure = newlyTouched.some((o) => {
+      const c = knowledgeCandidates(after, o, everyone);
+      return c.length > 0 && c.every((x) => isPlayable(after, x.id));
+    });
+    if (pinned.length > 0 && !newSure) {
+      focus = pinned[0]!;
+      focusMargin = 1;
+    }
   }
 
   const meaning: ClueMeaning = focus === chop ? 'play-or-save' : 'play';
@@ -1408,6 +1429,28 @@ export function recommend(state: GameState): ScoredMove[] {
       const promised = early && a.clue.kind === 'rank' && a.clue.rank === 1;
       score += (promised ? 12 : 3) * extra + 4 * later - 6 * junk - 8 * dupes + 4 * savedToo.length;
       if (promised && extra > 0) why.push(`${extra + 1} plays from one clue: in the opening every 1 it touches gets played`);
+      // The bridge is the next player's newest card: their blind play also keeps them off a
+      // useful chop card, like a busy bluff. Only if they'd really make that blind play.
+      {
+        const seat = (me + 1) % n;
+        const sc = seat === t ? null : chopOf(state, seat);
+        const need: CardId = { suit: focus.suit, rank: ((state.stacks[focus.suit] ?? 0) + 1) as Rank };
+        const mineNeed = state.hands[me]!.some(
+          (o) => state.knowledge[o]!.clued && knowledgeCandidates(state, o, [me]).some((c) => sameId(c.id, need)));
+        if (sc !== null && !mineNeed && !isPlayable(state, focus) && !hasKnownPlay(seat) &&
+            (exposedChop(state, seat) || (isCritical(state, state.cards[sc]!) && !isTrash(state, state.cards[sc]!)))) {
+          const prev = VIEWER, prevC = COMMITTED;
+          let bridges = false;
+          try {
+            const duty = bridgeDuty(after, analyzeGame(after, seat));
+            bridges = duty !== null && duty.cardOrder === newestUnclued(state, seat) && duty.waitingCard === r.focus;
+          } finally { VIEWER = prev; COMMITTED = prevC; }
+          if (bridges) {
+            score = Math.max(score + 20, 96);
+            why.push(`${playerName(seat)}'s blind play also keeps them from discarding the ${cardName(state.cards[sc]!)}`);
+          }
+        }
+      }
       if (savedToo.length > 0) why.push(`it also protects the ${savedToo.map((o) => cardName(state.cards[o]!)).join(' and ')}`);
       if (dupes > 0) why.push(`it touches two copies of the same card, so the extra copy will be misread later`);
       if (later > 0) why.push(`it also sets up ${later === 1 ? 'another card' : `${later} more cards`} to play later`);

@@ -148,6 +148,17 @@
     "cardOrder": 5
    },
    "note": "keep a clue for P2 to bluff out P3's red 1; P1 has nothing better"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "red"
+    }
+   },
+   "note": "P1's known 2 becomes red 2; P3 blind-plays red 1 (finesse), keeps P3 off purple 5"
   }
  ]
 }
