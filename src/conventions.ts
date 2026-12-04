@@ -935,6 +935,18 @@ export function recommend(state: GameState): ScoredMove[] {
       const needed: CardId = { suit: focus.suit, rank: ((state.stacks[focus.suit] ?? 0) + 1) as Rank };
       // The seat won't blind-play if one of their clued cards could be the missing card.
       const trashBluff = isTrash(state, focus);
+      // A trash bluff only works if the receiver can't read their card as a useful one-away card
+      // after the bluff (a green clue on a dead green 1 reads as a green 3). A 1 clue can't be one away.
+      if (trashBluff && r.bluffOnly.some((x) => !isTrash(after, x))) {
+        return {
+          action: a,
+          kind: 'bad-clue',
+          score: -40,
+          reason:
+            `${label} lands on trash, but after the bluff ${who} would read the ${focusName} as a useful card ` +
+            `one away from playable (like the ${cardName(r.bluffOnly.find((x) => !isTrash(after, x))!)}), not as trash.`,
+        };
+      }
       const seatHasIt = !trashBluff && state.hands[seat]!.some(
         (x) =>
           state.knowledge[x]!.clued &&

@@ -15761,14 +15761,6 @@
      "kind": "suit",
      "suit": "purple"
     }
-   },
-   {
-    "type": "clue",
-    "target": 1,
-    "clue": {
-     "kind": "rank",
-     "rank": 3
-    }
    }
   ],
   "ranking": [
@@ -15810,19 +15802,6 @@
     "kind": "bluff-clue",
     "score": 94,
     "reason": "purple to player 1 is a bluff: player 0 will blind-play their newest card (the red 4), and player 1 then knows the purple 2 is one away from playable. It also keeps player 0 from discarding the blue 3; your own plays can wait."
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 1,
-     "clue": {
-      "kind": "rank",
-      "rank": 3
-     }
-    },
-    "kind": "bluff-clue",
-    "score": 94,
-    "reason": "3 to player 1 is a bluff: player 0 will blind-play their newest card (the red 4), and player 1 then knows the clued card is trash (the red 3). It also keeps player 0 from discarding the blue 3; your own plays can wait."
    },
    {
     "action": {
@@ -16017,6 +15996,19 @@
     "kind": "blind-play",
     "score": -40,
     "reason": "Blind play with no clue or bridge asking for it."
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 1,
+     "clue": {
+      "kind": "rank",
+      "rank": 3
+     }
+    },
+    "kind": "bad-clue",
+    "score": -40,
+    "reason": "3 to player 1 lands on trash, but after the bluff player 1 would read the red 3 as a useful card one away from playable (like the yellow 3), not as trash."
    },
    {
     "action": {
