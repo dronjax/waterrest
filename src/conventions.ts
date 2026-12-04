@@ -1302,7 +1302,13 @@ export function recommend(state: GameState): ScoredMove[] {
         const c = cardCandidates(state, o, t, notes, [t, me]);
         return c.length > 0 && c.every((x) => isTrash(state, x.id));
       });
-      const urgent = distance === 1 && !hasKnownPlay(t) && !playsUnlessIBridge(t) && !knownTrash;
+      // Nor if they have a bluff to give with the clue I'd leave them: the player after them
+      // shows a playable newest card that nothing promises.
+      const afterT = (t + 1) % n;
+      const bluffNw = afterT === me ? null : newestUnclued(state, afterT);
+      const tCanBluff = state.clueTokens >= 1 && bluffNw !== null && isPlayable(state, state.cards[bluffNw]!) &&
+        !COMMITTED.has(bluffNw) && !state.hands.some((h) => h.some((x) => state.knowledge[x]!.clued && sameId(state.cards[x]!, state.cards[bluffNw]!)));
+      const urgent = distance === 1 && !hasKnownPlay(t) && !playsUnlessIBridge(t) && !knownTrash && !tCanBluff;
       // Saving more last copies with the same clue is worth more.
       const alsoCritical = r.newlyTouched.filter((o) => o !== r.focus && isCritical(state, state.cards[o]!));
       return {
@@ -1315,6 +1321,8 @@ export function recommend(state: GameState): ScoredMove[] {
           `${label} saves the ${focusName} on their chop. It's the last copy` +
           (urgent ? ', and they are about to discard.' : knownTrash
             ? ', but they have known trash to throw away first, so the save can wait.'
+            : tCanBluff && distance === 1 && !hasKnownPlay(t)
+            ? `, but they have a bluff to give on ${playerName(afterT)}'s ${cardName(state.cards[bluffNw!]!)} instead of discarding, so the save can wait.`
             : ', but they won’t discard it yet, so the save can wait.') +
           (alsoCritical.length > 0
             ? ` It also protects the ${alsoCritical.map((o) => cardName(state.cards[o]!)).join(' and ')}, also last copies.`
