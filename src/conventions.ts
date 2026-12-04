@@ -1423,11 +1423,16 @@ export function recommend(state: GameState): ScoredMove[] {
           score = Math.max(score, 88);
           why.push(`otherwise they'd discard it next, and nobody else holds one`);
         } else if (r.touched.includes(tChop)) {
-          score += 5;
+          // Worth more when they have nothing to play: they'd be discarding it soon.
+          score += hasKnownPlay(t) ? 5 : 8;
           why.push(`it also protects the ${cardName(state.cards[tChop]!)} on their chop`);
         } else if (distance === 1 && state.clueTokens <= 4 && (receiverWillPlay || selfOk)) {
           score += 3;
           why.push(`it gives them a play instead of discarding the ${cardName(state.cards[tChop]!)}`);
+        } else if (!readsAsDirectPlay && !selfOk && !hasKnownPlay(t)) {
+          // They wait for the bridge with nothing to play, so the chop card goes meanwhile.
+          score -= 12;
+          why.push(`they'd wait for the bridge with nothing to play and discard the ${cardName(state.cards[tChop]!)} meanwhile`);
         }
       }
       // Someone sitting between you and the receiver can give this clue in time. One penalty,

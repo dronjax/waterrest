@@ -79,6 +79,17 @@
     "type": "play",
     "cardOrder": 17
    }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "green"
+    }
+   },
+   "note": "save non-duplicate green 4; P3 is in position to bluff"
   }
  ]
 }
