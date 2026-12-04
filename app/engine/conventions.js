@@ -191,7 +191,7 @@ export function liveOptions(state, note) {
     }
     const outcome = bluffOutcome(state, note);
     if (outcome === 'bluff') {
-        const oneAway = note.allowed.filter((id) => id.rank === (note.stacksAtClue[id.suit] ?? 0) + 2);
+        const oneAway = note.allowed.filter((id) => id.rank === (note.stacksAtClue[id.suit] ?? 0) + 2 || id.rank <= (note.stacksAtClue[id.suit] ?? 0));
         if (oneAway.length > 0)
             return oneAway;
     }
@@ -471,7 +471,9 @@ export function readClue(before, after, target, clue, hidden = []) {
     const seatCard = seatNewest !== null && COMMITTED.has(seatNewest) ? null : seatNewest;
     const bluffSeat = seatCard !== null && isPlayable(before, before.cards[seatCard]) ? seat : null;
     const oneAway = (id) => id.rank === (after.stacks[id.suit] ?? 0) + 2;
-    const bluffOnly = bluffSeat === null ? [] : cands.filter((id) => oneAway(id) && !reachable(id) && !saveable(id));
+    // With a bluff seat, a clue on a card the others see is trash is a bluff too (a trash bluff):
+    // the receiver then learns their card is trash.
+    const bluffOnly = bluffSeat === null ? [] : cands.filter((id) => (oneAway(id) || isTrash(after, id)) && !reachable(id) && !saveable(id));
     const allowed = cands.filter((id) => reachable(id) || saveable(id) || bluffOnly.includes(id));
     if (allowed.length > 0) {
         return { touched, newlyTouched, focus, meaning, allowed, unclear: false, focusMargin, bluffSeat, bluffOnly, selfBridge: false };
@@ -589,6 +591,12 @@ export function bridgeDuty(state, notes) {
             if (!note || note.giver === me || note.unclear)
                 continue;
             const card = state.cards[o];
+            // Trash bluff: a play clue landing on a card I can see is trash only makes sense as a
+            // bluff on me, the player right after the giver. Blind-play my newest card.
+            if (isTrash(state, card) && note.bluffSeat === me && bluffOutcome(state, note) === 'pending' &&
+                note.allowed.some((a) => sameId(a, card)) && holds(me, note.newestAtClue[me])) {
+                return { needed: card, cardOrder: note.newestAtClue[me], waitingCard: o, waitingHolder: p, maybeBluff: true, trashBluff: true };
+            }
             if (isPlayable(state, card) || isTrash(state, card))
                 continue;
             if (!note.allowed.some((a) => sameId(a, card)))
@@ -681,6 +689,15 @@ export function recommend(state) {
             const info = mine.get(a.cardOrder);
             if (duty && a.cardOrder === duty.cardOrder) {
                 const waiting = state.cards[duty.waitingCard];
+                if (duty.trashBluff) {
+                    return {
+                        action: a,
+                        kind: 'bridge',
+                        score: 95,
+                        reason: `${playerName(duty.waitingHolder)} was clued a ${cardName(waiting)}, which is already trash. You're right ` +
+                            `after the clue giver, so it's a trash bluff: blind-play your newest card.`,
+                    };
+                }
                 if (duty.self) {
                     return {
                         action: a,
@@ -797,7 +814,8 @@ export function recommend(state) {
             const seatCard = state.cards[newestUnclued(state, seat)];
             const needed = { suit: focus.suit, rank: ((state.stacks[focus.suit] ?? 0) + 1) };
             // The seat won't blind-play if one of their clued cards could be the missing card.
-            const seatHasIt = state.hands[seat].some((x) => state.knowledge[x].clued &&
+            const trashBluff = isTrash(state, focus);
+            const seatHasIt = !trashBluff && state.hands[seat].some((x) => state.knowledge[x].clued &&
                 cardCandidates(state, x, seat, notes, [seat, me]).some((c) => sameId(c.id, needed)));
             if (!seatHasIt) {
                 const seatChop = chopOf(state, seat);
@@ -811,9 +829,14 @@ export function recommend(state) {
                     kind: 'bluff-clue',
                     // The seat's blind play is a play now, like a direct play clue (70), plus the
                     // receiver learns their card is one away: worth a little more than cluing the play.
-                    score: (busy ? 94 : 74 + (distance === 1 ? 2 : 0)) + (isCritical(state, focus) ? 2 : 0),
+                    score: (busy ? 94 : 74 + (distance === 1 ? 2 : 0)) +
+                        (isCritical(state, focus) ? 2 : 0) +
+                        // The blind play also rescues a last copy sitting on the seat's chop.
+                        (seatChop === newestUnclued(state, seat) && isCritical(state, seatCard) ? 10 : 0),
                     reason: `${label} is a bluff: ${playerName(seat)} will blind-play their newest card (the ${cardName(seatCard)}), ` +
-                        `and ${who} then knows the ${focusName} is one away from playable.` +
+                        (trashBluff
+                            ? `and ${who} then knows the clued card is trash (the ${focusName}).`
+                            : `and ${who} then knows the ${focusName} is one away from playable.`) +
                         (busy ? ` It also keeps ${playerName(seat)} from discarding the ${cardName(state.cards[seatChop])}; your own plays can wait.` : ''),
                 };
             }
