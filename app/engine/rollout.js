@@ -22,7 +22,7 @@ export function sampleWorld(state, viewer, rand) {
     const g = structuredClone(state);
     const mine = g.hands[viewer];
     const pool = [...mine, ...g.drawPile].map((o) => ({ ...state.cards[o] }));
-    const notes = analyzeGame(state);
+    const notes = analyzeGame(state, viewer);
     // Most constrained cards first, so a consistent deal is easy to find.
     const allowed = new Map(mine.map((o) => [o, cardCandidates(state, o, viewer, notes, [viewer]).map((c) => `${c.id.suit}${c.id.rank}`)]));
     // A card I'm due to blind-play for a bridge is the card the bridge needs (or, if it may be a
@@ -120,4 +120,25 @@ export function confirmByPlayout(state, ranking, answers, opts = {}) {
         ? `Played out over the next ${turns} turns: the answer averages ${bestAnswer.points.toFixed(1)} points, the best other move ${bestWrong.points.toFixed(1)}.`
         : 'Played out: no other move comes close.';
     return { ok, text, results };
+}
+/**
+ * A stronger bot move: the rules' pick, unless the top few moves are close and playing them
+ * out from this player's seat clearly prefers another one. Used by the Play-mode bots.
+ */
+export function chooseMove(state, opts = {}) {
+    const ranking = recommend(state);
+    const pick = ranking[0];
+    const close = ranking.filter((m) => m.score > 0 && m.score >= pick.score - (opts.margin ?? 15)).slice(0, opts.candidates ?? 3);
+    if (close.length <= 1)
+        return pick;
+    const results = playOut(state, close, { samples: opts.samples ?? 4, depth: opts.depth, seed: state.turn + 1 });
+    const rulesPick = results.find((r) => actionKey(r.action) === actionKey(pick.action));
+    const best = results[0];
+    if (best.value <= rulesPick.value + 5)
+        return pick;
+    const chosen = close.find((m) => actionKey(m.action) === actionKey(best.action));
+    return {
+        ...chosen,
+        reason: `${chosen.reason} Played out a couple of rounds, this does better than ${'the rules’ first choice'}.`,
+    };
 }

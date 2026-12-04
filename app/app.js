@@ -1074,7 +1074,9 @@ function botTurn(){
   game.timer = setTimeout(() => {
     if (!game || game.tl || mode !== 'play') return;
     const before = game.S, rects = cardRects();
-    game.S = H.applyAction(before, H.recommend(before)[0].action);
+    // Strong bots also play their top moves out a couple of rounds before choosing.
+    const move = game.cfg.strong !== false ? H.chooseMove(before) : H.recommend(before)[0];
+    game.S = H.applyAction(before, move.action);
     saveGame(); render(); animateMove(before, game.S, rects); botTurn();
   }, BOT_DELAY);
 }
@@ -1088,16 +1090,18 @@ function playMove(action){
 function renderPlay(){
   if (!game) {
     sheet(false);
-    const cfg = renderPlay.cfg ||= {players: 3, rainbow: true, coach: true};
+    const cfg = renderPlay.cfg ||= {players: 3, rainbow: true, coach: true, strong: true};
     $('stage').innerHTML = `<h2>Play a game</h2>
       <p class="muted">You’re P0. The other seats are bots that play exactly by the table’s conventions.</p>
       <p><b>Players</b></p><div class="chips">${[2,3,4,5].map(n => `<button class="chip ${cfg.players === n ? 'on' : ''}" data-n="${n}">${n}</button>`).join('')}</div>
       <label class="toggle"><input type="checkbox" id="optRainbow" ${cfg.rainbow ? 'checked' : ''}> Rainbow as a sixth colour (jellyfish, one of each number)</label>
       <label class="toggle"><input type="checkbox" id="optCoach" ${cfg.coach ? 'checked' : ''}> Coach me: grade each of my moves</label>
+      <label class="toggle"><input type="checkbox" id="optStrong" ${cfg.strong !== false ? 'checked' : ''}> Strong bots: look a couple of rounds ahead before choosing (slower)</label>
       <div class="go"><button data-start>Deal</button></div>`;
     $('stage').querySelectorAll('[data-n]').forEach(b => b.onclick = () => { cfg.players = +b.dataset.n; render(); });
     $('optRainbow').onchange = e => { cfg.rainbow = e.target.checked; };
     $('optCoach').onchange = e => { cfg.coach = e.target.checked; };
+    $('optStrong').onchange = e => { cfg.strong = e.target.checked; };
     $('stage').querySelector('[data-start]').onclick = () => newGame({...cfg});
     $('coach').innerHTML = `<h2>Playing with bots</h2><p class="muted">Bots save, clue, bridge and bluff by the same rules the puzzles teach. Ask for a hint any time on your turn.</p>`;
     return;

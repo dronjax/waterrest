@@ -145,3 +145,26 @@ export function confirmByPlayout(
     : 'Played out: no other move comes close.';
   return { ok, text, results };
 }
+
+/**
+ * A stronger bot move: the rules' pick, unless the top few moves are close and playing them
+ * out from this player's seat clearly prefers another one. Used by the Play-mode bots.
+ */
+export function chooseMove(
+  state: GameState,
+  opts: { candidates?: number; samples?: number; depth?: number; margin?: number } = {},
+): ScoredMove {
+  const ranking = recommend(state);
+  const pick = ranking[0]!;
+  const close = ranking.filter((m) => m.score > 0 && m.score >= pick.score - (opts.margin ?? 15)).slice(0, opts.candidates ?? 3);
+  if (close.length <= 1) return pick;
+  const results = playOut(state, close, { samples: opts.samples ?? 4, depth: opts.depth, seed: state.turn + 1 });
+  const rulesPick = results.find((r) => actionKey(r.action) === actionKey(pick.action))!;
+  const best = results[0]!;
+  if (best.value <= rulesPick.value + 5) return pick;
+  const chosen = close.find((m) => actionKey(m.action) === actionKey(best.action))!;
+  return {
+    ...chosen,
+    reason: `${chosen.reason} Played out a couple of rounds, this does better than ${'the rules’ first choice'}.`,
+  };
+}
