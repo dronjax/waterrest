@@ -2,5 +2,32 @@
  "players": 4,
  "rainbow": true,
  "seed": 7101,
- "moves": []
+ "moves": [
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "green"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 9
+   }
+  }
+ ]
 }

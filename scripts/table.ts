@@ -108,6 +108,17 @@ if (cmd === 'new') {
   const t = load(); t.moves.pop(); save(t); show(stateOf(t));
 } else if (cmd === 'show') {
   show(stateOf(load()));
+} else if (cmd === 'state') {
+  // Compact board state for the chat widget.
+  const g = stateOf(load());
+  console.log(JSON.stringify({
+    turn: g.currentPlayer, clues: g.clueTokens, strikes: g.strikes, deck: g.drawPile.length, move: g.history.length + 1,
+    stacks: Object.fromEntries(g.config.suits.map((x) => [x, g.stacks[x] ?? 0])),
+    hands: g.hands.map((h) => h.map((o) => [g.cards[o]!.suit, g.cards[o]!.rank])),
+    clued: g.hands.map((h) => h.flatMap((o, i) => (g.knowledge[o]!.clued ? [i] : []))),
+    chop: g.hands.map((h, p) => h.indexOf(chopOf(g, p) ?? -1)),
+    gone: g.discardPile.map((o) => cardName(g.cards[o]!)),
+  }));
 } else if (cmd === 'bot') {
   ranking(stateOf(load()), 8);
 }

@@ -936,10 +936,18 @@ export function recommend(state: GameState): ScoredMove[] {
   const early = isEarlyGame(state);
 
   /** Does a teammate already know they have a play? Then they won't discard next turn. */
+  // A reading that only works if my newest card bridges it dies when I don't blind-play this
+  // turn: the holder sees that and knows the card is the direct play.
+  const onlyMyBridge = (id: CardId, p: number) => {
+    if (id.rank !== (state.stacks[id.suit] ?? 0) + 2) return false;
+    const need: CardId = { suit: id.suit, rank: (id.rank - 1) as Rank };
+    return !state.hands.some((h, q) => q !== me && q !== p && h.some((x) => sameId(state.cards[x]!, need)));
+  };
   const hasKnownPlay = (p: number) =>
     state.hands[p]!.some((o) => {
       const cands = cardCandidates(state, o, p, notes, [p, me]);
-      return cands.length > 0 && cands.every((c) => isPlayable(state, c.id));
+      return cands.some((c) => isPlayable(state, c.id)) &&
+        cands.every((c) => isPlayable(state, c.id) || onlyMyBridge(c.id, p));
     });
 
   /** Is this card already clued somewhere I can see (so cluing it again duplicates)? */
@@ -1184,7 +1192,11 @@ export function recommend(state: GameState): ScoredMove[] {
     const direct = r.allowed.filter(
       (x) => !r.bluffOnly.some((b) => sameId(b, x)) && (isPlayable(after, x) || !isOwnBridgeable(after, x, t, false, r.newlyTouched)),
     );
+    // Rule 3: a direct reading beats one that waits on clued cards elsewhere.
+    const directReads = r.explanations.filter((e) => e.kind === 'direct').map((e) => e.id);
     const receiverWillPlay = direct.length > 0 && direct.every((x) => isPlayable(after, x));
+    const readsAsDirectPlay = receiverWillPlay ||
+      (isPlayable(state, focus) && directReads.length > 0 && directReads.every((x) => isPlayable(after, x)));
     // Not a strike if their own clued cards bridge it: they play those first.
     // Players between the giver and the receiver can bridge it before the receiver's turn.
     const seatsBefore = Array.from({ length: distance - 1 }, (_, i) => (me + 1 + i) % n);
@@ -1315,7 +1327,7 @@ export function recommend(state: GameState): ScoredMove[] {
     if (playable || selfOk || ownOk || isBridgeable(state, focus, [me, t])) {
       let score = 60;
       const why: string[] = [];
-      if (playable && receiverWillPlay) {
+      if (playable && readsAsDirectPlay) {
         score += 10;
         why.push('they can play it right away');
       } else if (playable) {
