@@ -147,3 +147,16 @@ test('WR-T48PE9: leave the clue to an idle in-between player; a visible non-conn
   assert.notEqual(recommend(g)[0]!.kind, 'bridge-play');
   assert.equal(g.strikes, 0);
 });
+
+test('s5005: the receiver of a pending bridge does not re-clue the bridge card; 5 off chop at 8 clues is a stall', async () => {
+  const { replay, recommend } = await import('../src/index.ts');
+  const { readFileSync } = await import('node:fs');
+  const old = JSON.parse(readFileSync(new URL('../app/archive.json', import.meta.url), 'utf8'))['WR-ST34X7'];
+  const { puzzleFromArchive, RAINBOW_VARIANT } = await import('../src/index.ts');
+  const p = puzzleFromArchive('WR-ST34X7', old, { rainbow: RAINBOW_VARIANT });
+  const at8 = recommend(replay(p.setup, p.actions.slice(0, 7)))[0]!;
+  assert.equal(at8.kind, 'stall');
+  const at11 = recommend(replay(p.setup, p.actions.slice(0, 10)));
+  // P0's newest yellow 1 is coming as the bridge for P2's yellow card: no clue for it.
+  assert.ok(!at11.slice(0, 1).some((m) => m.kind === 'play-clue'));
+});

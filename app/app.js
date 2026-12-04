@@ -10,7 +10,7 @@ const TINT = {red:'#ffe1df',yellow:'#fff1c9',green:'#d9f4e2',blue:'#dbe8ff',purp
 const INK = {red:'#a7262b',yellow:'#9a6a00',green:'#22713f',blue:'#1d4fb8',purple:'#6a2fa8',rainbow:'#6b4fb3'};
 const SPOTS = {1:[[25,36]],2:[[19,25],[31,47]],3:[[17,21],[25,36],[33,51]],4:[[17,24],[33,24],[17,48],[33,48]],5:[[17,21],[33,21],[25,36],[17,51],[33,51]]};
 const SIZE = {1:31,2:22,3:18,4:18,5:16};
-const CAT = {'play':'Known play','play-clue':'Play clue','save':'Save','bridge':'Bridge or bluff','bluff-clue':'Bluff','discard-chop':'Discard','discard-trash':'Discard trash','bomb':'Bomb trash'};
+const CAT = {'play':'Known play','play-clue':'Play clue','save':'Save','bridge':'Bridge or bluff','bluff-clue':'Bluff','discard-chop':'Discard','discard-trash':'Discard trash','bomb':'Bomb trash','stall':'Stall'};
 const STAT_CATS = ['play','discard-chop','discard-trash','play-clue','save','bridge','bluff-clue'];
 const VERDICT = {correct:'Correct',good:'Playable, not best',weak:'Weak',mistake:'Mistake'};
 

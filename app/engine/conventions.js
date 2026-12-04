@@ -23,7 +23,7 @@ const RULE_OF = {
 /** The rules behind each kind of move. */
 export const RULES_FOR = {
     play: [3], 'too-early': [3], gamble: [3], 'blind-play': [4], bomb: [6], bridge: [3, 4],
-    save: [1, 2], 'play-clue': [1, 2, 3, 6], 'bluff-clue': [4, 6], 'fill-in-clue': [6], 'duplicate-clue': [6],
+    save: [1, 2], 'play-clue': [1, 2, 3, 6], 'bluff-clue': [4, 6], 'fill-in-clue': [6], stall: [1, 6], 'duplicate-clue': [6],
     'bad-clue': [5], 'discard-chop': [6], 'discard-trash': [4, 6], 'bad-discard': [6],
 };
 // ---------------------------------------------------------------- helpers
@@ -448,8 +448,17 @@ function comingAsBridge(state, notes, order) {
             continue;
         if (!state.hands[note.target].includes(o))
             continue;
-        if (note.target === VIEWER)
-            continue; // can't see my own clued card
+        if (note.target === VIEWER) {
+            // I can't see my own clued card, but if every reading either waits on this card (so its
+            // holder bridges it) or is this very card (so it's a duplicate), there's nothing to clue.
+            if (holder === note.target || note.newestAtClue[holder] !== order)
+                continue;
+            const opts = liveOptions(state, note);
+            const bridges = (a) => a.suit === card.suit && a.rank > card.rank && !isSave(state, note.meaning, note.clue, a);
+            if (opts.some(bridges) && opts.every((a) => bridges(a) || sameId(a, card)))
+                return true;
+            continue;
+        }
         const waiting = state.cards[o];
         if (waiting.suit !== card.suit || waiting.rank <= card.rank)
             continue;
@@ -1036,6 +1045,17 @@ export function recommend(state) {
                 kind: 'bad-clue',
                 score: -60,
                 reason: `${who} would play the ${focusName} right away and strike.`,
+            };
+        }
+        // At max clues you can't discard. A 5 clue off the chop can't be a play (a 5 needs the
+        // whole suit below it) or a save, so nobody acts on it: a safe stall that marks the 5s.
+        if (r.unclear && state.clueTokens >= state.config.maxClueTokens && a.clue.kind === 'rank' && a.clue.rank === 5 &&
+            r.focus !== chopOf(state, t)) {
+            return {
+                action: a,
+                kind: 'stall',
+                score: 5,
+                reason: `At ${state.clueTokens} clues you can't discard. A 5 off the chop can't be a play or a save, so ${who} reads it as a stall: nothing to do, but the 5s are marked.`,
             };
         }
         if (r.unclear || !r.allowed.some((x) => sameId(x, focus))) {

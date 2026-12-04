@@ -10007,8 +10007,8 @@
   "verified": "the green 3 was played afterwards. Played out over the next 8 turns: the answer averages 2.5 points, the best other move 1.8."
  },
  {
-  "id": "2p-rainbow-s42006-t14",
-  "code": "WR-PFKF2J",
+  "id": "2p-rainbow-s42006-t16",
+  "code": "WR-ZENEW3",
   "setup": {
    "numPlayers": 2,
    "config": {
@@ -10260,7 +10260,7 @@
     "target": 1,
     "clue": {
      "kind": "rank",
-     "rank": 3
+     "rank": 5
     }
    },
    {
@@ -10280,30 +10280,6 @@
     "cardOrder": 5
    },
    {
-    "type": "clue",
-    "target": 1,
-    "clue": {
-     "kind": "rank",
-     "rank": 1
-    }
-   },
-   {
-    "type": "play",
-    "cardOrder": 11
-   },
-   {
-    "type": "clue",
-    "target": 1,
-    "clue": {
-     "kind": "rank",
-     "rank": 5
-    }
-   },
-   {
-    "type": "discard",
-    "cardOrder": 12
-   },
-   {
     "type": "play",
     "cardOrder": 3
    },
@@ -10316,597 +10292,11 @@
     }
    },
    {
-    "type": "discard",
-    "cardOrder": 1
-   },
-   {
-    "type": "clue",
-    "target": 0,
-    "clue": {
-     "kind": "rank",
-     "rank": 1
-    }
-   },
-   {
-    "type": "play",
-    "cardOrder": 15
-   }
-  ],
-  "future": [
-   {
-    "type": "clue",
-    "target": 0,
-    "clue": {
-     "kind": "suit",
-     "suit": "red"
-    }
-   },
-   {
-    "type": "play",
-    "cardOrder": 4
-   }
-  ],
-  "log": [
-   "1. P0 clues 3 to P1 (slots 2, 3)",
-   "2. P1 clues 1 to P0 (slots 2, 3)",
-   "3. P0 plays purple 1 from slot 3",
-   "4. P1 discards yellow 2 from slot 5",
-   "5. P0 clues 1 to P1 (slot 1)",
-   "6. P1 plays yellow 1 from slot 1",
-   "7. P0 clues 5 to P1 (slots 2, 5)",
-   "8. P1 discards red 2 from slot 1",
-   "9. P0 plays rainbow 1 from slot 3",
-   "10. P1 clues 5 to P0 (slots 2, 5)",
-   "11. P0 discards green 2 from slot 4",
-   "12. P1 clues 1 to P0 (slots 1, 2)",
-   "13. P0 plays red 1 from slot 1"
-  ],
-  "source": {
-   "seed": 42006,
-   "turn": 14
-  },
-  "viewer": 1,
-  "category": "play-clue",
-  "difficulty": 3,
-  "answers": [
-   {
-    "type": "clue",
-    "target": 0,
-    "clue": {
-     "kind": "suit",
-     "suit": "red"
-    }
-   },
-   {
-    "type": "clue",
-    "target": 0,
-    "clue": {
-     "kind": "rank",
-     "rank": 2
-    }
-   }
-  ],
-  "ranking": [
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "suit",
-      "suit": "red"
-     }
-    },
-    "kind": "play-clue",
-    "score": 93.82,
-    "reason": "red to player 0 gets the red 2: they can play it right away; it's the last copy and they'd discard it next: as urgent as a save; it also saves a critical chop card.",
-    "rules": [
-     1,
-     2,
-     3,
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "rank",
-      "rank": 2
-     }
-    },
-    "kind": "play-clue",
-    "score": 93.82,
-    "reason": "2 to player 0 gets the red 2: they can play it right away; it's the last copy and they'd discard it next: as urgent as a save; it also saves a critical chop card.",
-    "rules": [
-     1,
-     2,
-     3,
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "discard",
-     "cardOrder": 13
-    },
-    "kind": "discard-chop",
-    "score": 40,
-    "reason": "Discard your oldest unclued card to get a clue back (5 left). player 0 could have saved it and didn’t, so it isn’t a last copy.",
-    "rules": [
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "suit",
-      "suit": "purple"
-     }
-    },
-    "kind": "fill-in-clue",
-    "score": 12,
-    "reason": "purple to player 0 only re-touches clued cards: extra info, nothing new to act on.",
-    "rules": [
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "rank",
-      "rank": 1
-     }
-    },
-    "kind": "fill-in-clue",
-    "score": 12,
-    "reason": "1 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
-    "rules": [
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "rank",
-      "rank": 5
-     }
-    },
-    "kind": "fill-in-clue",
-    "score": 12,
-    "reason": "5 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
-    "rules": [
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "rank",
-      "rank": 4
-     }
-    },
-    "kind": "bad-clue",
-    "score": -25,
-    "reason": "player 0 would focus the rainbow 4, but the clue doesn't fit a play or a save.",
-    "rules": [
-     5
-    ]
-   },
-   {
-    "action": {
-     "type": "play",
-     "cardOrder": 6
-    },
-    "kind": "too-early",
-    "score": -30,
-    "reason": "It was clued, but it could still be yellow 5, green 5, blue 5, purple 5. Wait until it is surely playable.",
-    "rules": [
-     3
-    ]
-   },
-   {
-    "action": {
-     "type": "discard",
-     "cardOrder": 9
-    },
-    "kind": "bad-discard",
-    "score": -30,
-    "reason": "Throws away a clued card.",
-    "rules": [
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "discard",
-     "cardOrder": 8
-    },
-    "kind": "bad-discard",
-    "score": -30,
-    "reason": "Throws away a clued card.",
-    "rules": [
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "discard",
-     "cardOrder": 7
-    },
-    "kind": "bad-discard",
-    "score": -30,
-    "reason": "Throws away a clued card.",
-    "rules": [
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "discard",
-     "cardOrder": 6
-    },
-    "kind": "bad-discard",
-    "score": -30,
-    "reason": "Throws away a clued card.",
-    "rules": [
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "play",
-     "cardOrder": 13
-    },
-    "kind": "blind-play",
-    "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it.",
-    "rules": [
-     4
-    ]
-   },
-   {
-    "action": {
-     "type": "play",
-     "cardOrder": 9
-    },
-    "kind": "blind-play",
-    "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it.",
-    "rules": [
-     4
-    ]
-   },
-   {
-    "action": {
-     "type": "play",
-     "cardOrder": 8
-    },
-    "kind": "blind-play",
-    "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it.",
-    "rules": [
-     4
-    ]
-   },
-   {
-    "action": {
-     "type": "play",
-     "cardOrder": 7
-    },
-    "kind": "blind-play",
-    "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it.",
-    "rules": [
-     4
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "suit",
-      "suit": "rainbow"
-     }
-    },
-    "kind": "bad-clue",
-    "score": -60,
-    "reason": "player 0 would play the rainbow 4 right away and strike.",
-    "rules": [
-     5
-    ]
-   }
-  ],
-  "verified": "the red 2 was played afterwards. Played out over the next 4 turns: the answer averages 1.7 points, the best other move 1.3."
- },
- {
-  "id": "2p-rainbow-s42006-t18",
-  "code": "WR-BNEZ74",
-  "setup": {
-   "numPlayers": 2,
-   "config": {
-    "numPlayers": 2,
-    "suits": [
-     "red",
-     "yellow",
-     "green",
-     "blue",
-     "purple",
-     "rainbow"
-    ],
-    "rainbowSuits": [],
-    "uniqueSuits": [
-     "rainbow"
-    ],
-    "handSize": 5,
-    "maxClueTokens": 8,
-    "maxStrikes": 3,
-    "strikeoutScoresZero": true
-   },
-   "deckOrder": [
-    {
-     "suit": "red",
-     "rank": 5
-    },
-    {
-     "suit": "green",
-     "rank": 2
-    },
-    {
-     "suit": "purple",
-     "rank": 1
-    },
-    {
-     "suit": "rainbow",
-     "rank": 1
-    },
-    {
-     "suit": "red",
-     "rank": 2
-    },
-    {
-     "suit": "yellow",
-     "rank": 2
-    },
-    {
-     "suit": "green",
-     "rank": 5
-    },
-    {
-     "suit": "green",
-     "rank": 3
-    },
-    {
-     "suit": "blue",
-     "rank": 3
-    },
-    {
-     "suit": "yellow",
-     "rank": 5
-    },
-    {
-     "suit": "rainbow",
-     "rank": 5
-    },
-    {
-     "suit": "yellow",
-     "rank": 1
-    },
-    {
-     "suit": "red",
-     "rank": 2
-    },
-    {
-     "suit": "yellow",
-     "rank": 1
-    },
-    {
-     "suit": "purple",
-     "rank": 1
-    },
-    {
-     "suit": "red",
-     "rank": 1
-    },
-    {
-     "suit": "rainbow",
-     "rank": 4
-    },
-    {
-     "suit": "blue",
-     "rank": 2
-    },
-    {
-     "suit": "blue",
-     "rank": 1
-    },
-    {
-     "suit": "blue",
-     "rank": 3
-    },
-    {
-     "suit": "blue",
-     "rank": 1
-    },
-    {
-     "suit": "blue",
-     "rank": 4
-    },
-    {
-     "suit": "red",
-     "rank": 4
-    },
-    {
-     "suit": "green",
-     "rank": 4
-    },
-    {
-     "suit": "purple",
-     "rank": 2
-    },
-    {
-     "suit": "purple",
-     "rank": 4
-    },
-    {
-     "suit": "red",
-     "rank": 1
-    },
-    {
-     "suit": "purple",
-     "rank": 2
-    },
-    {
-     "suit": "green",
-     "rank": 4
-    },
-    {
-     "suit": "red",
-     "rank": 4
-    },
-    {
-     "suit": "yellow",
-     "rank": 3
-    },
-    {
-     "suit": "purple",
-     "rank": 3
-    },
-    {
-     "suit": "green",
-     "rank": 1
-    },
-    {
-     "suit": "blue",
-     "rank": 1
-    },
-    {
-     "suit": "green",
-     "rank": 2
-    },
-    {
-     "suit": "green",
-     "rank": 1
-    },
-    {
-     "suit": "yellow",
-     "rank": 2
-    },
-    {
-     "suit": "purple",
-     "rank": 3
-    },
-    {
-     "suit": "green",
-     "rank": 1
-    },
-    {
-     "suit": "yellow",
-     "rank": 3
-    },
-    {
-     "suit": "rainbow",
-     "rank": 3
-    },
-    {
-     "suit": "blue",
-     "rank": 4
-    },
-    {
-     "suit": "purple",
-     "rank": 5
-    },
-    {
-     "suit": "purple",
-     "rank": 1
-    },
-    {
-     "suit": "blue",
-     "rank": 5
-    },
-    {
-     "suit": "blue",
-     "rank": 2
-    },
-    {
-     "suit": "red",
-     "rank": 1
-    },
-    {
-     "suit": "yellow",
-     "rank": 1
-    },
-    {
-     "suit": "yellow",
-     "rank": 4
-    },
-    {
-     "suit": "rainbow",
-     "rank": 2
-    },
-    {
-     "suit": "green",
-     "rank": 3
-    },
-    {
-     "suit": "yellow",
-     "rank": 4
-    },
-    {
-     "suit": "red",
-     "rank": 3
-    },
-    {
-     "suit": "red",
-     "rank": 3
-    },
-    {
-     "suit": "purple",
-     "rank": 4
-    }
-   ],
-   "startingPlayer": 0
-  },
-  "actions": [
-   {
     "type": "clue",
     "target": 1,
     "clue": {
-     "kind": "rank",
-     "rank": 3
-    }
-   },
-   {
-    "type": "clue",
-    "target": 0,
-    "clue": {
-     "kind": "rank",
-     "rank": 1
-    }
-   },
-   {
-    "type": "play",
-    "cardOrder": 2
-   },
-   {
-    "type": "discard",
-    "cardOrder": 5
-   },
-   {
-    "type": "clue",
-    "target": 1,
-    "clue": {
-     "kind": "rank",
-     "rank": 1
+     "kind": "suit",
+     "suit": "yellow"
     }
    },
    {
@@ -10914,44 +10304,28 @@
     "cardOrder": 11
    },
    {
-    "type": "clue",
-    "target": 1,
-    "clue": {
-     "kind": "rank",
-     "rank": 5
-    }
-   },
-   {
-    "type": "discard",
-    "cardOrder": 12
-   },
-   {
-    "type": "play",
-    "cardOrder": 3
-   },
-   {
-    "type": "clue",
-    "target": 0,
-    "clue": {
-     "kind": "rank",
-     "rank": 5
-    }
-   },
-   {
     "type": "discard",
     "cardOrder": 1
    },
    {
+    "type": "discard",
+    "cardOrder": 7
+   },
+   {
     "type": "clue",
-    "target": 0,
+    "target": 1,
     "clue": {
-     "kind": "rank",
-     "rank": 1
+     "kind": "suit",
+     "suit": "red"
     }
    },
    {
     "type": "play",
     "cardOrder": 15
+   },
+   {
+    "type": "discard",
+    "cardOrder": 4
    },
    {
     "type": "clue",
@@ -10963,19 +10337,7 @@
    },
    {
     "type": "play",
-    "cardOrder": 4
-   },
-   {
-    "type": "clue",
-    "target": 0,
-    "clue": {
-     "kind": "suit",
-     "suit": "rainbow"
-    }
-   },
-   {
-    "type": "discard",
-    "cardOrder": 17
+    "cardOrder": 12
    }
   ],
   "future": [
@@ -10993,31 +10355,29 @@
    }
   ],
   "log": [
-   "1. P0 clues 3 to P1 (slots 2, 3)",
+   "1. P0 clues 5 to P1 (slots 1, 4)",
    "2. P1 clues 1 to P0 (slots 2, 3)",
    "3. P0 plays purple 1 from slot 3",
    "4. P1 discards yellow 2 from slot 5",
-   "5. P0 clues 1 to P1 (slot 1)",
-   "6. P1 plays yellow 1 from slot 1",
-   "7. P0 clues 5 to P1 (slots 2, 5)",
-   "8. P1 discards red 2 from slot 1",
-   "9. P0 plays rainbow 1 from slot 3",
-   "10. P1 clues 5 to P0 (slots 2, 5)",
-   "11. P0 discards green 2 from slot 4",
-   "12. P1 clues 1 to P0 (slots 1, 2)",
-   "13. P0 plays red 1 from slot 1",
-   "14. P1 clues red to P0 (slots 4, 5)",
-   "15. P0 plays red 2 from slot 4",
-   "16. P1 clues rainbow to P0 (slots 2, 4)",
-   "17. P0 discards blue 2 from slot 1"
+   "5. P0 plays rainbow 1 from slot 3",
+   "6. P1 clues 5 to P0 (slots 2, 5)",
+   "7. P0 clues yellow to P1 (slots 1, 2)",
+   "8. P1 plays yellow 1 from slot 1",
+   "9. P0 discards green 2 from slot 4",
+   "10. P1 discards green 3 from slot 4",
+   "11. P0 clues red to P1 (slot 1)",
+   "12. P1 plays red 1 from slot 1",
+   "13. P0 discards red 2 from slot 4",
+   "14. P1 clues red to P0 (slots 3, 5)",
+   "15. P0 plays red 2 from slot 3"
   ],
   "source": {
    "seed": 42006,
-   "turn": 18
+   "turn": 16
   },
   "viewer": 1,
   "category": "play-clue",
-  "difficulty": 3,
+  "difficulty": 4,
   "answers": [
    {
     "type": "clue",
@@ -11047,8 +10407,8 @@
      }
     },
     "kind": "play-clue",
-    "score": 88,
-    "reason": "blue to player 0 gets the blue 1: they can play it right away; otherwise they'd discard it next, and nobody else holds one.",
+    "score": 72,
+    "reason": "blue to player 0 gets the blue 1: they can play it right away.",
     "rules": [
      1,
      2,
@@ -11066,8 +10426,8 @@
      }
     },
     "kind": "play-clue",
-    "score": 88,
-    "reason": "1 to player 0 gets the blue 1: they can play it right away; otherwise they'd discard it next, and nobody else holds one.",
+    "score": 66,
+    "reason": "1 to player 0 gets the blue 1: they can play it right away; it also touches a trash card, which is noise.",
     "rules": [
      1,
      2,
@@ -11078,11 +10438,11 @@
    {
     "action": {
      "type": "discard",
-     "cardOrder": 13
+     "cardOrder": 8
     },
     "kind": "discard-chop",
-    "score": 45,
-    "reason": "Discard your oldest unclued card to get a clue back (4 left). player 0 could have saved it and didn’t, so it isn’t a last copy.",
+    "score": 35,
+    "reason": "Discard your oldest unclued card to get a clue back (6 left). player 0 could have saved it and didn’t, so it isn’t a last copy.",
     "rules": [
      6
     ]
@@ -11109,44 +10469,12 @@
      "target": 0,
      "clue": {
       "kind": "suit",
-      "suit": "purple"
-     }
-    },
-    "kind": "fill-in-clue",
-    "score": 12,
-    "reason": "purple to player 0 only re-touches clued cards: extra info, nothing new to act on.",
-    "rules": [
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "suit",
       "suit": "rainbow"
      }
     },
     "kind": "fill-in-clue",
     "score": 12,
     "reason": "rainbow to player 0 only re-touches clued cards: extra info, nothing new to act on.",
-    "rules": [
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "rank",
-      "rank": 4
-     }
-    },
-    "kind": "fill-in-clue",
-    "score": 12,
-    "reason": "4 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
     "rules": [
      6
     ]
@@ -11169,14 +10497,26 @@
    },
    {
     "action": {
-     "type": "play",
-     "cardOrder": 6
+     "type": "discard",
+     "cardOrder": 16
     },
-    "kind": "too-early",
-    "score": -30,
-    "reason": "It was clued, but it could still be yellow 5, green 5, blue 5, purple 5. Wait until it is surely playable.",
+    "kind": "bad-discard",
+    "score": 0,
+    "reason": "Out of order: the convention discards the oldest unclued card.",
     "rules": [
-     3
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "discard",
+     "cardOrder": 13
+    },
+    "kind": "bad-discard",
+    "score": 0,
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
     ]
    },
    {
@@ -11194,30 +10534,6 @@
    {
     "action": {
      "type": "discard",
-     "cardOrder": 8
-    },
-    "kind": "bad-discard",
-    "score": -30,
-    "reason": "Throws away a clued card.",
-    "rules": [
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "discard",
-     "cardOrder": 7
-    },
-    "kind": "bad-discard",
-    "score": -30,
-    "reason": "Throws away a clued card.",
-    "rules": [
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "discard",
      "cardOrder": 6
     },
     "kind": "bad-discard",
@@ -11225,6 +10541,18 @@
     "reason": "Throws away a clued card.",
     "rules": [
      6
+    ]
+   },
+   {
+    "action": {
+     "type": "play",
+     "cardOrder": 16
+    },
+    "kind": "blind-play",
+    "score": -40,
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
     ]
    },
    {
@@ -11256,27 +10584,658 @@
      "type": "play",
      "cardOrder": 8
     },
-    "kind": "gamble",
-    "score": -44.54545454545455,
-    "reason": "About 18% to be playable. Not something the conventions ask for.",
+    "kind": "blind-play",
+    "score": -40,
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
+   },
+   {
+    "action": {
+     "type": "play",
+     "cardOrder": 6
+    },
+    "kind": "blind-play",
+    "score": -40,
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 0,
+     "clue": {
+      "kind": "suit",
+      "suit": "purple"
+     }
+    },
+    "kind": "bad-clue",
+    "score": -60,
+    "reason": "player 0 would play the purple 1 right away and strike.",
+    "rules": [
+     5
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 0,
+     "clue": {
+      "kind": "rank",
+      "rank": 2
+     }
+    },
+    "kind": "bad-clue",
+    "score": -60,
+    "reason": "player 0 would play the blue 2 right away and strike.",
+    "rules": [
+     5
+    ]
+   }
+  ],
+  "verified": "the blue 1 was played afterwards. Played out over the next 4 turns: the answer averages 1.7 points, the best other move 1.3."
+ },
+ {
+  "id": "2p-rainbow-s42006-t11",
+  "code": "WR-XEXEQY",
+  "setup": {
+   "numPlayers": 2,
+   "config": {
+    "numPlayers": 2,
+    "suits": [
+     "red",
+     "yellow",
+     "green",
+     "blue",
+     "purple",
+     "rainbow"
+    ],
+    "rainbowSuits": [],
+    "uniqueSuits": [
+     "rainbow"
+    ],
+    "handSize": 5,
+    "maxClueTokens": 8,
+    "maxStrikes": 3,
+    "strikeoutScoresZero": true
+   },
+   "deckOrder": [
+    {
+     "suit": "red",
+     "rank": 5
+    },
+    {
+     "suit": "green",
+     "rank": 2
+    },
+    {
+     "suit": "purple",
+     "rank": 1
+    },
+    {
+     "suit": "rainbow",
+     "rank": 1
+    },
+    {
+     "suit": "red",
+     "rank": 2
+    },
+    {
+     "suit": "yellow",
+     "rank": 2
+    },
+    {
+     "suit": "green",
+     "rank": 5
+    },
+    {
+     "suit": "green",
+     "rank": 3
+    },
+    {
+     "suit": "blue",
+     "rank": 3
+    },
+    {
+     "suit": "yellow",
+     "rank": 5
+    },
+    {
+     "suit": "rainbow",
+     "rank": 5
+    },
+    {
+     "suit": "yellow",
+     "rank": 1
+    },
+    {
+     "suit": "red",
+     "rank": 2
+    },
+    {
+     "suit": "yellow",
+     "rank": 1
+    },
+    {
+     "suit": "purple",
+     "rank": 1
+    },
+    {
+     "suit": "red",
+     "rank": 1
+    },
+    {
+     "suit": "rainbow",
+     "rank": 4
+    },
+    {
+     "suit": "blue",
+     "rank": 2
+    },
+    {
+     "suit": "blue",
+     "rank": 1
+    },
+    {
+     "suit": "blue",
+     "rank": 3
+    },
+    {
+     "suit": "blue",
+     "rank": 1
+    },
+    {
+     "suit": "blue",
+     "rank": 4
+    },
+    {
+     "suit": "red",
+     "rank": 4
+    },
+    {
+     "suit": "green",
+     "rank": 4
+    },
+    {
+     "suit": "purple",
+     "rank": 2
+    },
+    {
+     "suit": "purple",
+     "rank": 4
+    },
+    {
+     "suit": "red",
+     "rank": 1
+    },
+    {
+     "suit": "purple",
+     "rank": 2
+    },
+    {
+     "suit": "green",
+     "rank": 4
+    },
+    {
+     "suit": "red",
+     "rank": 4
+    },
+    {
+     "suit": "yellow",
+     "rank": 3
+    },
+    {
+     "suit": "purple",
+     "rank": 3
+    },
+    {
+     "suit": "green",
+     "rank": 1
+    },
+    {
+     "suit": "blue",
+     "rank": 1
+    },
+    {
+     "suit": "green",
+     "rank": 2
+    },
+    {
+     "suit": "green",
+     "rank": 1
+    },
+    {
+     "suit": "yellow",
+     "rank": 2
+    },
+    {
+     "suit": "purple",
+     "rank": 3
+    },
+    {
+     "suit": "green",
+     "rank": 1
+    },
+    {
+     "suit": "yellow",
+     "rank": 3
+    },
+    {
+     "suit": "rainbow",
+     "rank": 3
+    },
+    {
+     "suit": "blue",
+     "rank": 4
+    },
+    {
+     "suit": "purple",
+     "rank": 5
+    },
+    {
+     "suit": "purple",
+     "rank": 1
+    },
+    {
+     "suit": "blue",
+     "rank": 5
+    },
+    {
+     "suit": "blue",
+     "rank": 2
+    },
+    {
+     "suit": "red",
+     "rank": 1
+    },
+    {
+     "suit": "yellow",
+     "rank": 1
+    },
+    {
+     "suit": "yellow",
+     "rank": 4
+    },
+    {
+     "suit": "rainbow",
+     "rank": 2
+    },
+    {
+     "suit": "green",
+     "rank": 3
+    },
+    {
+     "suit": "yellow",
+     "rank": 4
+    },
+    {
+     "suit": "red",
+     "rank": 3
+    },
+    {
+     "suit": "red",
+     "rank": 3
+    },
+    {
+     "suit": "purple",
+     "rank": 4
+    }
+   ],
+   "startingPlayer": 0
+  },
+  "actions": [
+   {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "rank",
+     "rank": 5
+    }
+   },
+   {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 1
+    }
+   },
+   {
+    "type": "play",
+    "cardOrder": 2
+   },
+   {
+    "type": "discard",
+    "cardOrder": 5
+   },
+   {
+    "type": "play",
+    "cardOrder": 3
+   },
+   {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 5
+    }
+   },
+   {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   },
+   {
+    "type": "play",
+    "cardOrder": 11
+   },
+   {
+    "type": "discard",
+    "cardOrder": 1
+   },
+   {
+    "type": "discard",
+    "cardOrder": 7
+   }
+  ],
+  "future": [
+   {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "red"
+    }
+   },
+   {
+    "type": "play",
+    "cardOrder": 15
+   }
+  ],
+  "log": [
+   "1. P0 clues 5 to P1 (slots 1, 4)",
+   "2. P1 clues 1 to P0 (slots 2, 3)",
+   "3. P0 plays purple 1 from slot 3",
+   "4. P1 discards yellow 2 from slot 5",
+   "5. P0 plays rainbow 1 from slot 3",
+   "6. P1 clues 5 to P0 (slots 2, 5)",
+   "7. P0 clues yellow to P1 (slots 1, 2)",
+   "8. P1 plays yellow 1 from slot 1",
+   "9. P0 discards green 2 from slot 4",
+   "10. P1 discards green 3 from slot 4"
+  ],
+  "source": {
+   "seed": 42006,
+   "turn": 11
+  },
+  "viewer": 0,
+  "category": "play-clue",
+  "difficulty": 3,
+  "answers": [
+   {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "red"
+    }
+   },
+   {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "rank",
+     "rank": 1
+    }
+   }
+  ],
+  "ranking": [
+   {
+    "action": {
+     "type": "clue",
+     "target": 1,
+     "clue": {
+      "kind": "suit",
+      "suit": "red"
+     }
+    },
+    "kind": "play-clue",
+    "score": 72,
+    "reason": "red to player 1 gets the red 1: they can play it right away.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 1,
+     "clue": {
+      "kind": "rank",
+      "rank": 1
+     }
+    },
+    "kind": "play-clue",
+    "score": 66,
+    "reason": "1 to player 1 gets the red 1: they can play it right away; it also touches a trash card, which is noise.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "discard",
+     "cardOrder": 4
+    },
+    "kind": "discard-chop",
+    "score": 30,
+    "reason": "Discard your oldest unclued card to get a clue back (7 left). player 1 could have saved it and didn’t, so it isn’t a last copy.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 1,
+     "clue": {
+      "kind": "suit",
+      "suit": "green"
+     }
+    },
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "green to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 1,
+     "clue": {
+      "kind": "rank",
+      "rank": 5
+     }
+    },
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "5 to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "discard",
+     "cardOrder": 14
+    },
+    "kind": "bad-discard",
+    "score": 0,
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "discard",
+     "cardOrder": 12
+    },
+    "kind": "bad-discard",
+    "score": 0,
+    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 1,
+     "clue": {
+      "kind": "rank",
+      "rank": 3
+     }
+    },
+    "kind": "bad-clue",
+    "score": -25,
+    "reason": "player 1 would focus the blue 3, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
+   },
+   {
+    "action": {
+     "type": "play",
+     "cardOrder": 0
+    },
+    "kind": "too-early",
+    "score": -30,
+    "reason": "It was clued, but it could still be red 5, blue 5, purple 5, rainbow 5. Wait until it is surely playable.",
     "rules": [
      3
     ]
    },
    {
     "action": {
-     "type": "play",
-     "cardOrder": 7
+     "type": "discard",
+     "cardOrder": 10
     },
-    "kind": "gamble",
-    "score": -44.54545454545455,
-    "reason": "About 18% to be playable. Not something the conventions ask for.",
+    "kind": "bad-discard",
+    "score": -30,
+    "reason": "Throws away a clued card.",
     "rules": [
-     3
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "discard",
+     "cardOrder": 0
+    },
+    "kind": "bad-discard",
+    "score": -30,
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "play",
+     "cardOrder": 14
+    },
+    "kind": "blind-play",
+    "score": -40,
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
+   },
+   {
+    "action": {
+     "type": "play",
+     "cardOrder": 12
+    },
+    "kind": "blind-play",
+    "score": -40,
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
+   },
+   {
+    "action": {
+     "type": "play",
+     "cardOrder": 10
+    },
+    "kind": "blind-play",
+    "score": -40,
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
+   },
+   {
+    "action": {
+     "type": "play",
+     "cardOrder": 4
+    },
+    "kind": "blind-play",
+    "score": -40,
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 1,
+     "clue": {
+      "kind": "suit",
+      "suit": "yellow"
+     }
+    },
+    "kind": "bad-clue",
+    "score": -60,
+    "reason": "player 1 would play the yellow 1 right away and strike.",
+    "rules": [
+     5
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 1,
+     "clue": {
+      "kind": "suit",
+      "suit": "blue"
+     }
+    },
+    "kind": "bad-clue",
+    "score": -60,
+    "reason": "player 1 would play the blue 3 right away and strike.",
+    "rules": [
+     5
     ]
    }
   ],
-  "verified": "the blue 1 was played afterwards. Played out over the next 4 turns: the answer averages 1.7 points, the best other move 1.2."
+  "verified": "the red 1 was played afterwards. Played out over the next 4 turns: the answer averages 1.8 points, the best other move 1.7."
  },
  {
   "id": "3p-rainbow-s42007-t15",
@@ -17727,8 +17686,8 @@
   "verified": "the green 3 was played afterwards. Played out over the next 6 turns: the answer averages 2.3 points, the best other move 3.0."
  },
  {
-  "id": "4p-rainbow-s42011-t15",
-  "code": "WR-N5G4RP",
+  "id": "4p-rainbow-s42011-t37",
+  "code": "WR-34K9N4",
   "setup": {
    "numPlayers": 4,
    "config": {
@@ -17997,30 +17956,10 @@
    },
    {
     "type": "clue",
-    "target": 0,
+    "target": 2,
     "clue": {
-     "kind": "rank",
-     "rank": 1
-    }
-   },
-   {
-    "type": "play",
-    "cardOrder": 0
-   },
-   {
-    "type": "discard",
-    "cardOrder": 5
-   },
-   {
-    "type": "discard",
-    "cardOrder": 8
-   },
-   {
-    "type": "clue",
-    "target": 0,
-    "clue": {
-     "kind": "rank",
-     "rank": 2
+     "kind": "suit",
+     "suit": "blue"
     }
    },
    {
@@ -18028,737 +17967,24 @@
     "cardOrder": 3
    },
    {
-    "type": "discard",
-    "cardOrder": 6
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 2
+    }
    },
    {
-    "type": "clue",
-    "target": 1,
-    "clue": {
-     "kind": "suit",
-     "suit": "yellow"
-    }
+    "type": "play",
+    "cardOrder": 9
    },
    {
     "type": "play",
     "cardOrder": 13
    },
    {
-    "type": "play",
-    "cardOrder": 20
-   },
-   {
-    "type": "play",
-    "cardOrder": 7
-   }
-  ],
-  "future": [
-   {
     "type": "clue",
-    "target": 0,
-    "clue": {
-     "kind": "suit",
-     "suit": "yellow"
-    }
-   },
-   {
-    "type": "clue",
-    "target": 1,
-    "clue": {
-     "kind": "suit",
-     "suit": "rainbow"
-    }
-   },
-   {
-    "type": "clue",
-    "target": 1,
-    "clue": {
-     "kind": "rank",
-     "rank": 3
-    }
-   },
-   {
-    "type": "play",
-    "cardOrder": 21
-   },
-   {
-    "type": "discard",
-    "cardOrder": 9
-   },
-   {
-    "type": "discard",
-    "cardOrder": 12
-   },
-   {
-    "type": "play",
-    "cardOrder": 23
-   }
-  ],
-  "log": [
-   "1. P0 clues 1 to P1 (slot 4)",
-   "2. P1 plays rainbow 1 from slot 4",
-   "3. P2 clues red to P3 (slot 3)",
-   "4. P3 clues 1 to P0 (slots 1, 4)",
-   "5. P0 plays blue 1 from slot 4",
-   "6. P1 discards purple 3 from slot 4",
-   "7. P2 discards yellow 3 from slot 4",
-   "8. P3 clues 2 to P0 (slot 3)",
-   "9. P0 plays red 1 from slot 2",
-   "10. P1 discards blue 4 from slot 4",
-   "11. P2 clues yellow to P1 (slot 4)",
-   "12. P3 plays red 2 from slot 3",
-   "13. P0 blind-plays yellow 1 from slot 1",
-   "14. P1 plays yellow 2 from slot 4"
-  ],
-  "source": {
-   "seed": 42011,
-   "turn": 15
-  },
-  "viewer": 2,
-  "category": "play-clue",
-  "difficulty": 4,
-  "answers": [
-   {
-    "type": "clue",
-    "target": 0,
-    "clue": {
-     "kind": "suit",
-     "suit": "yellow"
-    }
-   },
-   {
-    "type": "clue",
-    "target": 0,
-    "clue": {
-     "kind": "rank",
-     "rank": 3
-    }
-   },
-   {
-    "type": "clue",
-    "target": 1,
-    "clue": {
-     "kind": "suit",
-     "suit": "rainbow"
-    }
-   },
-   {
-    "type": "clue",
-    "target": 1,
-    "clue": {
-     "kind": "rank",
-     "rank": 2
-    }
-   }
-  ],
-  "ranking": [
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "suit",
-      "suit": "yellow"
-     }
-    },
-    "kind": "play-clue",
-    "score": 70,
-    "reason": "yellow to player 0 gets the yellow 3: they can play it right away.",
-    "rules": [
-     1,
-     2,
-     3,
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "rank",
-      "rank": 3
-     }
-    },
-    "kind": "play-clue",
-    "score": 70,
-    "reason": "3 to player 0 gets the yellow 3: they can play it right away.",
-    "rules": [
-     1,
-     2,
-     3,
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 1,
-     "clue": {
-      "kind": "suit",
-      "suit": "rainbow"
-     }
-    },
-    "kind": "play-clue",
-    "score": 70,
-    "reason": "rainbow to player 1 gets the rainbow 2: they can play it right away.",
-    "rules": [
-     1,
-     2,
-     3,
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 1,
-     "clue": {
-      "kind": "rank",
-      "rank": 2
-     }
-    },
-    "kind": "play-clue",
-    "score": 70,
-    "reason": "2 to player 1 gets the rainbow 2: they can play it right away.",
-    "rules": [
-     1,
-     2,
-     3,
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 1,
-     "clue": {
-      "kind": "rank",
-      "rank": 3
-     }
-    },
-    "kind": "play-clue",
-    "score": 50,
-    "reason": "3 to player 1 gets the red 3: they can't tell it's playable yet, so they may wait for a bridge; it also protects the red 3 on their chop.",
-    "rules": [
-     1,
-     2,
-     3,
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "discard",
-     "cardOrder": 9
-    },
-    "kind": "discard-chop",
-    "score": 35,
-    "reason": "Discard your oldest unclued card to get a clue back (6 left). player 1 could have saved it and didn’t, so it isn’t a last copy.",
-    "rules": [
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "rank",
-      "rank": 2
-     }
-    },
-    "kind": "fill-in-clue",
-    "score": 12,
-    "reason": "2 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
-    "rules": [
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "rank",
-      "rank": 5
-     }
-    },
-    "kind": "save",
-    "score": 10,
-    "reason": "5 to player 0 saves the yellow 5 on their chop. It's the last copy, but they won’t discard it yet, so the save can wait.",
-    "rules": [
-     1,
-     2
-    ]
-   },
-   {
-    "action": {
-     "type": "discard",
-     "cardOrder": 19
-    },
-    "kind": "bad-discard",
-    "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card.",
-    "rules": [
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "discard",
-     "cardOrder": 11
-    },
-    "kind": "bad-discard",
-    "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card.",
-    "rules": [
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "discard",
-     "cardOrder": 10
-    },
-    "kind": "bad-discard",
-    "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card.",
-    "rules": [
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "play",
-     "cardOrder": 19
-    },
-    "kind": "blind-play",
-    "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it.",
-    "rules": [
-     4
-    ]
-   },
-   {
-    "action": {
-     "type": "play",
-     "cardOrder": 11
-    },
-    "kind": "blind-play",
-    "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it.",
-    "rules": [
-     4
-    ]
-   },
-   {
-    "action": {
-     "type": "play",
-     "cardOrder": 10
-    },
-    "kind": "blind-play",
-    "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it.",
-    "rules": [
-     4
-    ]
-   },
-   {
-    "action": {
-     "type": "play",
-     "cardOrder": 9
-    },
-    "kind": "blind-play",
-    "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it.",
-    "rules": [
-     4
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "suit",
-      "suit": "blue"
-     }
-    },
-    "kind": "bad-clue",
-    "score": -45,
-    "reason": "player 0 would focus the blue 1, but the clue doesn't fit a play or a save. Worse, someone who can’t see their own cards could read it as asking them for a blind play.",
-    "rules": [
-     5
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 3,
-     "clue": {
-      "kind": "suit",
-      "suit": "rainbow"
-     }
-    },
-    "kind": "bad-clue",
-    "score": -45,
-    "reason": "player 3 would focus the rainbow 4, but the clue doesn't fit a play or a save. Worse, someone who can’t see their own cards could read it as asking them for a blind play.",
-    "rules": [
-     5
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 3,
-     "clue": {
-      "kind": "rank",
-      "rank": 4
-     }
-    },
-    "kind": "bad-clue",
-    "score": -45,
-    "reason": "player 3 would focus the green 4, but the clue doesn't fit a play or a save. Worse, someone who can’t see their own cards could read it as asking them for a blind play.",
-    "rules": [
-     5
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 3,
-     "clue": {
-      "kind": "rank",
-      "rank": 5
-     }
-    },
-    "kind": "bad-clue",
-    "score": -45,
-    "reason": "player 3 would focus the rainbow 5, but the clue doesn't fit a play or a save. Worse, someone who can’t see their own cards could read it as asking them for a blind play.",
-    "rules": [
-     5
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "rank",
-      "rank": 1
-     }
-    },
-    "kind": "bad-clue",
-    "score": -60,
-    "reason": "player 0 would play the blue 1 right away and strike.",
-    "rules": [
-     5
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 1,
-     "clue": {
-      "kind": "suit",
-      "suit": "red"
-     }
-    },
-    "kind": "bad-clue",
-    "score": -60,
-    "reason": "player 1 would play the red 1 right away and strike.",
-    "rules": [
-     5
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 1,
-     "clue": {
-      "kind": "rank",
-      "rank": 1
-     }
-    },
-    "kind": "bad-clue",
-    "score": -60,
-    "reason": "player 1 would play the red 1 right away and strike.",
-    "rules": [
-     5
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 3,
-     "clue": {
-      "kind": "suit",
-      "suit": "green"
-     }
-    },
-    "kind": "bad-clue",
-    "score": -60,
-    "reason": "player 3 would play the green 4 right away and strike.",
-    "rules": [
-     5
-    ]
-   }
-  ],
-  "verified": "the yellow 3 was played afterwards. Played out: no other move comes close."
- },
- {
-  "id": "4p-rainbow-s42011-t26",
-  "code": "WR-7HJRTW",
-  "setup": {
-   "numPlayers": 4,
-   "config": {
-    "numPlayers": 4,
-    "suits": [
-     "red",
-     "yellow",
-     "green",
-     "blue",
-     "purple",
-     "rainbow"
-    ],
-    "rainbowSuits": [],
-    "uniqueSuits": [
-     "rainbow"
-    ],
-    "handSize": 4,
-    "maxClueTokens": 8,
-    "maxStrikes": 3,
-    "strikeoutScoresZero": true
-   },
-   "deckOrder": [
-    {
-     "suit": "blue",
-     "rank": 1
-    },
-    {
-     "suit": "yellow",
-     "rank": 5
-    },
-    {
-     "suit": "blue",
-     "rank": 2
-    },
-    {
-     "suit": "red",
-     "rank": 1
-    },
-    {
-     "suit": "rainbow",
-     "rank": 1
-    },
-    {
-     "suit": "purple",
-     "rank": 3
-    },
-    {
-     "suit": "blue",
-     "rank": 4
-    },
-    {
-     "suit": "yellow",
-     "rank": 2
-    },
-    {
-     "suit": "yellow",
-     "rank": 3
-    },
-    {
-     "suit": "blue",
-     "rank": 1
-    },
-    {
-     "suit": "purple",
-     "rank": 2
-    },
-    {
-     "suit": "purple",
-     "rank": 2
-    },
-    {
-     "suit": "green",
-     "rank": 4
-    },
-    {
-     "suit": "red",
-     "rank": 2
-    },
-    {
-     "suit": "rainbow",
-     "rank": 5
-    },
-    {
-     "suit": "rainbow",
-     "rank": 4
-    },
-    {
-     "suit": "red",
-     "rank": 3
-    },
-    {
-     "suit": "blue",
-     "rank": 1
-    },
-    {
-     "suit": "red",
-     "rank": 1
-    },
-    {
-     "suit": "red",
-     "rank": 5
-    },
-    {
-     "suit": "yellow",
-     "rank": 1
-    },
-    {
-     "suit": "rainbow",
-     "rank": 2
-    },
-    {
-     "suit": "green",
-     "rank": 4
-    },
-    {
-     "suit": "yellow",
-     "rank": 3
-    },
-    {
-     "suit": "red",
-     "rank": 1
-    },
-    {
-     "suit": "blue",
-     "rank": 4
-    },
-    {
-     "suit": "yellow",
-     "rank": 1
-    },
-    {
-     "suit": "green",
-     "rank": 5
-    },
-    {
-     "suit": "green",
-     "rank": 2
-    },
-    {
-     "suit": "green",
-     "rank": 2
-    },
-    {
-     "suit": "blue",
-     "rank": 2
-    },
-    {
-     "suit": "green",
-     "rank": 1
-    },
-    {
-     "suit": "blue",
-     "rank": 5
-    },
-    {
-     "suit": "red",
-     "rank": 2
-    },
-    {
-     "suit": "purple",
-     "rank": 1
-    },
-    {
-     "suit": "purple",
-     "rank": 1
-    },
-    {
-     "suit": "green",
-     "rank": 1
-    },
-    {
-     "suit": "purple",
-     "rank": 4
-    },
-    {
-     "suit": "green",
-     "rank": 1
-    },
-    {
-     "suit": "blue",
-     "rank": 3
-    },
-    {
-     "suit": "purple",
-     "rank": 1
-    },
-    {
-     "suit": "yellow",
-     "rank": 4
-    },
-    {
-     "suit": "green",
-     "rank": 3
-    },
-    {
-     "suit": "yellow",
-     "rank": 1
-    },
-    {
-     "suit": "purple",
-     "rank": 3
-    },
-    {
-     "suit": "purple",
-     "rank": 5
-    },
-    {
-     "suit": "red",
-     "rank": 4
-    },
-    {
-     "suit": "purple",
-     "rank": 4
-    },
-    {
-     "suit": "yellow",
-     "rank": 2
-    },
-    {
-     "suit": "yellow",
-     "rank": 4
-    },
-    {
-     "suit": "rainbow",
-     "rank": 3
-    },
-    {
-     "suit": "blue",
-     "rank": 3
-    },
-    {
-     "suit": "red",
-     "rank": 4
-    },
-    {
-     "suit": "red",
-     "rank": 3
-    },
-    {
-     "suit": "green",
-     "rank": 3
-    }
-   ],
-   "startingPlayer": 0
-  },
-  "actions": [
-   {
-    "type": "clue",
-    "target": 1,
+    "target": 2,
     "clue": {
      "kind": "rank",
      "rank": 1
@@ -18766,111 +17992,7 @@
    },
    {
     "type": "play",
-    "cardOrder": 4
-   },
-   {
-    "type": "clue",
-    "target": 3,
-    "clue": {
-     "kind": "suit",
-     "suit": "red"
-    }
-   },
-   {
-    "type": "clue",
-    "target": 0,
-    "clue": {
-     "kind": "rank",
-     "rank": 1
-    }
-   },
-   {
-    "type": "play",
-    "cardOrder": 0
-   },
-   {
-    "type": "discard",
-    "cardOrder": 5
-   },
-   {
-    "type": "discard",
-    "cardOrder": 8
-   },
-   {
-    "type": "clue",
-    "target": 0,
-    "clue": {
-     "kind": "rank",
-     "rank": 2
-    }
-   },
-   {
-    "type": "play",
-    "cardOrder": 3
-   },
-   {
-    "type": "discard",
-    "cardOrder": 6
-   },
-   {
-    "type": "clue",
-    "target": 1,
-    "clue": {
-     "kind": "suit",
-     "suit": "yellow"
-    }
-   },
-   {
-    "type": "play",
-    "cardOrder": 13
-   },
-   {
-    "type": "play",
-    "cardOrder": 20
-   },
-   {
-    "type": "play",
-    "cardOrder": 7
-   },
-   {
-    "type": "clue",
-    "target": 0,
-    "clue": {
-     "kind": "suit",
-     "suit": "yellow"
-    }
-   },
-   {
-    "type": "clue",
-    "target": 1,
-    "clue": {
-     "kind": "suit",
-     "suit": "rainbow"
-    }
-   },
-   {
-    "type": "clue",
-    "target": 1,
-    "clue": {
-     "kind": "rank",
-     "rank": 3
-    }
-   },
-   {
-    "type": "play",
-    "cardOrder": 21
-   },
-   {
-    "type": "discard",
-    "cardOrder": 9
-   },
-   {
-    "type": "discard",
-    "cardOrder": 12
-   },
-   {
-    "type": "play",
-    "cardOrder": 23
+    "cardOrder": 16
    },
    {
     "type": "discard",
@@ -18878,6 +18000,42 @@
    },
    {
     "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   },
+   {
+    "type": "play",
+    "cardOrder": 2
+   },
+   {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "red"
+    }
+   },
+   {
+    "type": "play",
+    "cardOrder": 21
+   },
+   {
+    "type": "discard",
+    "cardOrder": 12
+   },
+   {
+    "type": "discard",
+    "cardOrder": 0
+   },
+   {
+    "type": "play",
+    "cardOrder": 20
+   },
+   {
+    "type": "clue",
     "target": 3,
     "clue": {
      "kind": "suit",
@@ -18885,74 +18043,60 @@
     }
    },
    {
-    "type": "discard",
-    "cardOrder": 22
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 5
+    }
    },
    {
-    "type": "play",
-    "cardOrder": 2
-   }
-  ],
-  "future": [
+    "type": "discard",
+    "cardOrder": 17
+   },
+   {
+    "type": "discard",
+    "cardOrder": 5
+   },
+   {
+    "type": "discard",
+    "cardOrder": 8
+   },
    {
     "type": "clue",
     "target": 0,
     "clue": {
-     "kind": "suit",
-     "suit": "green"
+     "kind": "rank",
+     "rank": 4
     }
+   },
+   {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   },
+   {
+    "type": "discard",
+    "cardOrder": 6
    },
    {
     "type": "discard",
     "cardOrder": 10
    },
    {
-    "type": "discard",
-    "cardOrder": 27
-   },
-   {
-    "type": "play",
-    "cardOrder": 31
-   }
-  ],
-  "log": [
-   "1. P0 clues 1 to P1 (slot 4)",
-   "2. P1 plays rainbow 1 from slot 4",
-   "3. P2 clues red to P3 (slot 3)",
-   "4. P3 clues 1 to P0 (slots 1, 4)",
-   "5. P0 plays blue 1 from slot 4",
-   "6. P1 discards purple 3 from slot 4",
-   "7. P2 discards yellow 3 from slot 4",
-   "8. P3 clues 2 to P0 (slot 3)",
-   "9. P0 plays red 1 from slot 2",
-   "10. P1 discards blue 4 from slot 4",
-   "11. P2 clues yellow to P1 (slot 4)",
-   "12. P3 plays red 2 from slot 3",
-   "13. P0 blind-plays yellow 1 from slot 1",
-   "14. P1 plays yellow 2 from slot 4",
-   "15. P2 clues yellow to P0 (slots 1, 4)",
-   "16. P3 clues rainbow to P1 (slot 2)",
-   "17. P0 clues 3 to P1 (slot 4)",
-   "18. P1 plays rainbow 2 from slot 2",
-   "19. P2 discards blue 1 from slot 4",
-   "20. P3 discards green 4 from slot 4",
-   "21. P0 plays yellow 3 from slot 1",
-   "22. P1 discards red 1 from slot 3",
-   "23. P2 clues rainbow to P3 (slots 3, 4)",
-   "24. P3 discards green 4 from slot 2",
-   "25. P0 plays blue 2 from slot 3"
-  ],
-  "source": {
-   "seed": 42011,
-   "turn": 26
-  },
-  "viewer": 1,
-  "category": "play-clue",
-  "difficulty": 4,
-  "answers": [
-   {
     "type": "clue",
     "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 5
+    }
+   },
+   {
+    "type": "clue",
+    "target": 1,
     "clue": {
      "kind": "suit",
      "suit": "green"
@@ -18960,7 +18104,128 @@
    },
    {
     "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 2
+    }
+   },
+   {
+    "type": "play",
+    "cardOrder": 31
+   },
+   {
+    "type": "discard",
+    "cardOrder": 24
+   },
+   {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "green"
+    }
+   },
+   {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 5
+    }
+   },
+   {
+    "type": "clue",
     "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   },
+   {
+    "type": "discard",
+    "cardOrder": 33
+   }
+  ],
+  "future": [
+   {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "purple"
+    }
+   },
+   {
+    "type": "play",
+    "cardOrder": 28
+   },
+   {
+    "type": "discard",
+    "cardOrder": 11
+   },
+   {
+    "type": "play",
+    "cardOrder": 34
+   }
+  ],
+  "log": [
+   "1. P0 clues 1 to P1 (slot 4)",
+   "2. P1 plays rainbow 1 from slot 4",
+   "3. P2 clues red to P3 (slot 3)",
+   "4. P3 clues blue to P2 (slot 3)",
+   "5. P0 blind-plays red 1 from slot 1",
+   "6. P1 clues 2 to P0 (slot 2)",
+   "7. P2 plays blue 1 from slot 3",
+   "8. P3 plays red 2 from slot 3",
+   "9. P0 clues 1 to P2 (slot 1)",
+   "10. P1 blind-plays red 3 from slot 1",
+   "11. P2 discards red 1 from slot 1",
+   "12. P3 clues yellow to P1 (slots 1, 2)",
+   "13. P0 plays blue 2 from slot 2",
+   "14. P1 clues red to P3 (slot 1)",
+   "15. P2 blind-plays rainbow 2 from slot 1",
+   "16. P3 discards green 4 from slot 4",
+   "17. P0 discards blue 1 from slot 4",
+   "18. P1 plays yellow 1 from slot 1",
+   "19. P2 clues rainbow to P3 (slots 3, 4)",
+   "20. P3 clues 5 to P0 (slot 4)",
+   "21. P0 discards blue 1 from slot 3",
+   "22. P1 discards purple 3 from slot 4",
+   "23. P2 discards yellow 3 from slot 4",
+   "24. P3 clues 4 to P0 (slots 2, 3)",
+   "25. P0 clues yellow to P2 (slot 2)",
+   "26. P1 discards blue 4 from slot 4",
+   "27. P2 discards purple 2 from slot 4",
+   "28. P3 clues 5 to P0 (slots 1, 4)",
+   "29. P0 clues green to P1 (slot 2)",
+   "30. P1 clues 2 to P2 (slots 2, 4)",
+   "31. P2 blind-plays green 1 from slot 1",
+   "32. P3 discards red 1 from slot 1",
+   "33. P0 clues green to P1 (slot 2)",
+   "34. P1 clues 5 to P2 (slot 1)",
+   "35. P2 clues yellow to P0 (slot 4)",
+   "36. P3 discards red 2 from slot 1"
+  ],
+  "source": {
+   "seed": 42011,
+   "turn": 37
+  },
+  "viewer": 0,
+  "category": "play-clue",
+  "difficulty": 3,
+  "answers": [
+   {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "purple"
+    }
+   },
+   {
+    "type": "clue",
+    "target": 3,
     "clue": {
      "kind": "rank",
      "rank": 1
@@ -18971,15 +18236,15 @@
    {
     "action": {
      "type": "clue",
-     "target": 0,
+     "target": 3,
      "clue": {
       "kind": "suit",
-      "suit": "green"
+      "suit": "purple"
      }
     },
     "kind": "play-clue",
-    "score": 70,
-    "reason": "green to player 0 gets the green 1: they can play it right away.",
+    "score": 75,
+    "reason": "purple to player 3 gets the purple 1: they can play it right away; it also protects the purple 1 on their chop.",
     "rules": [
      1,
      2,
@@ -18990,15 +18255,15 @@
    {
     "action": {
      "type": "clue",
-     "target": 0,
+     "target": 3,
      "clue": {
       "kind": "rank",
       "rank": 1
      }
     },
     "kind": "play-clue",
-    "score": 64,
-    "reason": "1 to player 0 gets the green 1: they can play it right away; it also touches a trash card, which is noise.",
+    "score": 75,
+    "reason": "1 to player 3 gets the purple 1: they can play it right away; it also protects the purple 1 on their chop.",
     "rules": [
      1,
      2,
@@ -19008,12 +18273,16 @@
    },
    {
     "action": {
-     "type": "discard",
-     "cardOrder": 24
+     "type": "clue",
+     "target": 1,
+     "clue": {
+      "kind": "suit",
+      "suit": "green"
+     }
     },
-    "kind": "discard-chop",
-    "score": 35,
-    "reason": "Discard your oldest unclued card to get a clue back (6 left). player 0 could have saved it and didn’t, so it isn’t a last copy.",
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "green to player 1 only re-touches clued cards: extra info, nothing new to act on.",
     "rules": [
      6
     ]
@@ -19021,7 +18290,7 @@
    {
     "action": {
      "type": "clue",
-     "target": 0,
+     "target": 2,
      "clue": {
       "kind": "suit",
       "suit": "yellow"
@@ -19029,7 +18298,7 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "yellow to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "reason": "yellow to player 2 only re-touches clued cards: extra info, nothing new to act on.",
     "rules": [
      6
     ]
@@ -19037,7 +18306,87 @@
    {
     "action": {
      "type": "clue",
-     "target": 0,
+     "target": 2,
+     "clue": {
+      "kind": "suit",
+      "suit": "green"
+     }
+    },
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "green to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 2,
+     "clue": {
+      "kind": "suit",
+      "suit": "blue"
+     }
+    },
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "blue to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 2,
+     "clue": {
+      "kind": "suit",
+      "suit": "purple"
+     }
+    },
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "purple to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 2,
+     "clue": {
+      "kind": "rank",
+      "rank": 2
+     }
+    },
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "2 to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 2,
+     "clue": {
+      "kind": "rank",
+      "rank": 3
+     }
+    },
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "3 to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 2,
      "clue": {
       "kind": "rank",
       "rank": 5
@@ -19045,7 +18394,23 @@
     },
     "kind": "fill-in-clue",
     "score": 12,
-    "reason": "5 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "reason": "5 to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 3,
+     "clue": {
+      "kind": "suit",
+      "suit": "red"
+     }
+    },
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "red to player 3 only re-touches clued cards: extra info, nothing new to act on.",
     "rules": [
      6
     ]
@@ -19084,12 +18449,76 @@
    },
    {
     "action": {
+     "type": "clue",
+     "target": 3,
+     "clue": {
+      "kind": "rank",
+      "rank": 5
+     }
+    },
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "5 to player 3 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
      "type": "discard",
-     "cardOrder": 29
+     "cardOrder": 1
+    },
+    "kind": "discard-chop",
+    "score": 10,
+    "reason": "Every card is clued; discard the oldest one that is not known playable.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "play",
+     "cardOrder": 27
+    },
+    "kind": "too-early",
+    "score": -30,
+    "reason": "It was clued, but it could still be green 5, purple 5. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
+   },
+   {
+    "action": {
+     "type": "play",
+     "cardOrder": 22
+    },
+    "kind": "too-early",
+    "score": -30,
+    "reason": "It was clued, but it could still be red 4, green 4. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
+   },
+   {
+    "action": {
+     "type": "play",
+     "cardOrder": 1
+    },
+    "kind": "too-early",
+    "score": -30,
+    "reason": "It was clued, but it could still be yellow 5. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
+   },
+   {
+    "action": {
+     "type": "discard",
+     "cardOrder": 27
     },
     "kind": "bad-discard",
-    "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "score": -30,
+    "reason": "Throws away a clued card.",
     "rules": [
      6
     ]
@@ -19100,28 +18529,16 @@
      "cardOrder": 25
     },
     "kind": "bad-discard",
-    "score": 0,
-    "reason": "Out of order: the convention discards the oldest unclued card.",
+    "score": -30,
+    "reason": "Throws away a clued card.",
     "rules": [
      6
     ]
    },
    {
     "action": {
-     "type": "play",
-     "cardOrder": 16
-    },
-    "kind": "too-early",
-    "score": -30,
-    "reason": "It was clued, but it could still be red 3, blue 3, purple 3. Wait until it is surely playable.",
-    "rules": [
-     3
-    ]
-   },
-   {
-    "action": {
      "type": "discard",
-     "cardOrder": 16
+     "cardOrder": 22
     },
     "kind": "bad-discard",
     "score": -30,
@@ -19133,37 +18550,717 @@
    {
     "action": {
      "type": "play",
-     "cardOrder": 29
-    },
-    "kind": "blind-play",
-    "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it.",
-    "rules": [
-     4
-    ]
-   },
-   {
-    "action": {
-     "type": "play",
      "cardOrder": 25
     },
-    "kind": "blind-play",
+    "kind": "gamble",
     "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it.",
+    "reason": "About 33% to be playable. Not something the conventions ask for.",
     "rules": [
-     4
+     3
     ]
    },
    {
     "action": {
-     "type": "play",
-     "cardOrder": 24
+     "type": "clue",
+     "target": 1,
+     "clue": {
+      "kind": "suit",
+      "suit": "yellow"
+     }
     },
-    "kind": "blind-play",
-    "score": -40,
-    "reason": "Blind play with no clue or bridge asking for it.",
+    "kind": "bad-clue",
+    "score": -60,
+    "reason": "player 1 would play the yellow 1 right away and strike.",
     "rules": [
-     4
+     5
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 1,
+     "clue": {
+      "kind": "suit",
+      "suit": "blue"
+     }
+    },
+    "kind": "bad-clue",
+    "score": -60,
+    "reason": "player 1 would play the blue 2 right away and strike.",
+    "rules": [
+     5
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 1,
+     "clue": {
+      "kind": "rank",
+      "rank": 1
+     }
+    },
+    "kind": "bad-clue",
+    "score": -60,
+    "reason": "player 1 would play the yellow 1 right away and strike.",
+    "rules": [
+     5
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 1,
+     "clue": {
+      "kind": "rank",
+      "rank": 2
+     }
+    },
+    "kind": "bad-clue",
+    "score": -60,
+    "reason": "player 1 would play the blue 2 right away and strike.",
+    "rules": [
+     5
+    ]
+   }
+  ],
+  "verified": "the purple 1 was played afterwards. Played out over the next 8 turns: the answer averages 3.5 points, the best other move 3.0."
+ },
+ {
+  "id": "4p-rainbow-s42011-t44",
+  "code": "WR-2D28RT",
+  "setup": {
+   "numPlayers": 4,
+   "config": {
+    "numPlayers": 4,
+    "suits": [
+     "red",
+     "yellow",
+     "green",
+     "blue",
+     "purple",
+     "rainbow"
+    ],
+    "rainbowSuits": [],
+    "uniqueSuits": [
+     "rainbow"
+    ],
+    "handSize": 4,
+    "maxClueTokens": 8,
+    "maxStrikes": 3,
+    "strikeoutScoresZero": true
+   },
+   "deckOrder": [
+    {
+     "suit": "blue",
+     "rank": 1
+    },
+    {
+     "suit": "yellow",
+     "rank": 5
+    },
+    {
+     "suit": "blue",
+     "rank": 2
+    },
+    {
+     "suit": "red",
+     "rank": 1
+    },
+    {
+     "suit": "rainbow",
+     "rank": 1
+    },
+    {
+     "suit": "purple",
+     "rank": 3
+    },
+    {
+     "suit": "blue",
+     "rank": 4
+    },
+    {
+     "suit": "yellow",
+     "rank": 2
+    },
+    {
+     "suit": "yellow",
+     "rank": 3
+    },
+    {
+     "suit": "blue",
+     "rank": 1
+    },
+    {
+     "suit": "purple",
+     "rank": 2
+    },
+    {
+     "suit": "purple",
+     "rank": 2
+    },
+    {
+     "suit": "green",
+     "rank": 4
+    },
+    {
+     "suit": "red",
+     "rank": 2
+    },
+    {
+     "suit": "rainbow",
+     "rank": 5
+    },
+    {
+     "suit": "rainbow",
+     "rank": 4
+    },
+    {
+     "suit": "red",
+     "rank": 3
+    },
+    {
+     "suit": "blue",
+     "rank": 1
+    },
+    {
+     "suit": "red",
+     "rank": 1
+    },
+    {
+     "suit": "red",
+     "rank": 5
+    },
+    {
+     "suit": "yellow",
+     "rank": 1
+    },
+    {
+     "suit": "rainbow",
+     "rank": 2
+    },
+    {
+     "suit": "green",
+     "rank": 4
+    },
+    {
+     "suit": "yellow",
+     "rank": 3
+    },
+    {
+     "suit": "red",
+     "rank": 1
+    },
+    {
+     "suit": "blue",
+     "rank": 4
+    },
+    {
+     "suit": "yellow",
+     "rank": 1
+    },
+    {
+     "suit": "green",
+     "rank": 5
+    },
+    {
+     "suit": "green",
+     "rank": 2
+    },
+    {
+     "suit": "green",
+     "rank": 2
+    },
+    {
+     "suit": "blue",
+     "rank": 2
+    },
+    {
+     "suit": "green",
+     "rank": 1
+    },
+    {
+     "suit": "blue",
+     "rank": 5
+    },
+    {
+     "suit": "red",
+     "rank": 2
+    },
+    {
+     "suit": "purple",
+     "rank": 1
+    },
+    {
+     "suit": "purple",
+     "rank": 1
+    },
+    {
+     "suit": "green",
+     "rank": 1
+    },
+    {
+     "suit": "purple",
+     "rank": 4
+    },
+    {
+     "suit": "green",
+     "rank": 1
+    },
+    {
+     "suit": "blue",
+     "rank": 3
+    },
+    {
+     "suit": "purple",
+     "rank": 1
+    },
+    {
+     "suit": "yellow",
+     "rank": 4
+    },
+    {
+     "suit": "green",
+     "rank": 3
+    },
+    {
+     "suit": "yellow",
+     "rank": 1
+    },
+    {
+     "suit": "purple",
+     "rank": 3
+    },
+    {
+     "suit": "purple",
+     "rank": 5
+    },
+    {
+     "suit": "red",
+     "rank": 4
+    },
+    {
+     "suit": "purple",
+     "rank": 4
+    },
+    {
+     "suit": "yellow",
+     "rank": 2
+    },
+    {
+     "suit": "yellow",
+     "rank": 4
+    },
+    {
+     "suit": "rainbow",
+     "rank": 3
+    },
+    {
+     "suit": "blue",
+     "rank": 3
+    },
+    {
+     "suit": "red",
+     "rank": 4
+    },
+    {
+     "suit": "red",
+     "rank": 3
+    },
+    {
+     "suit": "green",
+     "rank": 3
+    }
+   ],
+   "startingPlayer": 0
+  },
+  "actions": [
+   {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "rank",
+     "rank": 1
+    }
+   },
+   {
+    "type": "play",
+    "cardOrder": 4
+   },
+   {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "red"
+    }
+   },
+   {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "blue"
+    }
+   },
+   {
+    "type": "play",
+    "cardOrder": 3
+   },
+   {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 2
+    }
+   },
+   {
+    "type": "play",
+    "cardOrder": 9
+   },
+   {
+    "type": "play",
+    "cardOrder": 13
+   },
+   {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 1
+    }
+   },
+   {
+    "type": "play",
+    "cardOrder": 16
+   },
+   {
+    "type": "discard",
+    "cardOrder": 18
+   },
+   {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   },
+   {
+    "type": "play",
+    "cardOrder": 2
+   },
+   {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "red"
+    }
+   },
+   {
+    "type": "play",
+    "cardOrder": 21
+   },
+   {
+    "type": "discard",
+    "cardOrder": 12
+   },
+   {
+    "type": "discard",
+    "cardOrder": 0
+   },
+   {
+    "type": "play",
+    "cardOrder": 20
+   },
+   {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "rainbow"
+    }
+   },
+   {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 5
+    }
+   },
+   {
+    "type": "discard",
+    "cardOrder": 17
+   },
+   {
+    "type": "discard",
+    "cardOrder": 5
+   },
+   {
+    "type": "discard",
+    "cardOrder": 8
+   },
+   {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 4
+    }
+   },
+   {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   },
+   {
+    "type": "discard",
+    "cardOrder": 6
+   },
+   {
+    "type": "discard",
+    "cardOrder": 10
+   },
+   {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 5
+    }
+   },
+   {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "green"
+    }
+   },
+   {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 2
+    }
+   },
+   {
+    "type": "play",
+    "cardOrder": 31
+   },
+   {
+    "type": "discard",
+    "cardOrder": 24
+   },
+   {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "green"
+    }
+   },
+   {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 5
+    }
+   },
+   {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   },
+   {
+    "type": "discard",
+    "cardOrder": 33
+   },
+   {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "purple"
+    }
+   },
+   {
+    "type": "play",
+    "cardOrder": 28
+   },
+   {
+    "type": "discard",
+    "cardOrder": 11
+   },
+   {
+    "type": "play",
+    "cardOrder": 34
+   },
+   {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   },
+   {
+    "type": "discard",
+    "cardOrder": 26
+   },
+   {
+    "type": "discard",
+    "cardOrder": 36
+   }
+  ],
+  "future": [
+   {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "blue"
+    }
+   },
+   {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   },
+   {
+    "type": "discard",
+    "cardOrder": 30
+   },
+   {
+    "type": "play",
+    "cardOrder": 39
+   }
+  ],
+  "log": [
+   "1. P0 clues 1 to P1 (slot 4)",
+   "2. P1 plays rainbow 1 from slot 4",
+   "3. P2 clues red to P3 (slot 3)",
+   "4. P3 clues blue to P2 (slot 3)",
+   "5. P0 blind-plays red 1 from slot 1",
+   "6. P1 clues 2 to P0 (slot 2)",
+   "7. P2 plays blue 1 from slot 3",
+   "8. P3 plays red 2 from slot 3",
+   "9. P0 clues 1 to P2 (slot 1)",
+   "10. P1 blind-plays red 3 from slot 1",
+   "11. P2 discards red 1 from slot 1",
+   "12. P3 clues yellow to P1 (slots 1, 2)",
+   "13. P0 plays blue 2 from slot 2",
+   "14. P1 clues red to P3 (slot 1)",
+   "15. P2 blind-plays rainbow 2 from slot 1",
+   "16. P3 discards green 4 from slot 4",
+   "17. P0 discards blue 1 from slot 4",
+   "18. P1 plays yellow 1 from slot 1",
+   "19. P2 clues rainbow to P3 (slots 3, 4)",
+   "20. P3 clues 5 to P0 (slot 4)",
+   "21. P0 discards blue 1 from slot 3",
+   "22. P1 discards purple 3 from slot 4",
+   "23. P2 discards yellow 3 from slot 4",
+   "24. P3 clues 4 to P0 (slots 2, 3)",
+   "25. P0 clues yellow to P2 (slot 2)",
+   "26. P1 discards blue 4 from slot 4",
+   "27. P2 discards purple 2 from slot 4",
+   "28. P3 clues 5 to P0 (slots 1, 4)",
+   "29. P0 clues green to P1 (slot 2)",
+   "30. P1 clues 2 to P2 (slots 2, 4)",
+   "31. P2 blind-plays green 1 from slot 1",
+   "32. P3 discards red 1 from slot 1",
+   "33. P0 clues green to P1 (slot 2)",
+   "34. P1 clues 5 to P2 (slot 1)",
+   "35. P2 clues yellow to P0 (slot 4)",
+   "36. P3 discards red 2 from slot 1",
+   "37. P0 clues purple to P3 (slot 1)",
+   "38. P1 plays green 2 from slot 2",
+   "39. P2 discards purple 2 from slot 4",
+   "40. P3 plays purple 1 from slot 1",
+   "41. P0 clues yellow to P2 (slot 4)",
+   "42. P1 discards yellow 1 from slot 3",
+   "43. P2 discards green 1 from slot 1"
+  ],
+  "source": {
+   "seed": 42011,
+   "turn": 44
+  },
+  "viewer": 3,
+  "category": "play-clue",
+  "difficulty": 3,
+  "answers": [
+   {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "blue"
+    }
+   }
+  ],
+  "ranking": [
+   {
+    "action": {
+     "type": "clue",
+     "target": 2,
+     "clue": {
+      "kind": "suit",
+      "suit": "blue"
+     }
+    },
+    "kind": "play-clue",
+    "score": 75,
+    "reason": "blue to player 2 gets the blue 3: they can play it right away; it also protects the blue 3 on their chop.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "discard",
+     "cardOrder": 37
+    },
+    "kind": "discard-chop",
+    "score": 55,
+    "reason": "Discard your oldest unclued card to get a clue back (2 left). player 2 could have saved it and didn’t, so it isn’t a last copy.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 2,
+     "clue": {
+      "kind": "rank",
+      "rank": 3
+     }
+    },
+    "kind": "play-clue",
+    "score": 50,
+    "reason": "3 to player 2 gets the blue 3: they can't tell it's playable yet, so they may wait for a bridge; it also protects the blue 3 on their chop.",
+    "rules": [
+     1,
+     2,
+     3,
+     6
     ]
    },
    {
@@ -19172,126 +19269,46 @@
      "target": 0,
      "clue": {
       "kind": "suit",
-      "suit": "blue"
+      "suit": "yellow"
      }
     },
-    "kind": "bad-clue",
-    "score": -45,
-    "reason": "player 0 would focus the blue 1, but the clue doesn't fit a play or a save. Worse, someone who can’t see their own cards could read it as asking them for a blind play.",
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "yellow to player 0 only re-touches clued cards: extra info, nothing new to act on.",
     "rules": [
-     5
+     6
     ]
    },
    {
     "action": {
      "type": "clue",
-     "target": 2,
-     "clue": {
-      "kind": "suit",
-      "suit": "red"
-     }
-    },
-    "kind": "bad-clue",
-    "score": -45,
-    "reason": "player 2 would focus the red 5, but the clue doesn't fit a play or a save. Worse, someone who can’t see their own cards could read it as asking them for a blind play.",
-    "rules": [
-     5
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 2,
-     "clue": {
-      "kind": "rank",
-      "rank": 2
-     }
-    },
-    "kind": "bad-clue",
-    "score": -45,
-    "reason": "player 2 would focus the purple 2, but the clue doesn't fit a play or a save. Worse, someone who can’t see their own cards could read it as asking them for a blind play.",
-    "rules": [
-     5
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 2,
-     "clue": {
-      "kind": "rank",
-      "rank": 5
-     }
-    },
-    "kind": "bad-clue",
-    "score": -45,
-    "reason": "player 2 would focus the red 5, but the clue doesn't fit a play or a save. Worse, someone who can’t see their own cards could read it as asking them for a blind play.",
-    "rules": [
-     5
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 3,
+     "target": 0,
      "clue": {
       "kind": "suit",
       "suit": "green"
      }
     },
-    "kind": "bad-clue",
-    "score": -45,
-    "reason": "player 3 would focus the green 5, but the clue doesn't fit a play or a save. Worse, someone who can’t see their own cards could read it as asking them for a blind play.",
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "green to player 0 only re-touches clued cards: extra info, nothing new to act on.",
     "rules": [
-     5
+     6
     ]
    },
    {
     "action": {
      "type": "clue",
-     "target": 3,
+     "target": 0,
      "clue": {
       "kind": "suit",
       "suit": "blue"
      }
     },
-    "kind": "bad-clue",
-    "score": -45,
-    "reason": "player 3 would focus the blue 2, but the clue doesn't fit a play or a save. Worse, someone who can’t see their own cards could read it as asking them for a blind play.",
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "blue to player 0 only re-touches clued cards: extra info, nothing new to act on.",
     "rules": [
-     5
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 3,
-     "clue": {
-      "kind": "rank",
-      "rank": 2
-     }
-    },
-    "kind": "bad-clue",
-    "score": -45,
-    "reason": "player 3 would focus the blue 2, but the clue doesn't fit a play or a save. Worse, someone who can’t see their own cards could read it as asking them for a blind play.",
-    "rules": [
-     5
-    ]
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 3,
-     "clue": {
-      "kind": "rank",
-      "rank": 5
-     }
-    },
-    "kind": "bad-clue",
-    "score": -45,
-    "reason": "player 3 would focus the green 5, but the clue doesn't fit a play or a save. Worse, someone who can’t see their own cards could read it as asking them for a blind play.",
-    "rules": [
-     5
+     6
     ]
    },
    {
@@ -19300,14 +19317,46 @@
      "target": 0,
      "clue": {
       "kind": "rank",
-      "rank": 2
+      "rank": 4
      }
     },
-    "kind": "bad-clue",
-    "score": -55,
-    "reason": "Nobody visibly holds the card it needs, so player 2 and player 3 would each think it might be their newest card and blind-play it before player 0 can.",
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "4 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
     "rules": [
-     5
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 0,
+     "clue": {
+      "kind": "rank",
+      "rank": 5
+     }
+    },
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "5 to player 0 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 1,
+     "clue": {
+      "kind": "suit",
+      "suit": "yellow"
+     }
+    },
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "yellow to player 1 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
     ]
    },
    {
@@ -19319,11 +19368,11 @@
       "suit": "yellow"
      }
     },
-    "kind": "bad-clue",
-    "score": -60,
-    "reason": "player 2 would play the yellow 1 right away and strike.",
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "yellow to player 2 only re-touches clued cards: extra info, nothing new to act on.",
     "rules": [
-     5
+     6
     ]
    },
    {
@@ -19332,14 +19381,14 @@
      "target": 2,
      "clue": {
       "kind": "suit",
-      "suit": "purple"
+      "suit": "green"
      }
     },
-    "kind": "bad-clue",
-    "score": -60,
-    "reason": "player 2 would play the purple 2 right away and strike.",
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "green to player 2 only re-touches clued cards: extra info, nothing new to act on.",
     "rules": [
-     5
+     6
     ]
    },
    {
@@ -19348,18 +19397,198 @@
      "target": 2,
      "clue": {
       "kind": "rank",
+      "rank": 2
+     }
+    },
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "2 to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 2,
+     "clue": {
+      "kind": "rank",
+      "rank": 5
+     }
+    },
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "5 to player 2 only re-touches clued cards: extra info, nothing new to act on.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 1,
+     "clue": {
+      "kind": "rank",
       "rank": 1
      }
     },
     "kind": "bad-clue",
+    "score": -25,
+    "reason": "player 1 would focus the green 1, but the clue doesn't fit a play or a save.",
+    "rules": [
+     5
+    ]
+   },
+   {
+    "action": {
+     "type": "play",
+     "cardOrder": 19
+    },
+    "kind": "too-early",
+    "score": -30,
+    "reason": "It was clued, but it could still be red 3, red 5. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
+   },
+   {
+    "action": {
+     "type": "play",
+     "cardOrder": 14
+    },
+    "kind": "too-early",
+    "score": -30,
+    "reason": "It was clued, but it could still be rainbow 3, rainbow 4, rainbow 5. Wait until it is surely playable.",
+    "rules": [
+     3
+    ]
+   },
+   {
+    "action": {
+     "type": "discard",
+     "cardOrder": 19
+    },
+    "kind": "bad-discard",
+    "score": -30,
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "discard",
+     "cardOrder": 15
+    },
+    "kind": "bad-discard",
+    "score": -30,
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "discard",
+     "cardOrder": 14
+    },
+    "kind": "bad-discard",
+    "score": -30,
+    "reason": "Throws away a clued card.",
+    "rules": [
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "play",
+     "cardOrder": 37
+    },
+    "kind": "blind-play",
+    "score": -40,
+    "reason": "Blind play with no clue or bridge asking for it.",
+    "rules": [
+     4
+    ]
+   },
+   {
+    "action": {
+     "type": "play",
+     "cardOrder": 15
+    },
+    "kind": "gamble",
+    "score": -40,
+    "reason": "About 33% to be playable. Not something the conventions ask for.",
+    "rules": [
+     3
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 1,
+     "clue": {
+      "kind": "suit",
+      "suit": "purple"
+     }
+    },
+    "kind": "bad-clue",
+    "score": -45,
+    "reason": "player 1 would focus the purple 1, but the clue doesn't fit a play or a save. Worse, someone who can’t see their own cards could read it as asking them for a blind play.",
+    "rules": [
+     5
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 1,
+     "clue": {
+      "kind": "suit",
+      "suit": "green"
+     }
+    },
+    "kind": "bad-clue",
     "score": -60,
-    "reason": "player 2 would play the yellow 1 right away and strike.",
+    "reason": "player 1 would play the green 1 right away and strike.",
+    "rules": [
+     5
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 1,
+     "clue": {
+      "kind": "suit",
+      "suit": "blue"
+     }
+    },
+    "kind": "bad-clue",
+    "score": -60,
+    "reason": "player 1 would play the blue 2 right away and strike.",
+    "rules": [
+     5
+    ]
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 1,
+     "clue": {
+      "kind": "rank",
+      "rank": 2
+     }
+    },
+    "kind": "bad-clue",
+    "score": -60,
+    "reason": "player 1 would play the blue 2 right away and strike.",
     "rules": [
      5
     ]
    }
   ],
-  "verified": "the green 1 was played afterwards. Played out over the next 8 turns: the answer averages 3.0 points, the best other move 2.7."
+  "verified": "the blue 3 was played afterwards. Played out over the next 8 turns: the answer averages 1.7 points, the best other move 1.8."
  },
  {
   "id": "2p-rainbow-s42012-t5",
