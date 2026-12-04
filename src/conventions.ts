@@ -286,13 +286,15 @@ export function heldByInference(state: GameState, p: number): Array<CardId & { b
 }
 
 /** How the bluff seat answered a clue, judged from the public history. */
-export function bluffOutcome(state: GameState, note: ClueNote): 'bluff' | 'connected' | 'declined' | 'pending' | null {
+export function bluffOutcome(state: GameState, note: ClueNote, actual?: CardId): 'bluff' | 'connected' | 'declined' | 'pending' | null {
   const seat = note.bluffSeat;
   if (seat === null) return null;
   const first = state.history.slice(note.historyIndex + 1).find((h) => h.player === seat);
   if (!first) return 'pending';
   if (first.type !== 'play' || first.card.order !== note.newestAtClue[seat] || !first.success) return 'declined';
   const card = first.card;
+  // Someone who can see the clued card judges by the real card.
+  if (actual) return actual.suit === card.suit && actual.rank > card.rank ? 'connected' : 'bluff';
   return note.allowed.some((id) => id.suit === card.suit && id.rank > card.rank) ? 'connected' : 'bluff';
 }
 
@@ -427,7 +429,7 @@ export function committedCards(state: GameState, notes: Map<number, ClueNote>): 
   for (const [o, note] of notes) {
     if (note.unclear || note.sameAs !== undefined) continue;
     if (!state.hands[note.target]!.includes(o)) continue;
-    if (bluffOutcome(state, note) === 'bluff') continue; // it was a bluff: nothing is owed
+    if (bluffOutcome(state, note, note.target === VIEWER ? undefined : state.cards[o]!) === 'bluff') continue; // it was a bluff: nothing is owed
     // What the clued card could be: the real card, unless it's in the viewer's own hand.
     const waitings = note.target === VIEWER ? liveOptions(state, note) : note.allowed.some((a) => sameId(a, state.cards[o]!)) ? [state.cards[o]!] : [];
     for (const waiting of waitings) {
@@ -842,7 +844,7 @@ export function bridgeDuty(state: GameState, notes: Map<number, ClueNote>): Brid
       if (!note.allowed.some((a) => sameId(a, card))) continue;
       if (isSave(state, note.meaning, note.clue, card)) continue;
       // After a bluff the clued card is known to be one away: nobody bridges it.
-      if (bluffOutcome(state, note) === 'bluff') continue;
+      if (bluffOutcome(state, note, card) === 'bluff') continue;
 
       const mine = note.newestAtClue[me];
       if (!holds(me, mine)) continue; // that card has been played or discarded since
@@ -1387,7 +1389,9 @@ export function recommend(state: GameState): ScoredMove[] {
       //    so you discard and leave the clue to them (it can't beat your own discard);
       //  - otherwise, if it isn't urgent and you have a play, you play and leave it to them.
       const between = Array.from({length: distance - 1}, (_, i) => (me + 1 + i) % n);
-      const q = (me + 1) % n;
+      // Anyone between you and the receiver who'd otherwise be idle with a useful chop card can
+      // give this clue on their turn instead of discarding.
+      const q = between.find((x) => exposedChop(state, x) && !hasKnownPlay(x)) ?? (me + 1) % n;
       const urgent = r.focus === chopOf(state, t) || isCritical(state, focus);
       if (distance >= 2 && state.clueTokens < state.config.maxClueTokens && exposedChop(state, q) && !hasKnownPlay(q)) {
         const myDiscard = 25 + 5 * (state.config.maxClueTokens - state.clueTokens);

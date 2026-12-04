@@ -132,3 +132,18 @@ test('codes come from the position and archived positions rebuild exactly', asyn
     assert.deepEqual(replay(back.setup, back.actions).hands, replay(p.setup, p.actions).hands, 'same position');
   }
 });
+
+test('WR-T48PE9: leave the clue to an idle in-between player; a visible non-connecting blind play is a bluff', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { puzzleFromArchive, RAINBOW_VARIANT, replay, recommend, applyAction } = await import('../src/index.ts');
+  const arc = JSON.parse(readFileSync(new URL('../app/archive.json', import.meta.url), 'utf8'));
+  const p = puzzleFromArchive('WR-T48PE9', arc['WR-T48PE9'], { rainbow: RAINBOW_VARIANT });
+  let g = replay(p.setup, p.actions.slice(0, 7));
+  const top = recommend(g)[0]!;
+  assert.equal(top.kind, 'discard-chop'); // P1 can clue P2's green 1 instead of losing the yellow 4
+  g = applyAction(g, top.action);
+  for (let k = 0; k < 3; k++) g = applyAction(g, recommend(g)[0]!.action);
+  // P2's green 1 answered P1's 3 clue on the rainbow 3: P3 sees it didn't connect, so no blind play.
+  assert.notEqual(recommend(g)[0]!.kind, 'bridge-play');
+  assert.equal(g.strikes, 0);
+});
