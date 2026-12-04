@@ -1,6 +1,7 @@
 [
  {
   "id": "3p-std-s30001-t20",
+  "code": "WR-TEBSTR",
   "setup": {
    "numPlayers": 3,
    "config": {
@@ -727,6 +728,7 @@
  },
  {
   "id": "3p-std-s30001-t33",
+  "code": "WR-SXZCKZ",
   "setup": {
    "numPlayers": 3,
    "config": {
@@ -1533,6 +1535,7 @@
  },
  {
   "id": "4p-std-s30002-t14",
+  "code": "WR-AGH3HF",
   "setup": {
    "numPlayers": 4,
    "config": {
@@ -2315,6 +2318,7 @@
  },
  {
   "id": "4p-std-s30002-t22",
+  "code": "WR-7FPYJE",
   "setup": {
    "numPlayers": 4,
    "config": {
@@ -3114,6 +3118,7 @@
  },
  {
   "id": "2p-std-s30003-t58",
+  "code": "WR-AHBTMP",
   "setup": {
    "numPlayers": 2,
    "config": {
@@ -3987,6 +3992,7 @@
  },
  {
   "id": "3p-std-s30004-t19",
+  "code": "WR-YW8RG9",
   "setup": {
    "numPlayers": 3,
    "config": {
@@ -4717,6 +4723,7 @@
  },
  {
   "id": "4p-std-s30005-t11",
+  "code": "WR-KSAF3G",
   "setup": {
    "numPlayers": 4,
    "config": {
@@ -5431,6 +5438,7 @@
  },
  {
   "id": "3p-std-s30007-t17",
+  "code": "WR-QFMNE5",
   "setup": {
    "numPlayers": 3,
    "config": {
@@ -6127,6 +6135,7 @@
  },
  {
   "id": "4p-std-s30008-t15",
+  "code": "WR-36NV4U",
   "setup": {
    "numPlayers": 4,
    "config": {
@@ -6877,6 +6886,7 @@
  },
  {
   "id": "4p-std-s30008-t28",
+  "code": "WR-ASAZC6",
   "setup": {
    "numPlayers": 4,
    "config": {
@@ -7731,6 +7741,7 @@
  },
  {
   "id": "3p-std-s30010-t35",
+  "code": "WR-HNAFHT",
   "setup": {
    "numPlayers": 3,
    "config": {
@@ -8343,6 +8354,7 @@
  },
  {
   "id": "3p-std-s30010-t52",
+  "code": "WR-63AYF5",
   "setup": {
    "numPlayers": 3,
    "config": {
@@ -9223,6 +9235,7 @@
  },
  {
   "id": "4p-std-s30011-t10",
+  "code": "WR-QSBBZG",
   "setup": {
    "numPlayers": 4,
    "config": {
@@ -9951,6 +9964,7 @@
  },
  {
   "id": "4p-std-s30011-t22",
+  "code": "WR-XXB536",
   "setup": {
    "numPlayers": 4,
    "config": {
@@ -10460,6 +10474,7 @@
  },
  {
   "id": "3p-std-s30013-t29",
+  "code": "WR-FX7ZNP",
   "setup": {
    "numPlayers": 3,
    "config": {
@@ -11251,6 +11266,7 @@
  },
  {
   "id": "3p-std-s30013-t35",
+  "code": "WR-326D2R",
   "setup": {
    "numPlayers": 3,
    "config": {
@@ -11853,6 +11869,7 @@
  },
  {
   "id": "4p-std-s30014-t12",
+  "code": "WR-QKXXJB",
   "setup": {
    "numPlayers": 4,
    "config": {
@@ -12584,6 +12601,7 @@
  },
  {
   "id": "4p-std-s30014-t20",
+  "code": "WR-S5Y52C",
   "setup": {
    "numPlayers": 4,
    "config": {
@@ -13349,6 +13367,7 @@
  },
  {
   "id": "3p-std-s30016-t54",
+  "code": "WR-XMXCR9",
   "setup": {
    "numPlayers": 3,
    "config": {
@@ -14294,6 +14313,7 @@
  },
  {
   "id": "3p-std-s30019-t42",
+  "code": "WR-SYPRGM",
   "setup": {
    "numPlayers": 3,
    "config": {
@@ -15144,6 +15164,7 @@
  },
  {
   "id": "3p-std-s30022-t8",
+  "code": "WR-TDDQZW",
   "setup": {
    "numPlayers": 3,
    "config": {
@@ -15851,6 +15872,7 @@
  },
  {
   "id": "3p-std-s30022-t38",
+  "code": "WR-FG79JC",
   "setup": {
    "numPlayers": 3,
    "config": {
@@ -16707,6 +16729,7 @@
  },
  {
   "id": "4p-std-s30023-t10",
+  "code": "WR-ZE98KK",
   "setup": {
    "numPlayers": 4,
    "config": {
@@ -17414,6 +17437,7 @@
  },
  {
   "id": "4p-std-s30023-t18",
+  "code": "WR-74UEU8",
   "setup": {
    "numPlayers": 4,
    "config": {
@@ -17883,6 +17907,7 @@
  },
  {
   "id": "3p-std-s30025-t15",
+  "code": "WR-JQCDZS",
   "setup": {
    "numPlayers": 3,
    "config": {
@@ -18548,6 +18573,7 @@
  },
  {
   "id": "3p-std-s30025-t28",
+  "code": "WR-XXMR7F",
   "setup": {
    "numPlayers": 3,
    "config": {
@@ -19299,6 +19325,7 @@
  },
  {
   "id": "4p-std-s30026-t24",
+  "code": "WR-229WGK",
   "setup": {
    "numPlayers": 4,
    "config": {
@@ -19810,6 +19837,7 @@
  },
  {
   "id": "3p-std-s30028-t25",
+  "code": "WR-4S59AW",
   "setup": {
    "numPlayers": 3,
    "config": {
@@ -20582,6 +20610,7 @@
  },
  {
   "id": "4p-std-s30029-t15",
+  "code": "WR-888S9E",
   "setup": {
    "numPlayers": 4,
    "config": {
@@ -21389,6 +21418,7 @@
  },
  {
   "id": "3p-std-s30031-t20",
+  "code": "WR-A3B8NR",
   "setup": {
    "numPlayers": 3,
    "config": {

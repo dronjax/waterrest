@@ -1348,6 +1348,11 @@ export function recommend(state: GameState): ScoredMove[] {
         score += 19; // above an urgent save, keeping the play clue's own value
         why.push(`it keeps them busy playing, so the ${cardName(state.cards[tChop]!)} on their chop is safe for now`);
       }
+      // A last copy on the next player's chop, and they have nothing else to do: this clue is a
+      // save as well as a play, and just as urgent. It comes before your own plays, which can wait.
+      const urgentRescue = tChop !== null && r.focus === tChop && distance === 1 && !hasKnownPlay(t) &&
+        isCritical(state, state.cards[tChop]!) && !isTrash(state, state.cards[tChop]!);
+      if (urgentRescue) why.push(`it's the last copy and they'd discard it next: as urgent as a save`);
       if (tChop !== null && exposedChop(state, t)) {
         if (r.focus === tChop && distance === 1 && isPlayable(state, state.cards[tChop]!) && !hasKnownPlay(t)) {
           // They'd discard the only visible copy of a playable card next: clue it now. Letting it go
@@ -1399,6 +1404,8 @@ export function recommend(state: GameState): ScoredMove[] {
         score += 10;
         why.push('it also saves a critical chop card');
       }
+      // Urgent: above your own plays and an ordinary save, keeping this clue's own value as the tie-break.
+      if (urgentRescue) score = 93 + score / 100;
       return { action: a, kind: 'play-clue', score, reason: `${label} gets the ${focusName}: ${why.join('; ')}.` };
     }
 
