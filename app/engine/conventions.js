@@ -575,18 +575,6 @@ export function bridgeDuty(state, notes) {
     const me = state.currentPlayer;
     /** Still holding this card, unclued? */
     const holds = (p, o) => o != null && state.hands[p].includes(o) && !state.knowledge[o].clued;
-    // A self-bridge clue in my own hand: blind-play the card that was my newest when it was given.
-    for (const o of state.hands[me]) {
-        const note = notes.get(o);
-        if (!note || !note.selfBridge || note.target !== me || note.unclear)
-            continue;
-        const mine = note.newestAtClue[me];
-        if (!holds(me, mine))
-            continue; // already played it
-        const first = note.allowed[0];
-        const needed = { suit: first.suit, rank: ((note.stacksAtClue[first.suit] ?? 0) + 1) };
-        return { needed, cardOrder: mine, waitingCard: o, waitingHolder: me, maybeBluff: false, self: true };
-    }
     for (let p = 0; p < state.config.numPlayers; p++) {
         if (p === me)
             continue;
@@ -628,6 +616,19 @@ export function bridgeDuty(state, notes) {
                 return { needed, cardOrder: mine, waitingCard: o, waitingHolder: p, maybeBluff: note.bluffSeat === me };
             }
         }
+    }
+    // A self-bridge in my own hand comes after bridges others can see: those are certain,
+    // while my self-bridge is a last-resort reading of my own clue.
+    for (const o of state.hands[me]) {
+        const note = notes.get(o);
+        if (!note || !note.selfBridge || note.target !== me || note.unclear)
+            continue;
+        const mine = note.newestAtClue[me];
+        if (!holds(me, mine))
+            continue; // already played it
+        const first = note.allowed[0];
+        const needed = { suit: first.suit, rank: ((note.stacksAtClue[first.suit] ?? 0) + 1) };
+        return { needed, cardOrder: mine, waitingCard: o, waitingHolder: me, maybeBluff: false, self: true };
     }
     return null;
 }
@@ -680,7 +681,7 @@ export function recommend(state) {
                         kind: 'bridge',
                         score: 95,
                         reason: `Your clued card can't be playable and nobody else can start its bridge, so the first missing card ` +
-                            `must be ${info.slot === 0 ? 'your newest card (slot 1)' : `the card that was your newest when the clue was given (now slot ${info.slot + 1})`}. ` +
+                            `must be ${info.slot === 0 ? 'your newest card (slot 1)' : `your newest card when the clue was given that wasn't already promised to another bridge (now slot ${info.slot + 1})`}. ` +
                             `Blind-play it.`,
                     };
                 }
@@ -692,7 +693,7 @@ export function recommend(state) {
                         `${cardName(duty.needed)} first. Nobody else shows it, so it must be ` +
                         (info.slot === 0
                             ? 'your newest card (slot 1).'
-                            : `the card that was your newest when the clue was given (now slot ${info.slot + 1}).`) +
+                            : `your newest card when the clue was given that wasn't already promised to another bridge (now slot ${info.slot + 1}).`) +
                         (duty.maybeBluff ? " You're right after the clue giver, so it may also be a bluff." : ''),
                 };
             }
@@ -969,6 +970,13 @@ export function recommend(state) {
             // Discard management: protect a useful chop card nobody else holds a copy of,
             // or keep the next player busy with a play so they don't discard it.
             const tChop = chopOf(state, t);
+            // A play keeps them busy, so they won't discard a last copy on their chop this turn:
+            // the save can wait, and this clue gets cards played as well.
+            if (tChop !== null && distance === 1 && receiverWillPlay && !hasKnownPlay(t) &&
+                !r.touched.includes(tChop) && isCritical(state, state.cards[tChop]) && !isTrash(state, state.cards[tChop])) {
+                score += 19; // above an urgent save, keeping the play clue's own value
+                why.push(`it keeps them busy playing, so the ${cardName(state.cards[tChop])} on their chop is safe for now`);
+            }
             if (tChop !== null && exposedChop(state, t)) {
                 if (r.focus === tChop && distance === 1 && isPlayable(state, state.cards[tChop]) && !hasKnownPlay(t)) {
                     // They'd discard the only visible copy of a playable card next: clue it now. Letting it go

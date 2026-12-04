@@ -235,6 +235,15 @@ test('after the opening, a second 1 touched with the focus is read as the same c
   assert.equal(find(recommend(h), clue(1, 1)).kind, 'bad-clue');
 });
 
+test('a play clue that keeps the next player busy beats saving their chop right now', () => {
+  // P1's chop is a yellow 5, and they hold two playable 1s: a 1 clue keeps them playing.
+  const g = game([P0, ['y5', 'p3', 'g4', 'y1', 'b1']]);
+  const one = find(recommend(g), clue(1, 1));
+  assert.equal(one.kind, 'play-clue');
+  assert.match(one.reason, /busy playing/);
+  assert.ok(one.score > find(recommend(g), clue(1, 5)).score);
+});
+
 test('save: in multicolor, any color clue on a rainbow chop card is a save', () => {
   const g = game([P0, ['m3', 'y3', 'g3', 'b3', 'p4']], MULTICOLOR_VARIANT, 6);
   assert.equal(find(recommend(g), clue(1, 'red')).kind, 'save');
