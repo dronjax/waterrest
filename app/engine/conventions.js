@@ -248,6 +248,11 @@ export function liveOptions(state, note) {
     });
 }
 /** True if a card in a hand would be played next by its holder: it is clued, or is their newest unclued card. */
+/** How many turns ago this card was drawn (the starting hand counts from turn 0). */
+function turnsHeld(state, order) {
+    const i = state.history.findIndex((h) => h.type !== 'clue' && h.drew === order);
+    return i < 0 ? state.history.length : state.history.length - (i + 1);
+}
 /**
  * Cards already promised as blind plays for earlier bridges that haven't happened yet.
  * Set while reading clues and scoring moves: a player's next bridge then comes from
@@ -431,24 +436,22 @@ export function readClue(before, after, target, clue, hidden = []) {
     let focus;
     let focusMargin = 1;
     // A number clue touching the chop focuses it only if the chop card could be a save.
-    // Otherwise a number clue focuses the newest touched card, and a color clue the card
-    // most likely to be playable (ties: newest).
+    // Otherwise the focus is the card most likely to be playable, counting that older cards
+    // teammates passed over are less likely (usually the newest; ties: newest).
     const chopSave = (clue.kind === 'rank' || namesUniqueSuit(after, clue)) && chop !== null && newlyTouched.includes(chop) &&
         knowledgeCandidates(after, chop, viewHidden).some((c) => isSave(after, 'play-or-save', clue, c.id));
     if (chopSave) {
         focus = chop;
-    }
-    else if (clue.kind === 'rank') {
-        // A number play clue focuses the newest card it newly touches: a freshly drawn card is
-        // likely to be what the giver means, and it keeps the reading predictable.
-        focus = newlyTouched[0];
     }
     else {
         const odds = newlyTouched.map((o) => {
             const cands = knowledgeCandidates(after, o, viewHidden);
             const total = cands.reduce((n, c) => n + c.weight, 0);
             const good = cands.filter((c) => reachable(c.id)).reduce((n, c) => n + c.weight, 0);
-            return total > 0 ? good / total : 0;
+            // A card that has sat in the hand while teammates chose not to clue it is less likely to
+            // be playable: halve its odds for each full round it has been passed over.
+            const rounds = Math.floor(turnsHeld(before, o) / before.config.numPlayers);
+            return total > 0 ? (good / total) * 0.5 ** rounds : 0;
         });
         let bestIndex = 0;
         odds.forEach((p, i) => {
