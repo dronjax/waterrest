@@ -3,7 +3,8 @@
 // Usage: npm run build:app   (after generating puzzles into samples/)
 import { execSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import type { Puzzle } from '../src/index.ts';
+import { encodeActions, positionCode } from '../src/index.ts';
+import type { ArchivedPosition, Puzzle } from '../src/index.ts';
 
 rmSync('app/engine', { recursive: true, force: true });
 execSync('npx tsc -p tsconfig.app.json', { stdio: 'inherit' });
@@ -23,6 +24,25 @@ for (const d of [...new Set(all.map((p) => p.difficulty))].sort()) {
   const lists = [...by.values()];
   while (lists.some((l) => l.length)) for (const l of lists) if (l.length) out.push(l.shift()!);
 }
+// Codes come from the position; every published position goes into the archive (append-only),
+// so a code keeps opening the same position after the puzzles are regenerated.
+mkdirSync('archive', { recursive: true });
+const archivePath = 'archive/positions.json';
+const archive: Record<string, ArchivedPosition> = (() => {
+  try { return JSON.parse(readFileSync(archivePath, 'utf8')); } catch { return {}; }
+})();
+const codes = new Set<string>();
+for (const p of out) {
+  p.code = positionCode(p.id, p.actions);
+  if (codes.has(p.code)) throw new Error(`two puzzles share the code ${p.code}`);
+  codes.add(p.code);
+  const entry = { i: p.id, a: encodeActions(p.actions), v: p.viewer };
+  const old = archive[p.code];
+  if (old && (old.i !== entry.i || old.a !== entry.a)) throw new Error(`code ${p.code} already names another position`);
+  archive[p.code] = entry;
+}
+writeFileSync(archivePath, JSON.stringify(archive, null, 0).replace(/},"/g, '},\n"'));
+writeFileSync('app/archive.json', JSON.stringify(archive));
 writeFileSync('app/puzzles.json', JSON.stringify(out));
 
 const pwa = `<link rel="manifest" href="manifest.webmanifest">

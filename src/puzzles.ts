@@ -48,6 +48,10 @@ export interface Puzzle {
   /** The answer and the moves that followed in the real game, up to where it paid off (at most 4 rounds). */
   future: Action[];
   source: { seed: number; turn: number };
+  /** Short code for links and reports, from the position itself (see positionCode). */
+  code?: string;
+  /** No longer in the puzzle set: rebuilt from the archive and graded by today's rules. */
+  retired?: boolean;
 }
 
 export interface GenerateOptions {
@@ -347,6 +351,7 @@ export function generatePuzzles(opts: GenerateOptions): Puzzle[] {
       const span = Math.min(Math.max(payoffAt, 0) + 1, numPlayers * 4);
       puzzles.push({
         id: `${numPlayers}p-${tag}-s${seed}-t${t + 1}`,
+        code: positionCode(`${numPlayers}p-${tag}-s${seed}-t${t + 1}`, before),
         setup,
         actions: before,
         future: actions.slice(t, t + span),
@@ -408,4 +413,92 @@ export function renderPuzzle(p: Puzzle, opts: { showAnswer?: boolean; logLines?:
     for (const m of wrong) out.push(`  ✗ ${describeAction(s, m.action)}: ${m.reason}`);
   }
   return out.join('\n');
+}
+
+
+// ---------------------------------------------------------------- codes and archive
+// A puzzle's code comes from the position: the deal and every move so far. The same
+// position always gets the same code, even after the puzzles are regenerated, and the
+// archive keeps every position ever published so old codes keep working.
+
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+/** FNV-1a hash of a string, as a WR-XXXXX code (older codes: 5 characters; position codes: 6). */
+export function codeOf(text: string, length = 5): string {
+  let h = 2166136261;
+  for (const ch of text) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  let out = '';
+  // Past 5 characters the 32-bit hash runs out, so mix in a second pass for the rest.
+  let h2 = h ^ 0x9e3779b9;
+  for (const ch of text) { h2 = Math.imul(h2 ^ ch.charCodeAt(0), 0x85ebca6b) >>> 0; }
+  for (let i = 0; i < length; i++) {
+    const src = i < 5 ? h : h2;
+    out += CODE_CHARS[src % CODE_CHARS.length];
+    if (i < 5) h = Math.floor(h / CODE_CHARS.length); else h2 = Math.floor(h2 / CODE_CHARS.length);
+  }
+  return 'WR-' + out;
+}
+
+const SUIT_CH: Record<string, string> = { red: 'r', yellow: 'y', green: 'g', blue: 'b', purple: 'p', rainbow: 'm' };
+const CH_SUIT: Record<string, string> = Object.fromEntries(Object.entries(SUIT_CH).map(([k, v]) => [v, k]));
+
+/** Compact text for a list of moves: p12 (play card 12), d7 (discard), c1r3 / c2sg (clue). */
+export function encodeActions(actions: Action[]): string {
+  return actions.map((a) =>
+    a.type === 'clue'
+      ? `c${a.target}${a.clue.kind === 'rank' ? 'r' + a.clue.rank : 's' + SUIT_CH[a.clue.suit]}`
+      : `${a.type === 'play' ? 'p' : 'd'}${a.cardOrder}`,
+  ).join(' ');
+}
+
+export function decodeActions(text: string): Action[] {
+  if (!text) return [];
+  return text.split(' ').map((t): Action => {
+    if (t[0] === 'p') return { type: 'play', cardOrder: +t.slice(1) };
+    if (t[0] === 'd') return { type: 'discard', cardOrder: +t.slice(1) };
+    const target = +t[1]!;
+    return t[2] === 'r'
+      ? { type: 'clue', target, clue: { kind: 'rank', rank: +t.slice(3) as never } }
+      : { type: 'clue', target, clue: { kind: 'suit', suit: CH_SUIT[t.slice(3)] as never } };
+  });
+}
+
+/** The code for a position: which deal (from the puzzle id) plus the moves so far. */
+export function positionCode(id: string, actions: Action[]): string {
+  const deal = id.replace(/-t\d+$/, '');
+  return codeOf(`${deal}|${encodeActions(actions)}`, 6);
+}
+
+/** One archived position: enough to rebuild it exactly. */
+export interface ArchivedPosition {
+  /** Puzzle id (players, variant, seed, turn): the deal comes from the seed. */
+  i: string;
+  /** The moves before the position, as encodeActions text. */
+  a: string;
+  /** The solver's seat. */
+  v: number;
+}
+
+/** Rebuilds an archived position as a puzzle, graded by today's rules. */
+export function puzzleFromArchive(code: string, e: ArchivedPosition, variants: { rainbow: GameConfig }): Puzzle {
+  const m = e.i.match(/^(\d)p-(std|rainbow)-s(\d+)-t(\d+)$/);
+  if (!m) throw new Error(`bad archived id ${e.i}`);
+  const g0 = createGame({ numPlayers: +m[1]!, seed: +m[3]!, config: m[2] === 'rainbow' ? variants.rainbow : undefined });
+  const setup: PuzzleSetup = {
+    numPlayers: g0.config.numPlayers,
+    config: g0.config,
+    deckOrder: [...g0.hands.flat(), ...g0.drawPile].sort((x, y) => x - y).map((o) => ({ suit: g0.cards[o]!.suit, rank: g0.cards[o]!.rank })),
+    startingPlayer: g0.currentPlayer,
+  };
+  const actions = decodeActions(e.a);
+  const state = replay({ ...setup }, actions);
+  const ranking = recommend(state);
+  const best = ranking[0]!;
+  const answers = ranking.filter((x) => x.kind === best.kind && x.score >= best.score - 3).map((x) => x.action);
+  return {
+    id: e.i, code, retired: true, setup, actions, viewer: e.v, category: best.kind, difficulty: 3,
+    answers, ranking, log: describeHistory(setup, actions),
+    verified: 'This position is no longer in the puzzle set, so it’s graded by today’s rules and isn’t rated.',
+    future: [], source: { seed: +m[3]!, turn: +m[4]! },
+  };
 }

@@ -134,7 +134,7 @@ async function connectBackend(){
 function record(P, verdict){
   const first = prog.done[P.id] === undefined;
   let rated = null;
-  if (first) {
+  if (first && !P.retired) {
     const s = prog.stats[P.category] ||= {t:0, c:0};
     s.t++; if (verdict === 'correct') s.c++;
     const before = prog.rating.r;
@@ -756,7 +756,7 @@ function renderPuzzle(){
   const lessonRule = ctx.kind === 'learn' ? `<details><summary>The rule</summary><ul>${lesson.L.rule.map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>` : '';
   c.innerHTML = `${head}<h2>What’s your move?</h2>
     <p class="muted">Tap one of your cards to play or discard it, or tap a teammate’s hand to give a clue.</p>
-    <p class="muted">Puzzle rating ${ratingOf(P).r}${prog.done[P.id] === undefined ? ` · you’re ${prog.rating.r}` : ' · already attempted, so not rated'}</p>
+    <p class="muted">${P.retired ? 'Retired puzzle: no longer in the set, graded by today’s rules · not rated' : `Puzzle rating ${ratingOf(P).r}${prog.done[P.id] === undefined ? ` · you’re ${prog.rating.r}` : ' · already attempted, so not rated'}`}</p>
     <div class="go"><button class="alt" data-x="timeline">Replay the game so far</button></div>
     ${lessonRule}${contextHTML(S, P.viewer, ps.log, true)}`;
   c.querySelectorAll('[data-x]').forEach(b => b.onclick = () => resultAction(b.dataset.x));
@@ -1210,11 +1210,25 @@ function route(){
     mode = 'puzzles';
     const code = h.toUpperCase();
     if (byCode.has(code)) { filter = 'all'; openPuzzle(all, all.indexOf(byCode.get(code)), {kind:'browse'}); return; }
+    // Not in today's set: an older code. Rebuild that exact position from the archive.
+    if (/^WR-[A-Z0-9]{5,6}$/.test(code)) { openArchived(code); return; }
     const i = filtered().findIndex(p => p.id === h);
     if (i >= 0) { openPuzzle(filtered(), i, {kind:'browse'}); return; }
   }
   render(); scrollTo({top: 0});
   if (mode === 'play') botTurn();
+}
+
+let archive = null;
+async function openArchived(code){
+  try {
+    archive ||= await (await fetch('archive.json')).json();
+    const e = archive[code];
+    if (!e) { render(); toast?.(`No puzzle ${code}`); return; }
+    const P = H.puzzleFromArchive(code, e, {rainbow: H.RAINBOW_VARIANT});
+    filter = 'all';
+    openPuzzle([P], 0, {kind:'browse'});
+  } catch { render(); }
 }
 
 addEventListener('hashchange', () => { closeHistory(); route(); });
@@ -1246,7 +1260,7 @@ async function start(){
   const reader = res.body.getReader(); const parts = []; let got = 0;
   for (;;) { const {done, value} = await reader.read(); if (done) break; parts.push(value); got += value.length; $('sub').textContent = `Loading puzzles… ${(got / 1024) | 0} KB${total ? ` of ${(total / 1024) | 0} KB` : ''}`; }
   all = JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
-  for (const p of all) { p.code = puzzleCode(p.id); byCode.set(p.code, p); }
+  for (const p of all) { p.code = p.code || puzzleCode(p.id); byCode.set(p.code, p); }
   if (byCode.size !== all.length) console.warn('Two puzzles share a code');
   checkBadges(true);
   route();

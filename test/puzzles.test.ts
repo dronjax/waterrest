@@ -116,3 +116,19 @@ test('shipped puzzles: every history move is what the current bot would play', a
     }
   }
 });
+
+test('codes come from the position and archived positions rebuild exactly', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { positionCode, encodeActions, decodeActions, puzzleFromArchive } = await import('../src/puzzles.ts');
+  const { RAINBOW_VARIANT, replay } = await import('../src/engine.ts');
+  const all = JSON.parse(readFileSync(new URL('../app/puzzles.json', import.meta.url), 'utf8'));
+  const archive = JSON.parse(readFileSync(new URL('../app/archive.json', import.meta.url), 'utf8'));
+  for (const p of all.filter((_: unknown, i: number) => i % 25 === 0)) {
+    assert.equal(p.code, positionCode(p.id, p.actions), 'the code is the position');
+    assert.deepEqual(decodeActions(encodeActions(p.actions)), p.actions);
+    const e = archive[p.code];
+    assert.ok(e, `${p.code} is archived`);
+    const back = puzzleFromArchive(p.code, e, { rainbow: RAINBOW_VARIANT });
+    assert.deepEqual(replay(back.setup, back.actions).hands, replay(p.setup, p.actions).hands, 'same position');
+  }
+});

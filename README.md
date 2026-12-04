@@ -85,3 +85,17 @@ npm run puzzles -- --count 50 --rainbow --out samples/puzzles-rainbow.json
 npm run build:app
 npm run serve                 # http://localhost:8080
 ```
+
+
+## Puzzle codes and the archive
+
+Every puzzle has a code like `WR-KWG2JH`, made from the position itself: the deal plus
+every move so far. The same position always gets the same code, even after the puzzles
+are regenerated. `npm run build:app` adds every published position to
+`archive/positions.json` (append-only, committed), and the app ships it as
+`archive.json`. Opening a code that's no longer in the set rebuilds that exact position
+from the archive and grades it by today's rules (it isn't rated).
+
+Codes published before this change (five characters, like `WR-6SG5S`) were a hash of the
+puzzle id; `scripts/backfill-archive.ts` added all of them from the git history, each
+pointing at the most recent position it showed.
