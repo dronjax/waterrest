@@ -320,8 +320,8 @@ test('bridge: the player holding the missing card plays their newest card', () =
   g = applyAction(g, play(14));
   assert.equal(g.stacks.red, 1);
 
-  // Player 0 does something unrelated, then player 1 knows the red card is the 2.
-  g = applyAction(g, clue(2, 'green'));
+  // Player 0 does something unrelated (re-touches the red card), then player 1 knows it's the 2.
+  g = applyAction(g, clue(1, 'red'));
   const [again] = recommend(g);
   assert.equal(again!.kind, 'play');
   assert.deepEqual(again!.action, play(9));

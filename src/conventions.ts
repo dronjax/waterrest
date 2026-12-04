@@ -336,7 +336,7 @@ export function liveOptions(state: GameState, note: ClueNote): CardId[] {
     for (let p = 0; p < state.config.numPlayers; p++) {
       if (p === note.target || p === note.giver) continue;
       for (const o of state.hands[p]!) {
-        if (!sameId(state.cards[o]!, needed)) continue;
+        if (!cardIs(state, p, o, needed)) continue;
         if (state.knowledge[o]!.clued) return true; // a clued bridge card will be played
         if (o === note.newestAtClue[p]) {
           if (!actedSince(p)) return true; // reverse: wait and see if they bridge
@@ -364,6 +364,18 @@ function turnsHeld(state: GameState, order: number): number {
  */
 let COMMITTED = new Set<number>();
 
+/**
+ * Whose point of view the readings are worked out from. That player can't see their own
+ * cards, so wherever a reading would depend on one of them, it only counts as possible.
+ */
+let VIEWER: number | null = null;
+
+/** Is card `o` (held by `owner`) the card `id`, as far as the current viewer can tell? */
+function cardIs(state: GameState, owner: number, o: number, id: CardId): boolean {
+  if (owner === VIEWER) return knowledgeCandidates(state, o, [owner]).some((c) => sameId(c.id, id));
+  return sameId(state.cards[o]!, id);
+}
+
 /** The newest unclued card not already promised as a blind play. */
 export function bridgeSlot(state: GameState, player: number): number | null {
   return state.hands[player]!.find((o) => !state.knowledge[o]!.clued && !COMMITTED.has(o)) ?? null;
@@ -375,15 +387,25 @@ export function committedCards(state: GameState, notes: Map<number, ClueNote>): 
   for (const [o, note] of notes) {
     if (note.unclear || note.sameAs !== undefined) continue;
     if (!state.hands[note.target]!.includes(o)) continue;
-    const waiting = state.cards[o]!;
-    if (!note.allowed.some((a) => sameId(a, waiting))) continue;
-    const top = state.stacks[waiting.suit] ?? 0;
-    for (let q = 0; q < state.config.numPlayers; q++) {
-      if (q === note.giver || (q === note.target && !note.selfBridge)) continue;
-      const x = note.newestAtClue[q];
-      if (x === null || x === undefined || !state.hands[q]!.includes(x) || state.knowledge[x]!.clued) continue;
-      const c = state.cards[x]!;
-      if (c.suit === waiting.suit && c.rank > top && c.rank < waiting.rank) out.add(x);
+    if (bluffOutcome(state, note) === 'bluff') continue; // it was a bluff: nothing is owed
+    // What the clued card could be: the real card, unless it's in the viewer's own hand.
+    const waitings = note.target === VIEWER ? liveOptions(state, note) : note.allowed.some((a) => sameId(a, state.cards[o]!)) ? [state.cards[o]!] : [];
+    for (const waiting of waitings) {
+      if (isSave(state, note.meaning, note.clue, waiting)) continue; // a saved card waits on nobody
+      const top = state.stacks[waiting.suit] ?? 0;
+      for (let q = 0; q < state.config.numPlayers; q++) {
+        if (q === note.giver || (q === note.target && !note.selfBridge)) continue;
+        const x = note.newestAtClue[q];
+        if (x === null || x === undefined || !state.hands[q]!.includes(x) || state.knowledge[x]!.clued) continue;
+        for (let rk = top + 1; rk < waiting.rank; rk++) {
+          const id: CardId = { suit: waiting.suit, rank: rk as Rank };
+          if (!cardIs(state, q, x, id)) continue;
+          // My own card only counts as promised if nobody else visibly holds what's needed.
+          if (q === VIEWER && state.hands.some((h, p) => p !== q && p !== note.giver && h.some((y) => sameId(state.cards[y]!, id)))) continue;
+          out.add(x);
+          break;
+        }
+      }
     }
   }
   return out;
@@ -400,13 +422,16 @@ function isBridgeSource(state: GameState, player: number, order: number): boolea
 export function isBridgeable(state: GameState, id: CardId, exclude: number[]): boolean {
   const top = state.stacks[id.suit] ?? 0;
   if (id.rank <= top + 1) return false;
+  // Rule B: each missing card comes from a different player.
+  const used = new Set<number>();
   for (let r = top + 1; r < id.rank; r++) {
-    const found = state.hands.some(
-      (hand, p) =>
-        !exclude.includes(p) &&
-        hand.some((o) => sameId(state.cards[o]!, { suit: id.suit, rank: r as Rank }) && isBridgeSource(state, p, o)),
+    const p = state.hands.findIndex(
+      (hand, q) =>
+        !exclude.includes(q) && !used.has(q) &&
+        hand.some((o) => cardIs(state, q, o, { suit: id.suit, rank: r as Rank }) && isBridgeSource(state, q, o)),
     );
-    if (!found) return false;
+    if (p < 0) return false;
+    used.add(p);
   }
   return true;
 }
@@ -427,7 +452,7 @@ export function isOwnBridgeable(state: GameState, id: CardId, target: number, ac
         !used.has(x) &&
         !except.includes(x) &&
         state.knowledge[x]!.clued &&
-        (actual ? sameId(state.cards[x]!, want) : knowledgeCandidates(state, x, [target]).some((c) => sameId(c.id, want))),
+        (actual ? cardIs(state, target, x, want) : knowledgeCandidates(state, x, [target]).some((c) => sameId(c.id, want))),
     );
     if (o === undefined) return false;
     used.add(o);
@@ -442,13 +467,15 @@ export function isOwnBridgeable(state: GameState, id: CardId, target: number, ac
 export function isSelfBridgeable(state: GameState, id: CardId, exclude: number[]): boolean {
   const top = state.stacks[id.suit] ?? 0;
   if (id.rank <= top + 1) return false;
+  const used = new Set<number>();
   for (let r = top + 2; r < id.rank; r++) {
-    const found = state.hands.some(
-      (hand, p) =>
-        !exclude.includes(p) &&
-        hand.some((o) => sameId(state.cards[o]!, { suit: id.suit, rank: r as Rank }) && isBridgeSource(state, p, o)),
+    const p = state.hands.findIndex(
+      (hand, q) =>
+        !exclude.includes(q) && !used.has(q) &&
+        hand.some((o) => cardIs(state, q, o, { suit: id.suit, rank: r as Rank }) && isBridgeSource(state, q, o)),
     );
-    if (!found) return false;
+    if (p < 0) return false;
+    used.add(p);
   }
   return true;
 }
@@ -464,6 +491,7 @@ function comingAsBridge(state: GameState, notes: Map<number, ClueNote>, order: n
   for (const [o, note] of notes) {
     if (note.unclear || note.giver === holder) continue;
     if (!state.hands[note.target]!.includes(o)) continue;
+    if (note.target === VIEWER) continue; // can't see my own clued card
     const waiting = state.cards[o]!;
     if (waiting.suit !== card.suit || waiting.rank <= card.rank) continue;
     if (!note.allowed.some((a) => sameId(a, waiting))) continue;
@@ -513,6 +541,24 @@ export function readClue(
   target: number,
   clue: Clue,
   hidden: number[] = [],
+): ClueReading {
+  // The first hidden player (other than the receiver) is whose point of view this is.
+  const prev = VIEWER;
+  const v = hidden.find((h) => h !== target);
+  if (v !== undefined) VIEWER = v;
+  try {
+    return readClueFrom(before, after, target, clue, hidden);
+  } finally {
+    VIEWER = prev;
+  }
+}
+
+function readClueFrom(
+  before: GameState,
+  after: GameState,
+  target: number,
+  clue: Clue,
+  hidden: number[],
 ): ClueReading {
   const giver = before.currentPlayer;
   const last = after.history.at(-1);
@@ -584,7 +630,11 @@ export function readClue(
   const seat = (giver + 1) % after.config.numPlayers;
   const seatNewest = seat === target ? null : newestUnclued(before, seat);
   const seatCard = seatNewest !== null && COMMITTED.has(seatNewest) ? null : seatNewest;
-  const bluffSeat = seatCard !== null && isPlayable(before, before.cards[seatCard]!) ? seat : null;
+  // If the seat is the viewer, they can't see that card: a bluff is possible if it could be playable.
+  const seatPlayable = seatCard !== null && (seat === VIEWER
+    ? knowledgeCandidates(before, seatCard, [seat]).some((c) => isPlayable(before, c.id))
+    : isPlayable(before, before.cards[seatCard]!));
+  const bluffSeat = seatPlayable ? seat : null;
   const oneAway = (id: CardId) => id.rank === (after.stacks[id.suit] ?? 0) + 2;
 
   // The search: every candidate gets the first explanation that fits, in order.
@@ -620,7 +670,8 @@ function historyToAction(h: HistoryEntry): Action {
 }
 
 /** Replays the game and records the convention meaning of every clue, keyed by focus card order. */
-export function analyzeGame(state: GameState): Map<number, ClueNote> {
+export function analyzeGame(state: GameState, viewer: number = state.currentPlayer): Map<number, ClueNote> {
+  VIEWER = viewer;
   const first = state.history[0];
   let g = createGame({
     numPlayers: state.config.numPlayers,
@@ -635,7 +686,7 @@ export function analyzeGame(state: GameState): Map<number, ClueNote> {
     const next = applyAction(g, historyToAction(h));
     if (h.type === 'clue') {
       COMMITTED = committedCards(g, notes);
-      const r = readClue(g, next, h.target, h.clue);
+      const r = readClue(g, next, h.target, h.clue, [viewer]);
       if (r.focus !== null) {
         const prev = notes.get(r.focus);
         let allowed = r.allowed;
@@ -1329,6 +1380,19 @@ export function recommend(state: GameState): ScoredMove[] {
     const m = scoreAction(a);
     return { ...m, rules: RULES_FOR[m.kind] };
   });
+  // A clue that fits nothing is only harmless if nobody can explain it with their own hidden
+  // cards. Perfect logicians assume every clue means something, so a player who can't see
+  // their hand might read it as asking them for a blind play. Prefer the clue nobody can read.
+  for (const m of moves) {
+    if (m.kind !== 'bad-clue' || m.score !== -25 || m.action.type !== 'clue') continue;
+    const a = m.action;
+    const after = applyAction(state, a);
+    const misread = state.hands.some((_, x) => x !== me && x !== a.target && !readClue(state, after, a.target, a.clue, [x]).unclear);
+    if (misread) {
+      m.score = -45;
+      m.reason += ' Worse, someone who can’t see their own cards could read it as asking them for a blind play.';
+    }
+  }
   // A play clue that keeps the receiver busy makes saving them unnecessary this turn, however
   // many extra cards the save would protect: rank it just above any save to that player.
   for (const busy of moves) {

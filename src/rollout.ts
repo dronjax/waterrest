@@ -36,7 +36,7 @@ export function sampleWorld(state: GameState, viewer: number, rand: () => number
   const g = structuredClone(state);
   const mine = g.hands[viewer]!;
   const pool: Card[] = [...mine, ...g.drawPile].map((o) => ({ ...state.cards[o]! }));
-  const notes = analyzeGame(state);
+  const notes = analyzeGame(state, viewer);
   // Most constrained cards first, so a consistent deal is easy to find.
   const allowed = new Map(
     mine.map((o) => [o, cardCandidates(state, o, viewer, notes, [viewer]).map((c) => `${c.id.suit}${c.id.rank}`)]),
