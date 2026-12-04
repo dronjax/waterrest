@@ -1392,11 +1392,16 @@ export function recommend(state: GameState): ScoredMove[] {
       // A play keeps them busy, so they won't discard a last copy on their chop this turn:
       // the save can wait, and this clue gets cards played as well.
       if (
-        tChop !== null && distance === 1 && readsAsDirectPlay && !hasKnownPlay(t) &&
+        tChop !== null && distance === 1 && !hasKnownPlay(t) &&
+        // A likely play keeps them off their chop too: if they wait a round to rule out a
+        // bridge from a later player, they give a clue meanwhile, then play.
+        (readsAsDirectPlay || (playable && r.explanations.every((e) => e.kind === 'direct' || e.kind === 'bridge'))) &&
         !r.touched.includes(tChop) && isCritical(state, state.cards[tChop]!) && !isTrash(state, state.cards[tChop]!)
       ) {
-        score += 19; // above an urgent save, keeping the play clue's own value
-        why.push(`it keeps them busy playing, so the ${cardName(state.cards[tChop]!)} on their chop is safe for now`);
+        score = Math.max(score + 19, 94); // above an urgent save (93), keeping the play clue's own value
+        why.push(readsAsDirectPlay
+          ? `it keeps them busy playing, so the ${cardName(state.cards[tChop]!)} on their chop is safe for now`
+          : `it gives them a likely play (they may give a clue first while a bridge is ruled out), so they won't discard the ${cardName(state.cards[tChop]!)} on their chop`);
       }
       // A last copy on the next player's chop, and they have nothing else to do: this clue is a
       // save as well as a play, and just as urgent. It comes before your own plays, which can wait.

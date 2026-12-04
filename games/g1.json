@@ -45,6 +45,17 @@
     "type": "play",
     "cardOrder": 0
    }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 2
+    }
+   },
+   "note": "P2 reads blue 2 as likely; keeps P2 off its chop"
   }
  ]
 }
