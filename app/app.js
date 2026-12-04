@@ -771,7 +771,7 @@ function renderPuzzle(){
   const lessonRule = ctx.kind === 'learn' ? `<details><summary>The rule</summary><ul>${lesson.L.rule.map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>` : '';
   c.innerHTML = `${head}<h2>What’s your move?</h2>
     <p class="muted">Tap one of your cards to play or discard it, or tap a teammate’s hand to give a clue.</p>
-    <p class="muted">${P.retired ? 'Retired puzzle: no longer in the set, graded by today’s rules · not rated' : `Puzzle rating ${ratingOf(P).r}${prog.done[P.id] === undefined ? ` · you’re ${prog.rating.r}` : ' · already attempted, so not rated'}`}</p>
+    <p class="muted">${P.retired ? 'Retired puzzle: the moves so far were played by an older version of the bots, so they may include mistakes it no longer makes. Your move is graded by today’s rules · not rated' : `Puzzle rating ${ratingOf(P).r}${prog.done[P.id] === undefined ? ` · you’re ${prog.rating.r}` : ' · already attempted, so not rated'}`}</p>
     <div class="go"><button class="alt" data-x="timeline">Replay the game so far</button></div>
     ${lessonRule}${contextHTML(S, P.viewer, ps.log, true)}`;
   c.querySelectorAll('[data-x]').forEach(b => b.onclick = () => resultAction(b.dataset.x));
