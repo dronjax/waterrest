@@ -101,6 +101,53 @@
     }
    },
    "note": "low clues: give it myself, P3 discards, blue 2 waits"
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 14
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 19
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 6
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "rank",
+     "rank": 3
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 15
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 2
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 5
+   },
+   "note": "keep a clue for P2 to bluff out P3's red 1; P1 has nothing better"
   }
  ]
 }

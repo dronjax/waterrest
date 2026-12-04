@@ -948,9 +948,27 @@ export function recommend(state: GameState): ScoredMove[] {
   const onlyMyBridge = (id: CardId, p: number) => {
     if (id.rank !== (state.stacks[id.suit] ?? 0) + 2) return false;
     const need: CardId = { suit: id.suit, rank: (id.rank - 1) as Rank };
-    return !state.hands.some((h, q) => q !== me && q !== p && h.some((x) => sameId(state.cards[x]!, need)));
+    const mine = newestUnclued(state, me);
+    // Only when my newest could be that card, and the holder can't be the one to bridge it.
+    return mine !== null && !COMMITTED.has(mine) && cardIs(state, me, mine, need) && n > 2 &&
+      !state.hands.some((h, q) => q !== me && q !== p && h.some((x) => sameId(state.cards[x]!, need)));
+  };
+  // What the receiver will actually think of the card after the clue: every option playable?
+  const receiverSeesPlay = (after: GameState, o: number, t: number) => {
+    const prev = VIEWER, prevC = COMMITTED;
+    try {
+      const ns = analyzeGame(after, t);
+      const c = cardCandidates(after, o, t, ns, [t, me]);
+      return c.length > 0 && c.every((x) => isPlayable(after, x.id));
+    } finally { VIEWER = prev; COMMITTED = prevC; }
   };
   const hasKnownPlay = (p: number) =>
+    state.hands[p]!.some((o) => {
+      const cands = cardCandidates(state, o, p, notes, [p, me]);
+      return cands.length > 0 && cands.every((c) => isPlayable(state, c.id));
+    });
+  /** Their card reads as a play once I don't bridge it this turn (for save urgency). */
+  const playsUnlessIBridge = (p: number) =>
     state.hands[p]!.some((o) => {
       const cands = cardCandidates(state, o, p, notes, [p, me]);
       return cands.some((c) => isPlayable(state, c.id)) &&
@@ -1205,7 +1223,8 @@ export function recommend(state: GameState): ScoredMove[] {
     // A bridge reading from someone after the receiver makes them wait (reverse): not a direct play.
     const reverseWait = r.explanations.some((e) => e.kind === 'bridge');
     const readsAsDirectPlay = receiverWillPlay ||
-      (isPlayable(state, focus) && !reverseWait && directReads.length > 0 && directReads.every((x) => isPlayable(after, x)));
+      (isPlayable(state, focus) && !reverseWait && directReads.length > 0 && directReads.every((x) => isPlayable(after, x)) &&
+        receiverSeesPlay(after, r.focus, t));
     // Not a strike if their own clued cards bridge it: they play those first.
     // Players between the giver and the receiver can bridge it before the receiver's turn.
     const seatsBefore = Array.from({ length: distance - 1 }, (_, i) => (me + 1 + i) % n);
@@ -1262,7 +1281,7 @@ export function recommend(state: GameState): ScoredMove[] {
         const c = cardCandidates(state, o, t, notes, [t, me]);
         return c.length > 0 && c.every((x) => isTrash(state, x.id));
       });
-      const urgent = distance === 1 && !hasKnownPlay(t) && !knownTrash;
+      const urgent = distance === 1 && !hasKnownPlay(t) && !playsUnlessIBridge(t) && !knownTrash;
       // Saving more last copies with the same clue is worth more.
       const alsoCritical = r.newlyTouched.filter((o) => o !== r.focus && isCritical(state, state.cards[o]!));
       return {
@@ -1504,6 +1523,27 @@ export function recommend(state: GameState): ScoredMove[] {
     if (misread) {
       m.score = -45;
       m.reason += ' Worse, someone who can’t see their own cards could read it as asking them for a blind play.';
+    }
+  }
+  // The last clue token: only the next player can bluff the player after them. If that
+  // player's newest card is playable and nothing promises it, keep the token for that bluff.
+  if (state.clueTokens === 1) {
+    const r1 = (a: Action, o: number) => a.type === 'clue' && applyAction(state, a).history.at(-1)!.type === 'clue' &&
+      (applyAction(state, a).history.at(-1) as { touched: number[] }).touched.includes(o);
+    const nx = (me + 1) % n, after2 = (me + 2) % n;
+    const o = after2 === me ? null : newestUnclued(state, after2);
+    const c = o === null ? null : state.cards[o]!;
+    const bluffable = c !== null && o !== null && isPlayable(state, c) && !COMMITTED.has(o) &&
+      !state.hands.some((h) => h.some((x) => state.knowledge[x]!.clued && sameId(state.cards[x]!, c)));
+    if (bluffable && n >= 4) {
+      for (const m of moves) {
+        if (m.action.type !== 'clue' || (m.kind !== 'play-clue' && m.kind !== 'fill-in-clue')) continue;
+        if (m.score >= 85) continue; // urgent
+        m.score -= 12;
+        m.reason += m.action.target === after2 && m.action.type === 'clue' && r1(m.action, o!)
+          ? ` But ${playerName(nx)} can bluff it out instead, which also tells someone else something; discard to give them the clue.`
+          : ` It spends the last clue, and ${playerName(nx)} is the only one who can bluff out ${playerName(after2)}'s ${cardName(c)}.`;
+      }
     }
   }
   // A play clue that keeps the receiver busy makes saving them unnecessary this turn, however
