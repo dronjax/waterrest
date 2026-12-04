@@ -149,7 +149,13 @@ export function liveOptions(state, note) {
         });
         // A turn spent blind-playing for another bridge doesn't count as passing on this one:
         // chains can stack, and the holder gets to this one when they're free.
-        const actedSince = (p) => state.history.slice(since + 1).some((h) => h.player === p && !(h.type === 'play' && !state.knowledge[h.card.order].clued));
+        // Playing a clued card that could have been the missing one doesn't count either: once it
+        // turns out to be something else, the holder knows the bridge is their newest card.
+        const couldBe = (o) => {
+            const k = state.knowledge[o];
+            return k.possibleSuits.includes(needed.suit) && k.possibleRanks.includes(needed.rank);
+        };
+        const actedSince = (p) => state.history.slice(since + 1).some((h) => h.player === p && !(h.type === 'play' && (!state.knowledge[h.card.order].clued || couldBe(h.card.order))));
         const needed = { suit: id.suit, rank: (top + 1) };
         let blindSource = false;
         // The receiver's own clued cards may be the bridge: they play those first.
@@ -236,6 +242,34 @@ export function isSelfBridgeable(state, id, exclude) {
     return true;
 }
 /**
+ * Is this card expected to come out as a bridge for an earlier clue? It's the next
+ * missing card for some clued card, unclued, and sits where the bridge would come from.
+ */
+function comingAsBridge(state, notes, order) {
+    const card = state.cards[order];
+    if (state.knowledge[order].clued || !isPlayable(state, card))
+        return false;
+    const holder = state.hands.findIndex((h) => h.includes(order));
+    for (const [o, note] of notes) {
+        if (note.unclear || note.giver === holder)
+            continue;
+        if (!state.hands[note.target].includes(o))
+            continue;
+        const waiting = state.cards[o];
+        if (waiting.suit !== card.suit || waiting.rank <= card.rank)
+            continue;
+        if (!note.allowed.some((a) => sameId(a, waiting)))
+            continue;
+        if (isSave(state, note.meaning, note.clue, waiting))
+            continue;
+        if (holder === note.target && !note.selfBridge)
+            continue;
+        if (note.newestAtClue[holder] === order)
+            return true;
+    }
+    return false;
+}
+/**
  * Discard management: the player's chop card is still useful, isn't the last copy
  * (that's a save), and no other copy shows in anyone else's hand.
  */
@@ -292,7 +326,11 @@ export function readClue(before, after, target, clue, hidden = []) {
     const chop = chopOf(before, target);
     let focus;
     let focusMargin = 1;
-    if (clue.kind === 'rank' && chop !== null && newlyTouched.includes(chop)) {
+    // A number clue touching the chop focuses it only if the chop card could be a save.
+    // Otherwise it's a play clue and the focus is the likeliest playable card (ties: newest).
+    const chopSave = clue.kind === 'rank' && chop !== null && newlyTouched.includes(chop) &&
+        knowledgeCandidates(after, chop, viewHidden).some((c) => isSave(after, 'play-or-save', clue, c.id));
+    if (chopSave) {
         focus = chop;
     }
     else {
@@ -369,7 +407,7 @@ export function analyzeGame(state) {
                     meaning: r.meaning,
                     allowed,
                     unclear: r.unclear,
-                    newestAtClue: g.hands.map((_, p) => newestUnclued(g, p)),
+                    newestAtClue: next.hands.map((_, p) => newestUnclued(next, p)),
                     stacksAtClue: { ...g.stacks },
                     bluffSeat: r.bluffSeat,
                     selfBridge: r.selfBridge,
@@ -651,7 +689,10 @@ export function recommend(state) {
         const direct = r.allowed.filter((x) => !r.bluffOnly.some((b) => sameId(b, x)) && (isPlayable(after, x) || !isOwnBridgeable(after, x, t, false, r.newlyTouched)));
         const receiverWillPlay = direct.length > 0 && direct.every((x) => isPlayable(after, x));
         // Not a strike if their own clued cards bridge it: they play those first.
-        if (receiverWillPlay && !isPlayable(state, focus) && !isOwnBridgeable(state, focus, t, true, r.newlyTouched)) {
+        // Players between the giver and the receiver can bridge it before the receiver's turn.
+        const seatsBefore = Array.from({ length: distance - 1 }, (_, i) => (me + 1 + i) % n);
+        const bridgedFirst = isBridgeable(state, focus, [...Array(n).keys()].filter((q) => !seatsBefore.includes(q)));
+        if (receiverWillPlay && !isPlayable(state, focus) && !bridgedFirst && !isOwnBridgeable(state, focus, t, true, r.newlyTouched)) {
             return {
                 action: a,
                 kind: 'bad-clue',
@@ -689,6 +730,14 @@ export function recommend(state) {
                 return { action: a, kind: 'bad-clue', score: -55,
                     reason: `${label} also touches the ${cardName(state.cards[dead])}. In the opening every 1 a 1 clue touches gets played: a strike.` };
             }
+        }
+        if (comingAsBridge(state, notes, r.focus)) {
+            return {
+                action: a,
+                kind: 'duplicate-clue',
+                score: 5,
+                reason: `The ${focusName} is already on its way: ${who} will blind-play it to bridge an earlier clue.`,
+            };
         }
         const holder = alreadyClued(focus, r.focus);
         if (holder >= 0) {
@@ -746,7 +795,17 @@ export function recommend(state) {
             }
             const extra = r.newlyTouched.filter((o) => o !== r.focus && isPlayable(state, state.cards[o])).length;
             const junk = r.newlyTouched.filter((o) => o !== r.focus && isTrash(state, state.cards[o])).length;
-            score += 3 * extra - 6 * junk;
+            // Other touched cards that will become playable (a bridge, or the receiver's own clued cards) are worth a little too.
+            const later = r.newlyTouched.filter((o) => {
+                if (o === r.focus)
+                    return false;
+                const c = state.cards[o];
+                return !isPlayable(state, c) && !isTrash(state, c) &&
+                    (isBridgeable(state, c, [me, t]) || isOwnBridgeable(state, c, t, true, r.newlyTouched));
+            }).length;
+            score += 3 * extra + 4 * later - 6 * junk;
+            if (later > 0)
+                why.push(`it also sets up ${later === 1 ? 'another card' : `${later} more cards`} to play later`);
             if (junk > 0)
                 why.push(`it also touches ${junk === 1 ? "a trash card" : `${junk} trash cards`}, which is noise`);
             if (distance === 1)
@@ -771,7 +830,14 @@ export function recommend(state) {
                 score -= 12;
                 why.push(`${between.map(playerName).join(' or ')} can give this clue before ${who}'s turn, and you have a play`);
             }
-            if (r.focusMargin < 0.1) {
+            // A tie between cards everyone knows the same about is certain: newest wins. Other near-ties
+            // are risky, since the giver can't see their own hand and the receiver can.
+            const sameKnowledge = (o) => {
+                const k = after.knowledge[o], kf = after.knowledge[r.focus];
+                return k.possibleSuits.join() === kf.possibleSuits.join() && k.possibleRanks.join() === kf.possibleRanks.join();
+            };
+            const certainTie = r.focusMargin <= 1e-9 && r.newlyTouched.every(sameKnowledge);
+            if (r.focusMargin < 0.1 && !certainTie) {
                 score -= 15;
                 why.push('but the focus is a close call and could be misread');
             }

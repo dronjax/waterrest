@@ -181,6 +181,18 @@ test('opening 1s: a 1 clue that touches a 1 already clued elsewhere is bad', () 
   assert.equal(find(recommend(g), clue(2, 1)).kind, 'bad-clue');
 });
 
+test('focus: a number clue on the chop focuses the chop only when it could be a save', () => {
+  // A 2 touching the chop (yellow 2, not a last copy) and the newest card (red 2): a play clue on the newest.
+  const g = game([P0, ['y2', 'g4', 'b4', 'p4', 'r2']], {}, 6);
+  const r = readClue(g, applyAction(g, clue(1, 2)), 1, { kind: 'rank', rank: 2 }, [0]);
+  assert.equal(r.focus, 9);
+  assert.equal(r.meaning, 'play');
+  // A 5 on the chop could be a save, so it focuses the chop.
+  const g5 = game([P0, ['y5', 'g4', 'b4', 'p4', 'r5']], {}, 6);
+  const r5 = readClue(g5, applyAction(g5, clue(1, 5)), 1, { kind: 'rank', rank: 5 }, [0]);
+  assert.equal(r5.focus, 5);
+});
+
 test('save: in multicolor, any color clue on a rainbow chop card is a save', () => {
   const g = game([P0, ['m3', 'y3', 'g3', 'b3', 'p4']], MULTICOLOR_VARIANT, 6);
   assert.equal(find(recommend(g), clue(1, 'red')).kind, 'save');
@@ -407,9 +419,9 @@ test('once cards cycle, known 1s go back to newest first', () => {
 });
 
 test('once cards cycle, only the focus of a 1 clue is promised playable', () => {
-  // After a discard, P1 clues 1 to P0 touching red 1 (chop, the focus) and a yellow 1.
-  // A yellow 1 is already played, so the other 1 is unknown: it could be the dead yellow 1.
-  let g = game([['r1', 'b2', 'y1', 'g4', 'p3'], ['y3', 'g3', 'b3', 'p4', 'y4'], ['y1', 'g2', 'b4', 'p2', 'r3']]);
+  // After a discard, P1 clues 1 to P0 touching a yellow 1 (chop) and a red 1 (newer, the focus:
+  // not a save, so ties go to the newest). The yellow 1 is already played, so the other 1 could be dead.
+  let g = game([['y1', 'b2', 'r1', 'g4', 'p3'], ['y3', 'g3', 'b3', 'p4', 'y4'], ['y1', 'g2', 'b4', 'p2', 'r3']]);
   g = applyAction(g, clue(2, 1));   // P0 clues 1 to P2 (their yellow 1)
   g = applyAction(g, discard(5));   // P1 discards: cards are cycling
   g = applyAction(g, play(10));     // P2 plays yellow 1
@@ -417,6 +429,6 @@ test('once cards cycle, only the focus of a 1 clue is promised playable', () => 
   g = applyAction(g, clue(0, 1));   // P1 clues 1 to P0
   g = applyAction(g, clue(1, 4));   // P2 clues
   const moves = recommend(g);
-  assert.equal(find(moves, play(0)).kind, 'play', 'the focus (chop) is promised');
-  assert.notEqual(find(moves, play(2)).kind, 'play', 'the other 1 is not');
+  assert.equal(find(moves, play(2)).kind, 'play', 'the focus (newest) is promised');
+  assert.notEqual(find(moves, play(0)).kind, 'play', 'the other 1 is not');
 });
