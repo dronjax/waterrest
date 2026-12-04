@@ -48,6 +48,8 @@ export interface ClueNote {
   stacksAtClue: Record<SuitId, number>;
   /** The player right after the giver, if they could be bluffed by this clue. */
   bluffSeat: number | null;
+  /** Options only a bluff explains (one away, or trash): dropped if the seat's blind play connects. */
+  bluffOnly: CardId[];
   /** Nobody else can bridge it, so the receiver blind-plays their newest card to start the bridge. */
   selfBridge: boolean;
   /** The receiver's cards that were already clued before this clue: they can bridge it. */
@@ -287,6 +289,11 @@ export function liveOptions(state: GameState, note: ClueNote): CardId[] {
     return above;
   }
   const outcome = bluffOutcome(state, note);
+  // The seat's blind play connected: it was a bridge, not a bluff, so bluff-only readings go.
+  if (outcome === 'connected' && note.bluffOnly.length > 0) {
+    const rest = note.allowed.filter((id) => !note.bluffOnly.some((b) => sameId(b, id)));
+    if (rest.length > 0) note = { ...note, allowed: rest };
+  }
   if (outcome === 'bluff') {
     const oneAway = note.allowed.filter(
       (id) => id.rank === (note.stacksAtClue[id.suit] ?? 0) + 2 || id.rank <= (note.stacksAtClue[id.suit] ?? 0),
@@ -647,6 +654,7 @@ export function analyzeGame(state: GameState): Map<number, ClueNote> {
           newestAtClue: next.hands.map((_, p) => bridgeSlot(next, p)),
           stacksAtClue: { ...g.stacks },
           bluffSeat: r.bluffSeat,
+          bluffOnly: r.bluffOnly,
           selfBridge: r.selfBridge,
           ownClued: g.hands[h.target]!.filter((o) => g.knowledge[o]!.clued),
         });
@@ -1295,7 +1303,10 @@ export function recommend(state: GameState): ScoredMove[] {
         return k.possibleSuits.join() === kf.possibleSuits.join() && k.possibleRanks.join() === kf.possibleRanks.join();
       };
       const certainTie = r.focusMargin <= 1e-9 && r.newlyTouched.every(sameKnowledge);
-      if (r.focusMargin < 0.1 && !certainTie) {
+      // When the newest touched card wins, the reading is safe: it's what rule 2 expects, and
+      // ties go to the newest anyway. Only an older card edging out the newest is a close call.
+      const newestWins = r.focus === r.newlyTouched[0];
+      if (r.focusMargin < 0.1 && !certainTie && !newestWins) {
         score -= 15;
         why.push('but the focus is a close call and could be misread');
       }
