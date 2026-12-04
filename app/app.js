@@ -17,6 +17,22 @@ const VERDICT = {correct:'Correct',good:'Playable, not best',weak:'Weak',mistake
 const isRainbowGame = p => p.setup.config.suits.includes('rainbow');
 const RAINBOW_BG = 'linear-gradient(135deg,#ff8a8a,#ffd36b,#6fd69a,#7aa8ff,#c38bff)';
 const clueBg = suit => suit === 'rainbow' ? RAINBOW_BG : HEX[suit];
+// The whole convention in six rules. Move explanations cite these numbers.
+const RULES = [
+  ['Every clue means play, unless it’s a save',
+   'A save is a number clue, or a rainbow clue on a rainbow card, that touches the chop and lands on a last copy. Everything else is a play clue.'],
+  ['The focus is the card most likely to be playable',
+   'Among the cards a clue newly touches. Cards teammates have passed over for a while are less likely, so it’s usually the newest. Ties go to the newest. A clue that could be a save on the chop focuses the chop.'],
+  ['Read the simplest explanation',
+   'In order: it’s playable now; it waits on cards you already hold clued; it waits on cards from other players’ clued cards or newest card; it’s a bluff; and last, nobody else can start it, so your own newest card does.'],
+  ['A blind play is a message',
+   'If it plays but doesn’t connect, it was a bluff: the clued card is one away, or trash if it can’t be anything useful (a trash bluff). If the player who should bridge takes a turn without bridging, the clued card was a direct play.'],
+  ['Only give clues with one reading',
+   'Picture the receiver and everyone between you: each must reach the same simplest explanation from what they can see.'],
+  ['Get the most from every clue and turn',
+   'More plays per clue, protect last copies and useful chop cards, keep the next player busy so they don’t discard, and leave a clue to whoever is better placed to give it.'],
+];
+
 const LESSONS = [
   {id:'chop', icon:'green', title:'Your chop', blurb:'Discard the oldest unclued card.',
    rule:['Your chop is your oldest card that has no clue on it. When you discard, it’s always the chop.','You can’t discard while all 8 clue tokens are available, so a full clue bank means someone has to clue.','Discarding gives a clue token back, which is often the right move when nothing better is waiting.'],
@@ -28,16 +44,16 @@ const LESSONS = [
    rule:['If every card your clues allow would be playable right now, play it.','With several known plays, play the newest first.','The opening is different, until anyone discards: every 1 a 1 clue touches is playable, and with several 1s you play the one nearest your chop first, since it’s the one you’d lose next.','Once cards start cycling, a 1 clue is like any other clue: only its focus is promised playable.'],
    pick:p=>p.category==='play'},
   {id:'playclue', icon:'blue', title:'Play clues and focus', blurb:'Every clue says “play this” unless it’s a save.',
-   rule:['Colour clues and number clues are both play clues by default.','When a clue touches several new cards, the focus is the one most likely to be playable. Ties go to the newest.','A number clue that touches the chop focuses the chop.','Only the focus is promised playable; the other touched cards just learn something.'],
+   rule:['Colour clues and number clues are both play clues by default.','When a clue touches several new cards, the focus is the one most likely to be playable. That’s usually the newest card; ties go to the newest.','A number clue that touches the chop focuses the chop only when it could be a save.','Only the focus is promised playable; the other touched cards just learn something.'],
    pick:p=>p.category==='play-clue'},
   {id:'save', icon:'red', title:'Saves', blurb:'Protect a unique card on someone’s chop.',
    rule:['A number clue that touches the chop and lands on a unique card means “don’t discard this”.','A rainbow clue on a rainbow card on the chop is a save too: every rainbow card is unique.','On a card that isn’t unique, the same clue is just a play clue.','Saved cards wait until they’re known to be playable.'],
    pick:p=>p.category==='save'},
   {id:'bridge', icon:'green', title:'Bridges and waiting', blurb:'Fill the gap under a clued card.',
-   rule:['If a play clue lands on a card that isn’t playable yet, the missing cards are in other hands.','Whoever holds the next missing card plays it: from a clued card, or blind from the slot that was their newest when the clue was given.','Each missing card comes from a different player. Nobody blind-plays twice for one clue.','Reverse: if the clued player sees the bridge card in someone’s newest slot, they wait. If that player has their turn and doesn’t bridge, the clued card was a direct play.'],
+   rule:['If a play clue lands on a card that isn’t playable yet, the missing cards are in other hands.','Whoever holds the next missing card plays it: from a clued card, or blind from the slot that was their newest when the clue was given.','Each missing card comes from a different player. Nobody blind-plays twice for one clue; if your newest card is already promised to another bridge, the next one comes from your next newest.','If nobody else can start it, the clued player blind-plays their own newest card.','Reverse: if the clued player sees the bridge card in someone’s newest slot, they wait. If that player has their turn and doesn’t bridge, the clued card was a direct play.'],
    pick:p=>p.category==='bridge' && p.verified.startsWith('bridged')},
   {id:'bluff', icon:'purple', title:'Bluffs', blurb:'A blind play that doesn’t connect.',
-   rule:['Only the player right after the clue giver can be bluffed.','From their seat a bluff looks like a bridge, so they blind-play their newest card.','If it plays but doesn’t connect, the clued card is one away from playable. Hold it.','Nobody else tries to bridge it afterwards.'],
+   rule:['Only the player right after the clue giver can be bluffed.','From their seat a bluff looks like a bridge, so they blind-play their newest card.','If it plays but doesn’t connect, the clued card is one away from playable. Hold it.','A trash bluff clues a card that can only be trash, like a 1 that’s already played: after the blind play, the receiver knows to throw it away.','Nobody else tries to bridge it afterwards.'],
    pick:p=>p.category==='bluff-clue' || (p.category==='bridge' && p.verified.startsWith('bluffed'))},
   {id:'rainbow', icon:'rainbow', title:'Rainbow games', blurb:'A sixth colour where every card is unique.',
    rule:['Rainbow (the jellyfish) is a sixth colour with its own clue. Red, yellow and the rest don’t touch it.','It has one copy of each number, so every rainbow card is unique: lose one and that stack stops there.','A rainbow clue on a rainbow card on the chop is a save, just like a number clue on a unique card.','Rainbow 5s and every other rainbow card on the chop need saving before anything else.'],
@@ -768,6 +784,8 @@ function renderLearn(){
   sheet(false);
   if (!lesson) {
     $('stage').innerHTML = `<h2>Learn the table’s conventions</h2>
+      <details class="rules" open><summary><b>The six rules</b> <span class="muted">everything else follows from these</span></summary>
+        <ol>${RULES.map(([t, d]) => `<li><b>${esc(t)}.</b> <span>${esc(d)}</span></li>`).join('')}</ol></details>
       <p class="muted">Eight short lessons, each with the rule and three practice puzzles from real games.</p>
       <div class="list">${LESSONS.map((L, i) => { const s = lessonScore(L); return `<button class="lesson" data-l="${i}">
         <span class="ic" style="background:${TINT[L.icon]}">${icon(L.icon)}</span>
