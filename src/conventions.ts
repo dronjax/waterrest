@@ -1459,17 +1459,24 @@ export function recommend(state: GameState): ScoredMove[] {
       // Discard management: protect a useful chop card nobody else holds a copy of,
       // or keep the next player busy with a play so they don't discard it.
       const tChop = chopOf(state, t);
+      const needNow: CardId = { suit: focus.suit, rank: ((state.stacks[focus.suit] ?? 0) + 1) as Rank };
+      const finesseBefore = focus.rank === needNow.rank + 1 &&
+        !state.hands[me]!.some((o) => state.knowledge[o]!.clued && knowledgeCandidates(state, o, [me]).some((c) => sameId(c.id, needNow))) &&
+        Array.from({ length: distance - 1 }, (_, i) => (me + 1 + i) % n)
+        .some((q) => { const x = newestUnclued(state, q); return x !== null && sameId(state.cards[x]!, needNow); });
       // A play keeps them busy, so they won't discard a last copy on their chop this turn:
       // the save can wait, and this clue gets cards played as well.
       if (
-        tChop !== null && distance === 1 && !hasKnownPlay(t) &&
+        tChop !== null && !hasKnownPlay(t) &&
         // A likely play keeps them off their chop too: if they wait a round to rule out a
-        // bridge from a later player, they give a clue meanwhile, then play.
-        (readsAsDirectPlay || (playable && r.explanations.every((e) => e.kind === 'direct' || e.kind === 'bridge'))) &&
+        // bridge from a later player, they give a clue meanwhile, then play. Or the bridge is
+        // the newest card of someone between us, blind-played before their turn.
+        ((distance === 1 && (readsAsDirectPlay || (playable && r.explanations.every((e) => e.kind === 'direct' || e.kind === 'bridge')))) ||
+          (!playable && finesseBefore)) &&
         !r.touched.includes(tChop) && isCritical(state, state.cards[tChop]!) && !isTrash(state, state.cards[tChop]!)
       ) {
         score = Math.max(score + 19, 94); // above an urgent save (93), keeping the play clue's own value
-        why.push(readsAsDirectPlay
+        why.push(readsAsDirectPlay || finesseBefore
           ? `it keeps them busy playing, so the ${cardName(state.cards[tChop]!)} on their chop is safe for now`
           : `it gives them a likely play (they may give a clue first while a bridge is ruled out), so they won't discard the ${cardName(state.cards[tChop]!)} on their chop`);
       }

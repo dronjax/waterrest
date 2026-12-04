@@ -172,6 +172,17 @@
     "cardOrder": 1
    },
    "note": "keep the clue so P2 can bluff out P3's yellow 2"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   },
+   "note": "finesse via P3's yellow 2 keeps P3 and P0 busy; P0's purple 4 safe; P2 can clue 4 next"
   }
  ]
 }
