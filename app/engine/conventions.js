@@ -280,7 +280,8 @@ export function exposedChop(state, p) {
     const card = state.cards[o];
     if (isTrash(state, card) || isCritical(state, card))
         return false;
-    return !state.hands.some((h, q) => q !== p && h.some((x) => sameId(state.cards[x], card)));
+    // Another copy anywhere else, the same hand included, means losing this one is fine.
+    return !state.hands.some((h) => h.some((x) => x !== o && sameId(state.cards[x], card)));
 }
 /** A color clue naming a suit whose cards are all unique (rainbow) can be a save, like a number clue. */
 function namesUniqueSuit(state, clue) {
@@ -807,7 +808,12 @@ export function recommend(state) {
                         // other touched cards are only known to be higher, not which rank.
                         isOwnBridgeable(after, c, t, true, r.newlyTouched));
             }).length;
-            score += 3 * extra + 4 * later - 6 * junk;
+            // Two copies of the same card in one clue: after one plays, the other looks like a higher card.
+            const dupes = r.newlyTouched.filter((o, i) => r.newlyTouched.some((x, j) => j < i && sameId(state.cards[x], state.cards[o])) ||
+                r.touched.some((x) => !r.newlyTouched.includes(x) && sameId(state.cards[x], state.cards[o]))).length;
+            score += 3 * extra + 4 * later - 6 * junk - 8 * dupes;
+            if (dupes > 0)
+                why.push(`it touches two copies of the same card, so the extra copy will be misread later`);
             if (later > 0)
                 why.push(`it also sets up ${later === 1 ? 'another card' : `${later} more cards`} to play later`);
             if (junk > 0)

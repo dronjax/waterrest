@@ -193,6 +193,13 @@ test('focus: a number clue on the chop focuses the chop only when it could be a 
   assert.equal(r5.focus, 5);
 });
 
+test('a clue touching two copies of one card is marked down, and a duplicate chop is not exposed', () => {
+  const g = game([P0, ['r1', 'g4', 'b4', 'p4', 'r1']], {}, 7);
+  const red = find(recommend(g), clue(1, 'red'));
+  assert.match(red.reason, /two copies/);
+  assert.equal(exposedChop(g, 1), false, 'the other red 1 in the same hand covers it');
+});
+
 test('save: in multicolor, any color clue on a rainbow chop card is a save', () => {
   const g = game([P0, ['m3', 'y3', 'g3', 'b3', 'p4']], MULTICOLOR_VARIANT, 6);
   assert.equal(find(recommend(g), clue(1, 'red')).kind, 'save');
