@@ -1017,6 +1017,15 @@ export function recommend(state) {
                 score -= 12;
                 why.push(`${between.map(playerName).join(' or ')} can give this clue before ${who}'s turn, and you have a play`);
             }
+            // Leave it to the next player: they sit between you and the receiver, so they can give this
+            // clue in time. They have no play, and otherwise they'd discard a useful card nobody else
+            // holds. Discard yourself instead and let them clue.
+            const q = (me + 1) % n;
+            if (distance >= 2 && state.clueTokens < state.config.maxClueTokens && exposedChop(state, q) && !hasKnownPlay(q)) {
+                score -= 50;
+                why.push(`but ${playerName(q)} can give this clue before ${who}'s turn, and otherwise they'd have nothing better ` +
+                    `than discarding the ${cardName(state.cards[chopOf(state, q)])}: leave it to them`);
+            }
             // A tie between cards everyone knows the same about is certain: newest wins. Other near-ties
             // are risky, since the giver can't see their own hand and the receiver can.
             const sameKnowledge = (o) => {
