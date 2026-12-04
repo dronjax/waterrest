@@ -1390,7 +1390,7 @@ export function recommend(state: GameState): ScoredMove[] {
       // A play keeps them busy, so they won't discard a last copy on their chop this turn:
       // the save can wait, and this clue gets cards played as well.
       if (
-        tChop !== null && distance === 1 && receiverWillPlay && !hasKnownPlay(t) &&
+        tChop !== null && distance === 1 && readsAsDirectPlay && !hasKnownPlay(t) &&
         !r.touched.includes(tChop) && isCritical(state, state.cards[tChop]!) && !isTrash(state, state.cards[tChop]!)
       ) {
         score += 19; // above an urgent save, keeping the play clue's own value

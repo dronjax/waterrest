@@ -28,6 +28,34 @@
     "type": "play",
     "cardOrder": 9
    }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "blue"
+    }
+   },
+   "note": "switched from 2: blue now, then one green clue gets green 2 and 3"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 0
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 2
+    }
+   },
+   "note": "blue clue would focus blue 4; 2 keeps P2 busy, save later"
   }
  ]
 }
