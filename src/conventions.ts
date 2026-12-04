@@ -1295,7 +1295,7 @@ export function recommend(state: GameState): ScoredMove[] {
           action: a,
           kind: 'trash-clue',
           // The clue they win back lets the player after them bluff out a playable card.
-          score: (state.clueTokens <= 1 ? 95 : 85) + (bluffAfter(t) ? 2 : 0),
+          score: (state.clueTokens <= 1 ? 92 : 82) + (bluffAfter(t) ? 5 : 0),
           reason: `${who} can tell the ${cardName(focus)} is trash, so they'll discard it instead of the ${cardName(state.cards[tc]!)} on their chop, and get the clue back` +
             (bluffAfter(t) ? `, which ${playerName((t + 1) % n)} can use to bluff out ${playerName((t + 2) % n)}'s ${cardName(state.cards[newestUnclued(state, (t + 2) % n)!]!)}.` : '.'),
         };
