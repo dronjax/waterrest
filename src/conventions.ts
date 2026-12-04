@@ -411,6 +411,16 @@ export function bridgeSlot(state: GameState, player: number): number | null {
   return state.hands[player]!.find((o) => !state.knowledge[o]!.clued && !COMMITTED.has(o)) ?? null;
 }
 
+/**
+ * Did a blind play strike since this clue? Then the clue was a mistake (or misread), and
+ * everyone can see it: nobody else blind-plays for it.
+ */
+export function bridgeFailed(state: GameState, note: ClueNote): boolean {
+  return state.history.slice(note.historyIndex + 1).some(
+    (h) => h.type === 'play' && !h.success && !state.knowledge[h.card.order]!.clued,
+  );
+}
+
 /** Which unclued cards are promised as blind plays for pending bridges. */
 export function committedCards(state: GameState, notes: Map<number, ClueNote>): Set<number> {
   const out = new Set<number>();
@@ -820,7 +830,7 @@ export function bridgeDuty(state: GameState, notes: Map<number, ClueNote>): Brid
     if (p === me) continue;
     for (const o of state.hands[p]!) {
       const note = notes.get(o);
-      if (!note || note.giver === me || note.unclear) continue;
+      if (!note || note.giver === me || note.unclear || bridgeFailed(state, note)) continue;
       const card = state.cards[o]!;
       // Trash bluff: a play clue landing on a card I can see is trash only makes sense as a
       // bluff on me, the player right after the giver. Blind-play my newest card.
@@ -869,7 +879,7 @@ export function bridgeDuty(state: GameState, notes: Map<number, ClueNote>): Brid
   // while my self-bridge is a last-resort reading of my own clue.
   for (const o of state.hands[me]!) {
     const note = notes.get(o);
-    if (!note || !note.selfBridge || note.target !== me || note.unclear) continue;
+    if (!note || !note.selfBridge || note.target !== me || note.unclear || bridgeFailed(state, note)) continue;
     const mine = note.newestAtClue[me];
     if (!holds(me, mine)) continue; // already played it
     const first = note.allowed[0]!;

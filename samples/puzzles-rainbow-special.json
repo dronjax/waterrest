@@ -4693,7 +4693,7 @@
     ]
    }
   ],
-  "verified": "bluffed: the green 2 played, and the yellow 5 was kept as one away. Played out over the next 8 turns: the answer averages 3.2 points, the best other move 2.0."
+  "verified": "bluffed: the green 2 played, and the yellow 5 was kept as one away. Played out over the next 8 turns: the answer averages 3.2 points, the best other move 1.3."
  },
  {
   "id": "2p-rainbow-s40003-t15",
@@ -16081,7 +16081,7 @@
     ]
    }
   ],
-  "verified": "bridged with the red 2, then the red 3 played. Played out over the next 6 turns: the answer averages 3.2 points, the best other move 1.7."
+  "verified": "bridged with the red 2, then the red 3 played. Played out over the next 6 turns: the answer averages 3.2 points, the best other move 1.3."
  },
  {
   "id": "4p-rainbow-s40011-t15",
