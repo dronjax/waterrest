@@ -45,17 +45,6 @@
     "type": "play",
     "cardOrder": 0
    }
-  },
-  {
-   "action": {
-    "type": "clue",
-    "target": 2,
-    "clue": {
-     "kind": "rank",
-     "rank": 2
-    }
-   },
-   "note": "blue clue would focus blue 4; 2 keeps P2 busy, save later"
   }
  ]
 }

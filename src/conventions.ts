@@ -1195,8 +1195,10 @@ export function recommend(state: GameState): ScoredMove[] {
     // Rule 3: a direct reading beats one that waits on clued cards elsewhere.
     const directReads = r.explanations.filter((e) => e.kind === 'direct').map((e) => e.id);
     const receiverWillPlay = direct.length > 0 && direct.every((x) => isPlayable(after, x));
+    // A bridge reading from someone after the receiver makes them wait (reverse): not a direct play.
+    const reverseWait = r.explanations.some((e) => e.kind === 'bridge');
     const readsAsDirectPlay = receiverWillPlay ||
-      (isPlayable(state, focus) && directReads.length > 0 && directReads.every((x) => isPlayable(after, x)));
+      (isPlayable(state, focus) && !reverseWait && directReads.length > 0 && directReads.every((x) => isPlayable(after, x)));
     // Not a strike if their own clued cards bridge it: they play those first.
     // Players between the giver and the receiver can bridge it before the receiver's turn.
     const seatsBefore = Array.from({ length: distance - 1 }, (_, i) => (me + 1 + i) % n);
