@@ -964,7 +964,12 @@ export function recommend(state) {
             // Two copies of the same card in one clue: after one plays, the other looks like a higher card.
             const dupes = r.newlyTouched.filter((o, i) => r.newlyTouched.some((x, j) => j < i && sameId(state.cards[x], state.cards[o])) ||
                 r.touched.some((x) => !r.newlyTouched.includes(x) && sameId(state.cards[x], state.cards[o]))).length;
-            score += 3 * extra + 4 * later - 6 * junk - 8 * dupes;
+            // Other last copies touched on the way are protected for free (the chop is handled below).
+            const tChopNow = chopOf(state, t);
+            const savedToo = r.newlyTouched.filter((o) => o !== r.focus && o !== tChopNow && isCritical(state, state.cards[o]) && !isPlayable(state, state.cards[o]));
+            score += 3 * extra + 4 * later - 6 * junk - 8 * dupes + 4 * savedToo.length;
+            if (savedToo.length > 0)
+                why.push(`it also protects the ${savedToo.map((o) => cardName(state.cards[o])).join(' and ')}`);
             if (dupes > 0)
                 why.push(`it touches two copies of the same card, so the extra copy will be misread later`);
             if (later > 0)
