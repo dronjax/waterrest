@@ -809,7 +809,9 @@ export function recommend(state) {
                 return {
                     action: a,
                     kind: 'bluff-clue',
-                    score: busy ? 94 : 58 + (distance === 1 ? 2 : 0),
+                    // The seat's blind play is a play now, like a direct play clue (70), plus the
+                    // receiver learns their card is one away: worth a little more than cluing the play.
+                    score: (busy ? 94 : 74 + (distance === 1 ? 2 : 0)) + (isCritical(state, focus) ? 2 : 0),
                     reason: `${label} is a bluff: ${playerName(seat)} will blind-play their newest card (the ${cardName(seatCard)}), ` +
                         `and ${who} then knows the ${focusName} is one away from playable.` +
                         (busy ? ` It also keeps ${playerName(seat)} from discarding the ${cardName(state.cards[seatChop])}; your own plays can wait.` : ''),
