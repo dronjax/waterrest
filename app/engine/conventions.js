@@ -1147,12 +1147,21 @@ export function recommend(state) {
             reason: `${label} focuses the ${focusName}, which is neither playable nor reachable by a bridge.`,
         };
     };
-    return legalActions(state)
-        .map((a) => {
+    const moves = legalActions(state).map((a) => {
         const m = scoreAction(a);
         return { ...m, rules: RULES_FOR[m.kind] };
-    })
-        .sort((x, y) => y.score - x.score);
+    });
+    // A play clue that keeps the receiver busy makes saving them unnecessary this turn, however
+    // many extra cards the save would protect: rank it just above any save to that player.
+    for (const busy of moves) {
+        if (busy.kind !== 'play-clue' || busy.action.type !== 'clue' || !/keeps them busy playing/.test(busy.reason))
+            continue;
+        const t = busy.action.target;
+        const best = Math.max(-Infinity, ...moves.filter((m) => m.kind === 'save' && m.action.type === 'clue' && m.action.target === t).map((m) => m.score));
+        if (best >= busy.score)
+            busy.score = best + 1;
+    }
+    return moves.sort((x, y) => y.score - x.score);
 }
 /** Grades a move against the convention ranking (for the puzzle trainer). */
 export function gradeAction(state, action) {

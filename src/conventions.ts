@@ -1307,12 +1307,19 @@ export function recommend(state: GameState): ScoredMove[] {
     };
   };
 
-  return legalActions(state)
-    .map((a) => {
-      const m = scoreAction(a);
-      return { ...m, rules: RULES_FOR[m.kind] };
-    })
-    .sort((x, y) => y.score - x.score);
+  const moves: ScoredMove[] = legalActions(state).map((a) => {
+    const m = scoreAction(a);
+    return { ...m, rules: RULES_FOR[m.kind] };
+  });
+  // A play clue that keeps the receiver busy makes saving them unnecessary this turn, however
+  // many extra cards the save would protect: rank it just above any save to that player.
+  for (const busy of moves) {
+    if (busy.kind !== 'play-clue' || busy.action.type !== 'clue' || !/keeps them busy playing/.test(busy.reason)) continue;
+    const t = busy.action.target;
+    const best = Math.max(-Infinity, ...moves.filter((m) => m.kind === 'save' && m.action.type === 'clue' && m.action.target === t).map((m) => m.score));
+    if (best >= busy.score) busy.score = best + 1;
+  }
+  return moves.sort((x, y) => y.score - x.score);
 }
 
 // ---------------------------------------------------------------- grading
