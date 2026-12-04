@@ -100,3 +100,19 @@ test('each puzzle carries the real continuation, starting with an answer', () =>
     }
   }
 });
+
+test('shipped puzzles: every history move is what the current bot would play', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { recommend } = await import('../src/conventions.ts');
+  const { actionKey } = await import('../src/conventions.ts');
+  const { createGame, applyAction } = await import('../src/engine.ts');
+  const all = JSON.parse(readFileSync(new URL('../app/puzzles.json', import.meta.url), 'utf8'));
+  // A spread of puzzles keeps this quick; regenerate the set when it fails.
+  for (const p of all.filter((_: unknown, i: number) => i % 13 === 0)) {
+    let g = createGame({ ...p.setup });
+    for (const a of p.actions) {
+      assert.equal(actionKey(recommend(g)[0]!.action), actionKey(a), `${p.id}: history is stale, regenerate puzzles`);
+      g = applyAction(g, a);
+    }
+  }
+});
