@@ -396,6 +396,8 @@ function turnsHeld(state: GameState, order: number): number {
  * their newest card that isn't already promised (stacked chains).
  */
 let COMMITTED = new Set<number>();
+/** Guards the one-step lookahead in recommend() against recursion. */
+let LOOKAHEAD_DEPTH = 0;
 
 /**
  * Whose point of view the readings are worked out from. That player can't see their own
@@ -1585,6 +1587,29 @@ export function recommend(state: GameState): ScoredMove[] {
     if (misread) {
       m.score = -45;
       m.reason += ' Worse, someone who can’t see their own cards could read it as asking them for a blind play.';
+    }
+  }
+  // No clues left and the next player has nothing to play: they'll have to discard their chop.
+  // If that's a last copy, discarding now gives them a clue to spend instead.
+  if (state.clueTokens === 0) {
+    const np = (me + 1) % n;
+    const nc = chopOf(state, np);
+    if (nc !== null && !hasKnownPlay(np) && isCritical(state, state.cards[nc]!) && !isTrash(state, state.cards[nc]!)) {
+      for (const m of moves) {
+        if (m.action.type !== 'discard' || m.kind === 'bad-discard' || m.score < 0) continue;
+        // Only if they'd spend that clue rather than discard anyway (they can't see their chop).
+        if (LOOKAHEAD_DEPTH > 0) continue;
+        LOOKAHEAD_DEPTH++;
+        const prevV = VIEWER, prevC = COMMITTED;
+        let usesClue = false;
+        try {
+          const top = recommend(applyAction(state, m.action))[0];
+          usesClue = top !== undefined && (top.action.type === 'clue' || top.action.type === 'play');
+        } finally { LOOKAHEAD_DEPTH--; VIEWER = prevV; COMMITTED = prevC; }
+        if (!usesClue) continue;
+        m.score = Math.max(m.score, 85);
+        m.reason += ` With no clues, ${playerName(np)} would otherwise have to discard the ${cardName(state.cards[nc]!)} on their chop, the last copy; this gives them a clue to use instead.`;
+      }
     }
   }
   // The last clue token: only the next player can bluff the player after them. If that

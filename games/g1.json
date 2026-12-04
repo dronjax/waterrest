@@ -209,6 +209,62 @@
     "cardOrder": 4
    },
    "note": "P2 won't discard: it has a bluff on P3's yellow 4 to give"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 1
+    }
+   },
+   "note": "trash bluff: P3 blind-plays yellow 4"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 29
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 27
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 16
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 4
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 30
+   },
+   "note": "0 clues: P1 would have to discard its rainbow 5; give P1 a clue instead"
   }
  ]
 }
