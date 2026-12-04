@@ -8532,7 +8532,7 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 3 would play the red 1 right away and strike."
+    "reason": "player 3 would play the purple 1 right away and strike."
    }
   ],
   "verified": "the yellow 3 was played afterwards"
@@ -9855,8 +9855,8 @@
     "type": "clue",
     "target": 0,
     "clue": {
-     "kind": "suit",
-     "suit": "purple"
+     "kind": "rank",
+     "rank": 2
     }
    },
    {
@@ -9931,7 +9931,7 @@
    "2. P1 clues red to P0 (slot 3)",
    "3. P2 plays yellow 1 from slot 5",
    "4. P0 plays red 1 from slot 3",
-   "5. P1 clues purple to P0 (slot 1)",
+   "5. P1 clues 2 to P0 (slots 1, 5)",
    "6. P2 plays green 1 from slot 3",
    "7. P0 clues 2 to P1 (slot 4)",
    "8. P1 plays yellow 2 from slot 4",
@@ -10033,6 +10033,19 @@
    },
    {
     "action": {
+     "type": "clue",
+     "target": 0,
+     "clue": {
+      "kind": "rank",
+      "rank": 2
+     }
+    },
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "2 to player 0 only re-touches clued cards: extra info, nothing new to act on."
+   },
+   {
+    "action": {
      "type": "discard",
      "cardOrder": 19
     },
@@ -10066,6 +10079,19 @@
     "kind": "bad-discard",
     "score": 0,
     "reason": "Out of order: the convention discards the oldest unclued card."
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 0,
+     "clue": {
+      "kind": "suit",
+      "suit": "green"
+     }
+    },
+    "kind": "bad-clue",
+    "score": -25,
+    "reason": "player 0 would focus the green 1, but the clue doesn't fit a play or a save."
    },
    {
     "action": {
@@ -10157,38 +10183,12 @@
      "target": 0,
      "clue": {
       "kind": "suit",
-      "suit": "green"
-     }
-    },
-    "kind": "bad-clue",
-    "score": -60,
-    "reason": "player 0 would play the green 1 right away and strike."
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "suit",
       "suit": "blue"
      }
     },
     "kind": "bad-clue",
     "score": -60,
     "reason": "player 0 would play the blue 4 right away and strike."
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "rank",
-      "rank": 2
-     }
-    },
-    "kind": "bad-clue",
-    "score": -60,
-    "reason": "player 0 would play the blue 2 right away and strike."
    }
   ],
   "verified": "the yellow 4 was played afterwards"
@@ -10469,8 +10469,8 @@
     "type": "clue",
     "target": 0,
     "clue": {
-     "kind": "suit",
-     "suit": "purple"
+     "kind": "rank",
+     "rank": 2
     }
    },
    {
@@ -10541,7 +10541,7 @@
    "2. P1 clues red to P0 (slot 3)",
    "3. P2 plays yellow 1 from slot 5",
    "4. P0 plays red 1 from slot 3",
-   "5. P1 clues purple to P0 (slot 1)",
+   "5. P1 clues 2 to P0 (slots 1, 5)",
    "6. P2 plays green 1 from slot 3",
    "7. P0 clues 2 to P1 (slot 4)",
    "8. P1 plays yellow 2 from slot 4",
@@ -10629,6 +10629,19 @@
    {
     "action": {
      "type": "clue",
+     "target": 0,
+     "clue": {
+      "kind": "rank",
+      "rank": 2
+     }
+    },
+    "kind": "fill-in-clue",
+    "score": 12,
+    "reason": "2 to player 0 only re-touches clued cards: extra info, nothing new to act on."
+   },
+   {
+    "action": {
+     "type": "clue",
      "target": 1,
      "clue": {
       "kind": "suit",
@@ -10687,6 +10700,19 @@
     "kind": "bad-discard",
     "score": 0,
     "reason": "Out of order: the convention discards the oldest unclued card."
+   },
+   {
+    "action": {
+     "type": "clue",
+     "target": 0,
+     "clue": {
+      "kind": "suit",
+      "suit": "green"
+     }
+    },
+    "kind": "bad-clue",
+    "score": -25,
+    "reason": "player 0 would focus the green 1, but the clue doesn't fit a play or a save."
    },
    {
     "action": {
@@ -10765,38 +10791,12 @@
      "target": 0,
      "clue": {
       "kind": "suit",
-      "suit": "green"
-     }
-    },
-    "kind": "bad-clue",
-    "score": -60,
-    "reason": "player 0 would play the green 1 right away and strike."
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "suit",
       "suit": "blue"
      }
     },
     "kind": "bad-clue",
     "score": -60,
     "reason": "player 0 would play the blue 4 right away and strike."
-   },
-   {
-    "action": {
-     "type": "clue",
-     "target": 0,
-     "clue": {
-      "kind": "rank",
-      "rank": 2
-     }
-    },
-    "kind": "bad-clue",
-    "score": -60,
-    "reason": "player 0 would play the blue 2 right away and strike."
    },
    {
     "action": {
@@ -11515,7 +11515,7 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the purple 1 right away and strike."
+    "reason": "player 0 would play the yellow 1 right away and strike."
    },
    {
     "action": {
@@ -12251,7 +12251,7 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the purple 1 right away and strike."
+    "reason": "player 0 would play the yellow 1 right away and strike."
    },
    {
     "action": {

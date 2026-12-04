@@ -9898,7 +9898,7 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 1 would play the blue 1 right away and strike."
+    "reason": "player 1 would play the yellow 1 right away and strike."
    },
    {
     "action": {
@@ -13325,7 +13325,7 @@
     },
     "kind": "bad-clue",
     "score": -60,
-    "reason": "player 0 would play the rainbow 2 right away and strike."
+    "reason": "player 0 would play the red 2 right away and strike."
    }
   ],
   "verified": "the red 3 was saved and later played"

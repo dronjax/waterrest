@@ -431,11 +431,17 @@ export function readClue(before, after, target, clue, hidden = []) {
     let focus;
     let focusMargin = 1;
     // A number clue touching the chop focuses it only if the chop card could be a save.
-    // Otherwise it's a play clue and the focus is the likeliest playable card (ties: newest).
+    // Otherwise a number clue focuses the newest touched card, and a color clue the card
+    // most likely to be playable (ties: newest).
     const chopSave = (clue.kind === 'rank' || namesUniqueSuit(after, clue)) && chop !== null && newlyTouched.includes(chop) &&
         knowledgeCandidates(after, chop, viewHidden).some((c) => isSave(after, 'play-or-save', clue, c.id));
     if (chopSave) {
         focus = chop;
+    }
+    else if (clue.kind === 'rank') {
+        // A number play clue focuses the newest card it newly touches: a freshly drawn card is
+        // likely to be what the giver means, and it keeps the reading predictable.
+        focus = newlyTouched[0];
     }
     else {
         const odds = newlyTouched.map((o) => {
