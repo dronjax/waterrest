@@ -924,7 +924,8 @@ export function recommend(state: GameState): ScoredMove[] {
           const viaClued = state.hands.some((h, q) => q !== me && q !== t && h.some((o) => state.knowledge[o]!.clued && sameId(state.cards[o]!, id)));
           if (!viaClued) blind++;
         }
-        score += 8 * blind - 4;
+        // A self-bridge plays on the receiver's very next turn, like a direct play.
+        score += 8 * blind + (selfOk ? 10 : -4);
         const chain = `${focus.rank - top} plays from one clue`;
         why.push(
           selfOk
@@ -939,7 +940,9 @@ export function recommend(state: GameState): ScoredMove[] {
         if (o === r.focus) return false;
         const c = state.cards[o]!;
         return !isPlayable(state, c) && !isTrash(state, c) &&
-          (isBridgeable(state, c, [me, t]) || isOwnBridgeable(state, c, t, true, r.newlyTouched));
+          (isBridgeable(state, c, [me, t]) ||
+            // The receiver's clued cards, including a playable focus from this same clue.
+            isOwnBridgeable(after, c, t, true, r.newlyTouched.filter((x) => x !== r.focus || !isPlayable(state, state.cards[x]!))));
       }).length;
       score += 3 * extra + 4 * later - 6 * junk;
       if (later > 0) why.push(`it also sets up ${later === 1 ? 'another card' : `${later} more cards`} to play later`);
