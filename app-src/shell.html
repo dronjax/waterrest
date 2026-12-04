@@ -28,6 +28,10 @@ button{cursor:pointer}
 .spot{position:relative}.spot .done,.spot .cap{display:block;font-size:11px;font-weight:700;margin-top:2px}.spot .done{color:#7be3a6}.spot .cap{color:#ffb36b}.spot.complete .card{box-shadow:0 0 0 3px #7be3a6}
 .status .trashbtn{position:relative;display:grid;place-items:center;flex:none;margin-left:auto;width:40px;height:36px;border-radius:10px;border:1px solid var(--moon);background:var(--deep);color:var(--moon)}.trashbtn svg{width:22px;height:22px}.trashbtn .count{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;border-radius:8px;background:#ffb36b;color:#1a1a1a;font:700 10px/16px system-ui;padding:0 3px}
 .tr{display:inline-block;min-width:22px;padding:1px 6px;margin:0 3px 3px 0;border-radius:8px;background:rgba(255,255,255,.12);font-weight:700;text-align:center}.tr.gone{background:#ff6b6b;color:#fff}
+.vrow{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:2px 0 6px}.vrow .verdict{margin:0;font-size:clamp(24px,4.5vw,34px)}.vmeta{color:var(--dim);font-size:14px}.vmeta .rate b{color:var(--ink)}
+.coach .move{margin:8px 0}.more{margin:8px 0 4px}.more summary{cursor:pointer;color:var(--dim);font-weight:600}
+.actbar{position:sticky;bottom:calc(-1 * max(16px,env(safe-area-inset-bottom)));display:flex;gap:8px;margin:10px -18px -16px;padding:10px 18px max(12px,env(safe-area-inset-bottom));background:var(--deep);border-top:1px solid var(--edge);z-index:2}
+.go.actbar{flex-wrap:nowrap;gap:6px}.go.actbar button{flex:1 1 auto;min-width:0;padding:0 10px;font-size:15px;min-height:44px;white-space:nowrap}.go.actbar button:first-child{flex:1.4 1 auto}
 </style>
 </head>
 <body>

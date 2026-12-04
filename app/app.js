@@ -733,16 +733,27 @@ function renderPuzzle(){
     const best = P.answers.map(a => P.ranking.find(m => H.actionKey(m.action) === H.actionKey(a)));
     const others = P.ranking.filter(m => !P.answers.some(a => H.actionKey(a) === H.actionKey(m.action)) && H.actionKey(m.action) !== H.actionKey(yours.action) && m.kind !== 'fill-in-clue').slice(0, 3);
     const nextLabel = ctx.kind === 'learn' ? (ps.idx + 1 < ps.list.length ? 'Next practice' : 'Finish lesson') : ctx.kind === 'daily' ? (ps.idx + 1 < ps.list.length ? 'Next puzzle' : 'See results') : 'Next puzzle';
+    // Compact on phones: the verdict and the key move up top, extras folded away, and the
+    // buttons pinned to the bottom of the sheet so they're always in reach.
+    const [main, ...alsoRight] = best;
+    const rate = ps.rated
+      ? (d => `<span class="rate"><b>${ps.rated.after}</b> <span class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d)}</span></span>`)(ps.rated.delta)
+      : `<span class="muted">${P.retired ? 'not rated' : 'already attempted'}</span>`;
     c.innerHTML = `${head}
-      <div class="verdict v-${verdict}">${VERDICT[verdict]}</div>
-      <p class="muted">${esc(CAT[P.category])} · difficulty ${P.difficulty} of 5</p>
-      ${ratingLine(ps.rated)}
-      ${verdict === 'correct' ? '' : `<div class="move yours"><b>${hz(H.describeAction(S, yours.action))}</b>${hz(yours.reason)}${ruleChips(yours)}</div>`}
-      ${best.map(m => `<div class="move best"><b>${verdict === 'correct' && H.actionKey(m.action) === H.actionKey(yours.action) ? 'Your move: ' : 'Best: '}${hz(H.describeAction(S, m.action))}</b>${hz(m.reason)}${ruleChips(m)}</div>`).join('')}
-      <p class="muted">What happened in the game: ${hz(P.verified)}.</p>
-      <div class="go"><button data-x="watch">Watch it play out</button><button class="alt" data-x="again">Try again</button><button class="alt" data-x="next">${nextLabel}</button></div>
-      <div class="go"><button class="alt" data-x="timeline">Whole game timeline</button></div>
-      <details><summary>Why not the others</summary>${others.map(m => `<div class="move"><b>${hz(H.describeAction(S, m.action))}</b>${hz(m.reason)}${ruleChips(m)}</div>`).join('')}</details>`;
+      <div class="vrow"><span class="verdict v-${verdict}">${VERDICT[verdict]}</span><span class="vmeta">${esc(CAT[P.category])} · ${P.difficulty}/5 · ${rate}</span></div>
+      ${main ? `<div class="move best"><b>${verdict === 'correct' && H.actionKey(main.action) === H.actionKey(yours.action) ? 'Your move: ' : 'Best: '}${hz(H.describeAction(S, main.action))}</b>${hz(main.reason)}${ruleChips(main)}</div>` : ''}
+      ${verdict === 'correct' ? '' : `<div class="move yours"><b>You: ${hz(H.describeAction(S, yours.action))}</b>${hz(yours.reason)}${ruleChips(yours)}</div>`}
+      <details class="more"><summary>More: what happened, other moves</summary>
+        <p class="muted">What happened in the game: ${hz(P.verified)}${/[.!?]$/.test(P.verified) ? '' : '.'}</p>
+        ${alsoRight.map(m => `<div class="move best"><b>Also right: ${hz(H.describeAction(S, m.action))}</b>${hz(m.reason)}${ruleChips(m)}</div>`).join('')}
+        ${others.length ? `<p class="muted" style="margin-top:10px"><b>Why not the others</b></p>${others.map(m => `<div class="move"><b>${hz(H.describeAction(S, m.action))}</b>${hz(m.reason)}${ruleChips(m)}</div>`).join('')}` : ''}
+      </details>
+      <div class="go actbar">
+        <button data-x="next">${nextLabel}</button>
+        <button class="alt" data-x="again">Try again</button>
+        <button class="alt" data-x="watch">Watch</button>
+        <button class="alt" data-x="timeline">Timeline</button>
+      </div>`;
     c.querySelectorAll('[data-x]').forEach(b => b.onclick = () => resultAction(b.dataset.x));
     wirePid();
     return;
