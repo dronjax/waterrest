@@ -753,7 +753,7 @@ export function recommend(state) {
                 return {
                     action: a,
                     kind: 'play',
-                    score: isOne ? 84 + 4 * info.slot : 80 - info.slot * 0.5,
+                    score: isOne ? 84 + info.slot : 80 - info.slot * 0.5,
                     reason: isOne && otherOnes
                         ? `Known playable 1 (${describe(info.cands)}). In the opening, with several 1s, play the one nearest your chop first: it's the one you'd lose next.`
                         : `Known playable: it can only be ${describe(info.cands)}. Newest plays go first.`,

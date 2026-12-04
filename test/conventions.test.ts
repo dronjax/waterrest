@@ -253,6 +253,15 @@ test('save: only when needed, not while the receiver has something else to do', 
   assert.match(save.reason, /can wait/);
 });
 
+test('an urgent save comes before your own known 1s: the 1s keep, the 5 would not', () => {
+  // P1's chop is a yellow 5 with nothing else to do; P0 holds two known 1s from the opening.
+  let g = game([['r1', 'b2', 'y1', 'g4', 'p3'], ['y5', 'g3', 'b3', 'p4', 'y4'], ['g2', 'b4', 'p2', 'y2', 'b3']]);
+  g = applyAction(g, clue(1, 3));   // P0
+  g = applyAction(g, clue(0, 1));   // P1: P0's two 1s
+  g = applyAction(g, clue(1, 4));   // P2
+  assert.equal(recommend(g)[0]!.kind, 'save');
+});
+
 test('save: in multicolor, any color clue on a rainbow chop card is a save', () => {
   const g = game([P0, ['m3', 'y3', 'g3', 'b3', 'p4']], MULTICOLOR_VARIANT, 6);
   assert.equal(find(recommend(g), clue(1, 'red')).kind, 'save');
@@ -452,7 +461,7 @@ test('opening, several known 1s: play the one nearest the chop first', () => {
   assert.equal(best!.kind, 'play');
   assert.deepEqual(best!.action, play(0), 'the chop-side 1 goes first');
   assert.match(best!.reason, /nearest your chop/);
-  assert.ok(find(recommend(g), play(2)).score < best!.score - 3, 'the newer 1 is a clear second choice');
+  assert.ok(find(recommend(g), play(2)).score < best!.score, 'the newer 1 comes second');
 });
 
 test('clued 1s stay known playable after another copy of one suit is played', () => {
