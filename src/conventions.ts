@@ -1541,8 +1541,12 @@ export function recommend(state: GameState): ScoredMove[] {
         score -= 15;
         why.push('but the focus is a close call and could be misread');
       }
+      // A blind play promised before their turn (a finesse on their card) keeps them busy too.
+      const busyT = hasKnownPlay(t) || Array.from({ length: distance - 1 }, (_, i) => (me + 1 + i) % n)
+        .some((q) => state.hands[q]!.some((x) => COMMITTED.has(x)));
       if (r.focus === chopOf(state, t) && isCritical(state, focus)) {
-        score += 10;
+        // Less pressing when they're busy anyway: the save could wait a round.
+        score += busyT ? 0 : 10;
         why.push('it also saves a critical chop card');
       }
       // Urgent: above your own plays and an ordinary save, keeping this clue's own value as the tie-break.

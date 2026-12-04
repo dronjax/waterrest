@@ -183,6 +183,13 @@
     }
    },
    "note": "finesse via P3's yellow 2 keeps P3 and P0 busy; P0's purple 4 safe; P2 can clue 4 next"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 10
+   },
+   "note": "P0 is busy with the finesse; purple 4 save can wait"
   }
  ]
 }
