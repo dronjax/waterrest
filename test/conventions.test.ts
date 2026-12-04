@@ -209,6 +209,32 @@ test('discard inference: a playable card let go means another copy is in my hand
   assert.deepEqual(heldByInference(g, 1).map((x) => [x.suit, x.rank]), [['red', 1]]);
 });
 
+test('save: a rainbow clue on the chop saves it and protects other rainbow cards too', () => {
+  const g = game([P0, ['m5', 'g4', 'b4', 'm3', 'p4']], RAINBOW_VARIANT, 6);
+  const m = find(recommend(g), clue(1, 'rainbow'));
+  assert.equal(m.kind, 'save');
+  assert.match(m.reason, /also protects the rainbow 3/);
+  assert.ok(m.score > find(recommend(g), clue(1, 5)).score);
+});
+
+test('after the opening, a second 1 touched with the focus is read as the same card', () => {
+  // P1 holds two green 1s. P2 discards (cards cycle), then P0 clues 1 to P1.
+  const hands = [P0, ['g1', 'y4', 'b4', 'p4', 'g1'], ['g3', 'b5', 'p5', 'r3', 'y3']];
+  let g = game(hands);
+  g = applyAction(g, clue(2, 'blue'));     // P0
+  g = applyAction(g, clue(0, 'yellow'));   // P1
+  g = applyAction(g, discard(10));         // P2: cards start cycling
+  g = applyAction(g, clue(1, 1));          // P0: 1 to P1, both green 1s
+  g = applyAction(g, play(9));             // P1 plays the focus, the newest green 1
+  g = applyAction(g, clue(0, 'blue'));     // P2
+  g = applyAction(g, clue(2, 'purple'));   // P0
+  assert.equal(find(recommend(g), discard(5)).kind, 'discard-trash', 'the other green 1 is a copy');
+  // Touching a different useful 1 that way would get it thrown away later.
+  let h = game([P0, ['y1', 'y4', 'b4', 'p4', 'g1'], ['g3', 'b5', 'p5', 'r3', 'y3']]);
+  h = applyAction(applyAction(applyAction(h, clue(2, 'blue')), clue(0, 'yellow')), discard(10));
+  assert.equal(find(recommend(h), clue(1, 1)).kind, 'bad-clue');
+});
+
 test('save: in multicolor, any color clue on a rainbow chop card is a save', () => {
   const g = game([P0, ['m3', 'y3', 'g3', 'b3', 'p4']], MULTICOLOR_VARIANT, 6);
   assert.equal(find(recommend(g), clue(1, 'red')).kind, 'save');
