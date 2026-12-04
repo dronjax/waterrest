@@ -56,6 +56,17 @@
     }
    },
    "note": "P2 reads blue 2 as likely; keeps P2 off its chop"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 3
+    }
+   },
+   "note": "self-bridge: P3 sees green 2 in P0's newest"
   }
  ]
 }

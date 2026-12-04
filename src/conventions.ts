@@ -437,8 +437,11 @@ export function committedCards(state: GameState, notes: Map<number, ClueNote>): 
       if (isSave(state, note.meaning, note.clue, waiting)) continue; // a saved card waits on nobody
       const top = state.stacks[waiting.suit] ?? 0;
       for (let q = 0; q < state.config.numPlayers; q++) {
-        if (q === note.giver || (q === note.target && !note.selfBridge)) continue;
         const x = note.newestAtClue[q];
+        // The receiver's newest counts when I can see it's the needed card (a visible self-bridge).
+        const visibleSelf = q === note.target && q !== VIEWER && x != null &&
+          state.cards[x]!.suit === waiting.suit && state.cards[x]!.rank === top + 1;
+        if (q === note.giver || (q === note.target && !note.selfBridge && !visibleSelf)) continue;
         if (x === null || x === undefined || !state.hands[q]!.includes(x) || state.knowledge[x]!.clued) continue;
         for (let rk = top + 1; rk < waiting.rank; rk++) {
           const id: CardId = { suit: waiting.suit, rank: rk as Rank };
@@ -547,7 +550,8 @@ function comingAsBridge(state: GameState, notes: Map<number, ClueNote>, order: n
     if (waiting.suit !== card.suit || waiting.rank <= card.rank) continue;
     if (!note.allowed.some((a) => sameId(a, waiting))) continue;
     if (isSave(state, note.meaning, note.clue, waiting)) continue;
-    if (holder === note.target && !note.selfBridge) continue;
+    // The receiver's own newest bridges it when it's visibly the card needed (a self-bridge).
+    if (holder === note.target && !note.selfBridge && card.rank !== (state.stacks[card.suit] ?? 0) + 1) continue;
     if (note.newestAtClue[holder] === order) return true;
   }
   return false;
@@ -869,7 +873,8 @@ export function bridgeDuty(state: GameState, notes: Map<number, ClueNote>): Brid
               sameId(state.cards[x]!, needed) &&
               // The receiver can bridge it only with a card that was already clued.
               (q === p
-                ? note.ownClued.includes(x)
+                // The receiver's own clued card, or their newest: a self-bridge I can see.
+                ? note.ownClued.includes(x) || (x === note.newestAtClue[p] && holds(p, x))
                 : state.knowledge[x]!.clued || (x === note.newestAtClue[q] && holds(q, x))),
           ),
       );
@@ -1311,7 +1316,8 @@ export function recommend(state: GameState): ScoredMove[] {
     // A self-bridge only works when the receiver plays right after you: anyone in between can't
     // see their own hand, so they'd think the missing card might be theirs and blind-play it.
     const selfOk =
-      r.selfBridge && distance === 1 &&
+      // Players in between see the needed card in the receiver's newest slot, so they don't take it.
+      r.selfBridge &&
       selfNewest !== null &&
       sameId(state.cards[selfNewest]!, { suit: focus.suit, rank: ((state.stacks[focus.suit] ?? 0) + 1) as Rank }) &&
       isSelfBridgeable(state, focus, [me, t]);
