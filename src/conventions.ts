@@ -98,6 +98,7 @@ export type MoveKind =
   | 'discard-chop'
   | 'too-early'
   | 'gamble'
+  | 'bomb'
   | 'blind-play'
   | 'duplicate-clue'
   | 'bad-clue'
@@ -114,7 +115,7 @@ export interface ScoredMove {
 
 /** The rules behind each kind of move. */
 export const RULES_FOR: Record<MoveKind, number[]> = {
-  play: [3], 'too-early': [3], gamble: [3], 'blind-play': [4], bridge: [3, 4],
+  play: [3], 'too-early': [3], gamble: [3], 'blind-play': [4], bomb: [6], bridge: [3, 4],
   save: [1, 2], 'play-clue': [1, 2, 3, 6], 'bluff-clue': [4, 6], 'fill-in-clue': [6], 'duplicate-clue': [6],
   'bad-clue': [5], 'discard-chop': [6], 'discard-trash': [4, 6], 'bad-discard': [6],
 };
@@ -890,6 +891,16 @@ export function recommend(state: GameState): ScoredMove[] {
           reason: isOne && otherOnes
             ? `Known playable 1 (${describe(info.cands)}). In the opening, with several 1s, play the one nearest your chop first: it's the one you'd lose next.`
             : `Known playable: it can only be ${describe(info.cands)}. Newest plays go first.`,
+        };
+      }
+      // Strikes are a resource: with every clue token in the bank you can't discard, so
+      // bombing known trash clears it instead of wasting a turn on an empty clue.
+      if (info.allTrash && state.clueTokens === state.config.maxClueTokens && !lastStrike) {
+        return {
+          action: a,
+          kind: 'bomb',
+          score: 30,
+          reason: 'Known trash, and with all clue tokens in the bank you can’t discard it. Bombing it costs a strike but clears the card.',
         };
       }
       const note = notes.get(a.cardOrder);
