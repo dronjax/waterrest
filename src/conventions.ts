@@ -1489,7 +1489,41 @@ export function recommend(state: GameState): ScoredMove[] {
     // Players between the giver and the receiver can bridge it before the receiver's turn.
     const seatsBefore = Array.from({ length: distance - 1 }, (_, i) => (me + 1 + i) % n);
     const bridgedFirst = isBridgeable(state, focus, [...Array(n).keys()].filter((q) => !seatsBefore.includes(q)));
-    if (receiverWillPlay && !isPlayable(state, focus) && !bridgedFirst && !isOwnBridgeable(state, focus, t, true, r.newlyTouched)) {
+    // The play the receiver expects is a card this same clue pinned on an older clued card
+    // (g2 move 19: a 4 clue makes a known blue the blue 4): they play that one, not the focus.
+    const everyone = [...Array(n).keys()];
+    const pinnedPlays = r.touched.filter((o) => o !== r.focus && state.knowledge[o]!.clued).flatMap((o) => {
+      const c = knowledgeCandidates(after, o, everyone);
+      return c.length === 1 && isPlayable(after, c[0]!.id) ? [c[0]!.id] : [];
+    });
+    // Good touch: a reading that copies a card clued in another hand doesn't count.
+    const cluedOther = (id: CardId) => after.hands.some((h, q) => q !== t &&
+      h.some((x) => after.knowledge[x]!.clued && sameId(after.cards[x]!, id)));
+    const playsPinned = pinnedPlays.length > 0 && direct.length > 0 &&
+      direct.every((x) => pinnedPlays.some((p) => sameId(p, x)) || cluedOther(x));
+    // Only when the receiver's own read agrees: none of the new cards looks playable to them.
+    const receiverAgrees = () => {
+      const prevV = VIEWER, prevC = COMMITTED;
+      try {
+        const ns = analyzeGame(after, t);
+        return r.newlyTouched.every((x) => cardCandidates(after, x, t, ns).every((c) => !isPlayable(after, c.id)));
+      } finally { VIEWER = prevV; COMMITTED = prevC; }
+    };
+    // ...and, simulated to their turn (others moving as the bot would), they actually play a pinned card.
+    const receiverPlaysPin = () => {
+      const pinnedOrders = r.touched.filter((o) => o !== r.focus && state.knowledge[o]!.clued);
+      LOOKAHEAD_DEPTH++;
+      const prevV = VIEWER, prevC = COMMITTED;
+      try {
+        let sim = after;
+        while (sim.status === 'ongoing' && sim.currentPlayer !== t) sim = applyAction(sim, recommend(sim)[0]!.action);
+        if (sim.status !== 'ongoing') return false;
+        const top = recommend(sim)[0];
+        return top !== undefined && top.action.type === 'play' && pinnedOrders.includes(top.action.cardOrder);
+      } finally { LOOKAHEAD_DEPTH--; VIEWER = prevV; COMMITTED = prevC; }
+    };
+    const pinnedFillIn = playsPinned && LOOKAHEAD_DEPTH === 0 && receiverAgrees() && receiverPlaysPin();
+    if (receiverWillPlay && !pinnedFillIn && !isPlayable(state, focus) && !bridgedFirst && !isOwnBridgeable(state, focus, t, true, r.newlyTouched)) {
       return {
         action: a,
         kind: 'bad-clue',
@@ -1536,6 +1570,18 @@ export function recommend(state: GameState): ScoredMove[] {
             (bluffAfter(t) ? `, which ${playerName((t + 1) % n)} can use to bluff out ${playerName((t + 2) % n)}'s ${cardName(state.cards[newestUnclued(state, (t + 2) % n)!]!)}.` : '.'),
         };
       }
+    }
+    // A fill-in that pins an older clued card to a play: they play that card, and the new card
+    // it touches is a useful card kept (good touch), not a misread.
+    if (pinnedFillIn && !isTrash(state, focus) && !pinnedPlays.some((p) => sameId(p, focus))) {
+      const pin = pinnedPlays[0]!;
+      return {
+        action: a,
+        kind: 'play-clue',
+        // Below a clean play clue: it spends a clue on a card the receiver half-knew already.
+        score: 58,
+        reason: `${label} turns ${who}'s clued card into the ${cardName(pin)}: they can play it right away. The ${focusName} it also touches is kept for later.`,
+      };
     }
     if (r.unclear || !r.allowed.some((x) => sameId(x, focus))) {
       return {

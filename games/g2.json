@@ -134,6 +134,29 @@
     "type": "play",
     "cardOrder": 3
    }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 6
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 12
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 4
+    }
+   },
+   "note": "pins P2's blue card as the blue 4; the red 4 is a kept useful card"
   }
  ]
 }

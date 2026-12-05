@@ -160,3 +160,14 @@ test('s5005: the receiver of a pending bridge does not re-clue the bridge card; 
   // P0's newest yellow 1 is coming as the bridge for P2's yellow card: no clue for it.
   assert.ok(!at11.slice(0, 1).some((m) => m.kind === 'play-clue'));
 });
+
+test('g2 move 19: a 4 clue that pins a known blue as the blue 4 is a play clue, not a misread of the new red 4', async () => {
+  const { replay, recommend, describeAction, RAINBOW_VARIANT } = await import('../src/index.ts');
+  const { readFileSync } = await import('node:fs');
+  const t = JSON.parse(readFileSync(new URL('../games/g2.json', import.meta.url), 'utf8'));
+  const g = replay({ numPlayers: t.players, seed: t.seed, config: t.rainbow ? RAINBOW_VARIANT : undefined },
+    t.moves.slice(0, 18).map((m: { action: unknown }) => m.action) as never);
+  const top = recommend(g)[0]!;
+  assert.equal(describeAction(g, top.action), 'Clue 4 to P2');
+  assert.equal(top.kind, 'play-clue');
+});
