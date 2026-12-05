@@ -288,6 +288,44 @@ export function heldByInference(state: GameState, p: number): Array<CardId & { b
 }
 
 /** How the bluff seat answered a clue, judged from the public history. */
+
+/**
+ * A trash clue's tell: the clue at history index i touched only trash, and the only useful card
+ * it could have meant is one unique card. Its receiver could only tell it was trash by seeing
+ * that card. Returns that card, or null.
+ */
+function uniqueTold(state: GameState, i: number): CardId | null {
+  const h = state.history[i];
+  if (!h || h.type !== 'clue') return null;
+  const stacksThen: Record<string, number> = {};
+  for (const e of state.history.slice(0, i)) if (e.type === 'play' && e.success) stacksThen[e.card.suit] = Math.max(stacksThen[e.card.suit] ?? 0, e.card.rank);
+  const isTrashThen = (c: CardId) => c.rank <= (stacksThen[c.suit] ?? 0);
+  if (!h.touched.every((o) => isTrashThen(state.cards[o]!))) return null;
+  // Only a trash clue to the very next player (it can't be a bluff on someone else), which the
+  // receiver then answered by discarding the card: they read it as trash.
+  const n = state.config.numPlayers;
+  if (h.target !== (h.player + 1) % n) return null;
+  const answer = state.history.slice(i + 1).find((e) => e.player === h.target);
+  if (!answer || answer.type !== 'discard' || !h.touched.includes(answer.card.order)) return null;
+  const matches = (c: CardId) => h.clue.kind === 'rank' ? c.rank === h.clue.rank
+    : state.config.rainbowSuits.includes(c.suit) || c.suit === h.clue.suit;
+  const useful: CardId[] = [];
+  for (const suit of state.config.suits) for (let rk = 1; rk <= 5; rk++) {
+    const c = { suit, rank: rk as Rank };
+    if (matches(c) && !isTrashThen(c)) useful.push(c);
+  }
+  // Cards already lost to the discard pile are dead, not useful.
+  const lost = (c: CardId) => state.history.slice(0, i).some((e) => (e.type === 'discard' || (e.type === 'play' && !e.success)) && sameId(e.card, c));
+  for (let k = useful.length - 1; k >= 0; k--) if (state.config.uniqueSuits.includes(useful[k]!.suit) && lost(useful[k]!)) useful.splice(k, 1);
+  if (useful.length !== 1 || !state.config.uniqueSuits.includes(useful[0]!.suit)) return null;
+  // If earlier clues already ruled that card out, the receiver needed nothing visible to know.
+  if (!h.touched.every((o) => state.knowledge[o]!.possibleSuits.includes(useful[0]!.suit) &&
+      state.knowledge[o]!.possibleRanks.includes(useful[0]!.rank))) return null;
+  // Only a playable card makes sense as the clue's play reading.
+  if (useful[0]!.rank !== (stacksThen[useful[0]!.suit] ?? 0) + 1) return null;
+  return useful[0]!;
+}
+
 export function bluffOutcome(state: GameState, note: ClueNote, actual?: CardId): 'bluff' | 'connected' | 'declined' | 'pending' | null {
   const seat = note.bluffSeat;
   if (seat === null) return null;
@@ -295,6 +333,11 @@ export function bluffOutcome(state: GameState, note: ClueNote, actual?: CardId):
   if (!first) return 'pending';
   if (first.type !== 'play' || first.card.order !== note.newestAtClue[seat] || !first.success) return 'declined';
   const card = first.card;
+  // A blind play an earlier trash clue already called for answers that clue, not this one.
+  for (let i = 0; i < note.historyIndex; i++) {
+    const u = uniqueTold(state, i);
+    if (u !== null && sameId(u, card)) return 'declined';
+  }
   // Someone who can see the clued card judges by the real card.
   if (actual) return actual.suit === card.suit && actual.rank > card.rank ? 'connected' : 'bluff';
   return note.allowed.some((id) => id.suit === card.suit && id.rank > card.rank) ? 'connected' : 'bluff';
@@ -324,7 +367,8 @@ export function liveOptions(state: GameState, note: ClueNote): CardId[] {
   }
   const outcome = bluffOutcome(state, note);
   // The seat's blind play connected: it was a bridge, not a bluff, so bluff-only readings go.
-  if (outcome === 'connected' && note.bluffOnly.length > 0) {
+  // Or they didn't blind-play for it at all: no bluff, so the bluff-only readings go too.
+  if ((outcome === 'connected' || (outcome === 'declined')) && note.bluffOnly.length > 0) {
     const rest = note.allowed.filter((id) => !note.bluffOnly.some((b) => sameId(b, id)));
     if (rest.length > 0) note = { ...note, allowed: rest };
   }
@@ -430,6 +474,15 @@ export function bridgeFailed(state: GameState, note: ClueNote): boolean {
 /** Which unclued cards are promised as blind plays for pending bridges. */
 export function committedCards(state: GameState, notes: Map<number, ClueNote>): Set<number> {
   const out = new Set<number>();
+  // A trash clue's tell promises the unique card it points at: its holder will play it.
+  for (let i = 0; i < state.history.length; i++) {
+    const u = uniqueTold(state, i);
+    if (u === null || !isPlayable(state, u)) continue;
+    for (let q = 0; q < state.config.numPlayers; q++) {
+      if (q === VIEWER) continue;
+      for (const x of state.hands[q]!) if (!state.knowledge[x]!.clued && sameId(state.cards[x]!, u)) out.add(x);
+    }
+  }
   for (const [o, note] of notes) {
     if (note.unclear || note.sameAs !== undefined) continue;
     if (!state.hands[note.target]!.includes(o)) continue;
@@ -538,6 +591,8 @@ export function isSelfBridgeable(state: GameState, id: CardId, exclude: number[]
 function comingAsBridge(state: GameState, notes: Map<number, ClueNote>, order: number): boolean {
   const card = state.cards[order]!;
   if (state.knowledge[order]!.clued || !isPlayable(state, card)) return false;
+  // A trash clue's tell already asked for it.
+  for (let i = 0; i < state.history.length; i++) { const u = uniqueTold(state, i); if (u && sameId(u, card)) return true; }
   const holder = state.hands.findIndex((h) => h.includes(order));
   for (const [o, note] of notes) {
     if (note.unclear || note.giver === holder) continue;
@@ -827,6 +882,8 @@ export interface BridgeDuty {
   waitingHolder: number;
   /** I'm the bluff seat, so this could be a bluff rather than a real bridge. */
   maybeBluff: boolean;
+  /** A trash clue only made sense if its receiver could see this unique card: it's mine. */
+  uniqueTell?: boolean;
   /** The clued card is in my own hand: I start its bridge myself. */
   self?: boolean;
   /** The clue landed on visible trash: it's a bluff on me. */
@@ -866,6 +923,28 @@ export function bridgeDuty(state: GameState, notes: Map<number, ClueNote>): Brid
   /** Still holding this card, unclued? */
   const holds = (p: number, o: number | null | undefined): o is number =>
     o != null && state.hands[p]!.includes(o) && !state.knowledge[o]!.clued;
+
+  // A trash clue tells: a clue whose only useful reading is one unique card (say the rainbow 1),
+  // landing on trash, only lets its receiver see it's trash if they can see that unique card.
+  // If I can't see it in any other hand, it's mine: my newest card when the clue was given.
+  {
+    const dealt = state.config.handSize * state.config.numPlayers;
+    for (let i = state.history.length - 1; i >= 0; i--) {
+      const h = state.history[i]!;
+      if (h.type !== 'clue' || h.player === me || h.target === me) continue;
+      const u = uniqueTold(state, i);
+      if (u === null || !isPlayable(state, u)) continue;
+      // Once I've blind-played for it, it's answered (a strike means the tell was wrong).
+      if (state.history.slice(i + 1).some((e) => e.player === me && e.type === 'play' && !state.knowledge[e.card.order]!.clued)) continue;
+      if (state.hands.some((hand, q) => q !== me && hand.some((x) => sameId(state.cards[x]!, u)))) continue;
+      // My newest card at that time: cards drawn by then have lower orders.
+      const drawnBy = dealt + state.history.slice(0, i).filter((e) => e.type !== 'clue' && e.drew !== null).length;
+      const then = state.hands[me]!.filter((o) => o < drawnBy && !state.knowledge[o]!.clued);
+      if (then.length === 0) continue;
+      const newest = Math.max(...then);
+      return { needed: u, cardOrder: newest, waitingCard: h.touched[0]!, waitingHolder: h.target, maybeBluff: false, uniqueTell: true };
+    }
+  }
 
   for (let p = 0; p < state.config.numPlayers; p++) {
     if (p === me) continue;
@@ -995,6 +1074,8 @@ export function recommend(state: GameState): ScoredMove[] {
       !state.hands.some((h) => h.some((y) => state.knowledge[y]!.clued && sameId(state.cards[y]!, state.cards[o]!)));
   };
   const hasKnownPlay = (p: number) =>
+    // A blind play they owe (a bridge or a tell) keeps them busy too.
+    (p !== me && state.hands[p]!.some((o) => COMMITTED.has(o))) ||
     state.hands[p]!.some((o) => {
       const cands = cardCandidates(state, o, p, notes, [p, me]);
       return cands.length > 0 && cands.every((c) => isPlayable(state, c.id));
@@ -1028,6 +1109,17 @@ export function recommend(state: GameState): ScoredMove[] {
             reason:
               `${playerName(duty.waitingHolder)} was clued a ${cardName(waiting)}, which is already trash. You're right ` +
               `after the clue giver, so it's a trash bluff: blind-play your newest card.`,
+          };
+        }
+        if (duty.uniqueTell) {
+          return {
+            action: a,
+            kind: 'bridge',
+            score: 95,
+            reason:
+              `${playerName(duty.waitingHolder)} was clued a card that could only be useful as the ${cardName(duty.needed)}, and it ` +
+              `was trash: they could only know that by seeing the ${cardName(duty.needed)}. Nobody else shows it, so it's ` +
+              (info.slot === 0 ? 'your newest card (slot 1).' : `your newest card when the clue was given (now slot ${info.slot + 1}).`),
           };
         }
         if (duty.self) {
@@ -1289,6 +1381,14 @@ export function recommend(state: GameState): ScoredMove[] {
         const c = knowledgeCandidates(after, o, [t]);
         return c.length > 0 && c.every((x) => isTrash(after, x.id));
       });
+      // It tells whoever holds the unique card it points at to play their newest card: only fine
+      // if that card is their newest.
+      const tellAfter = allTrash && after.currentPlayer === t && after.status === 'ongoing' ? uniqueTold(applyAction(after, { type: 'discard', cardOrder: r.newlyTouched[0]! }), after.history.length - 1) : null;
+      const misTell = tellAfter !== null && state.hands.some((h, q) => q !== t && h.some((x) =>
+        sameId(state.cards[x]!, tellAfter) && !state.knowledge[x]!.clued && x !== newestUnclued(state, q)));
+      if (misTell) {
+        return { action: a, kind: 'bad-clue', score: -30, reason: `${who} would read it as trash, and that tells the holder of the ${cardName(tellAfter!)} to blind-play their newest card, which isn't it.` };
+      }
       if (allTrash && distance === 1 && tc !== null && !r.newlyTouched.includes(tc) && !hasKnownPlay(t) &&
           (isCritical(state, state.cards[tc]!) || exposedChop(state, t)) && !isTrash(state, state.cards[tc]!)) {
         return {
@@ -1624,7 +1724,7 @@ export function recommend(state: GameState): ScoredMove[] {
   if (state.clueTokens === 0) {
     const np = (me + 1) % n;
     const nc = chopOf(state, np);
-    if (nc !== null && !hasKnownPlay(np) && isCritical(state, state.cards[nc]!) && !isTrash(state, state.cards[nc]!)) {
+    if (nc !== null && !hasKnownPlay(np) && !playsUnlessIBridge(np) && isCritical(state, state.cards[nc]!) && !isTrash(state, state.cards[nc]!)) {
       for (const m of moves) {
         if (m.action.type !== 'discard' || m.kind === 'bad-discard' || m.score < 0) continue;
         // Not if my own discard could well be a last copy: trading one for another gains nothing.

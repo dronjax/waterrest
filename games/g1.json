@@ -298,6 +298,23 @@
     }
    },
    "note": "P1 sees rainbow 1 at P3, knows its 1 is trash: discards it, not the rainbow 5; regained clue lets P2 bluff rainbow 1"
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 25
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "blue"
+    }
+   },
+   "note": "P3 plays rainbow 1 from the tell anyway"
   }
  ]
 }
