@@ -33,6 +33,51 @@
     }
    },
    "note": "keeps P0 busy so it doesn't discard purple 3; own green 1 can wait"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 1
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "blue"
+    }
+   },
+   "note": "touches blue 1 and blue 2: both get played in order"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 11
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 15
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "blue"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 13
+   }
   }
  ]
 }

@@ -929,6 +929,8 @@ export interface BridgeDuty {
   maybeBluff: boolean;
   /** A trash clue only made sense if its receiver could see this unique card: it's mine. */
   uniqueTell?: boolean;
+  /** The bridge is one of my clued cards, not a blind play. */
+  viaClued?: boolean;
   /** The clued card is in my own hand: I start its bridge myself. */
   self?: boolean;
   /** The clue landed on visible trash: it's a bluff on me. */
@@ -1010,8 +1012,8 @@ export function bridgeDuty(state: GameState, notes: Map<number, ClueNote>): Brid
       if (bluffOutcome(state, note, card) === 'bluff') continue;
 
       const mine = note.newestAtClue[me];
-      if (!holds(me, mine)) continue; // that card has been played or discarded since
       const needed: CardId = { suit: card.suit, rank: ((state.stacks[card.suit] ?? 0) + 1) as Rank };
+      if (!holds(me, mine)) continue; // that card has been played or discarded since
       // The receiver of a self-bridge clue supplies the first missing card themselves.
       if (note.selfBridge && holds(p, note.newestAtClue[p]) && needed.rank === (note.stacksAtClue[card.suit] ?? 0) + 1) continue;
       const someoneElse = state.hands.some(
@@ -1029,6 +1031,27 @@ export function bridgeDuty(state: GameState, notes: Map<number, ClueNote>): Brid
           ),
       );
       if (someoneElse) continue;
+      // My clued card that can be the missing card, with nobody else visibly holding it clued:
+      // the clue on their card says mine is it (the giver could see both). Play it.
+      if (note.giver !== me) {
+        const cluedMine = state.hands[me]!.filter((x) => state.knowledge[x]!.clued && !notes.has(x) &&
+          state.history.findIndex((h) => h.type === 'clue' && h.touched.includes(x)) < note.historyIndex &&
+          cardCandidates(state, x, me, notes).some((cand) => sameId(cand.id, needed)));
+        const elseClued = state.hands.some((h, q) => q !== me && h.some((x) => state.knowledge[x]!.clued && sameId(state.cards[x]!, needed)));
+        // Not if one of my focused clued cards could be it (that reading comes first), and only
+        // if the card is known to be that suit and the missing card is its likeliest identity.
+        const notedToo = state.hands[me]!.some((x) => notes.has(x) && x !== o &&
+          cardCandidates(state, x, me, notes).some((cand) => sameId(cand.id, needed)));
+        const sure = cluedMine.length === 1 && (() => {
+          const live = cardCandidates(state, cluedMine[0]!, me, notes).filter((c) => !isTrash(state, c.id));
+          const top = Math.max(...live.map((c) => c.weight));
+          return live.length > 0 && live.every((c) => c.id.suit === needed.suit) &&
+            live.some((c) => sameId(c.id, needed) && c.weight === top);
+        })();
+        if (sure && !notedToo && !elseClued) {
+          return { needed, cardOrder: cluedMine[0]!, waitingCard: o, waitingHolder: p, maybeBluff: false, viaClued: true };
+        }
+      }
       // If one of my clued cards could be the missing card, the bridge goes
       // through that card, not a blind play from my newest slot.
       const viaClued = state.hands[me]!.some(
@@ -1160,6 +1183,15 @@ export function recommend(state: GameState): ScoredMove[] {
             reason:
               `${playerName(duty.waitingHolder)} was clued a ${cardName(waiting)}, which is already trash. You're right ` +
               `after the clue giver, so it's a trash bluff: blind-play your newest card.`,
+          };
+        }
+        if (duty.viaClued) {
+          return {
+            action: a,
+            kind: 'play',
+            score: 86,
+            reason: `${playerName(duty.waitingHolder)} was clued a ${cardName(state.cards[duty.waitingCard]!)}, which needs the ${cardName(duty.needed)} first. ` +
+              `Your clued card is the only one that can be it, and the clue giver could see both, so it is: play it.`,
           };
         }
         if (duty.uniqueTell) {
