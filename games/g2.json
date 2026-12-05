@@ -111,6 +111,12 @@
     "type": "play",
     "cardOrder": 19
    }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 7
+   }
   }
  ]
 }
