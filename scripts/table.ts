@@ -124,6 +124,12 @@ if (cmd === 'new') {
       return [k.possibleSuits.length === 1 ? k.possibleSuits[0] : null, k.possibleRanks.length === 1 ? k.possibleRanks[0] : null];
     })),
     gone: g.discardPile.map((o) => cardName(g.cards[o]!)),
+    // The current player's read of their own hand (conventions included): candidate ids, top weight first.
+    read: (() => {
+      const p = g.currentPlayer, notes = analyzeGame(g, p);
+      return g.hands[p]!.map((o) => cardCandidates(g, o, p, notes)
+        .sort((a, b) => b.weight - a.weight).map((c) => [c.id.suit, c.id.rank, c.weight]));
+    })(),
   }));
 } else if (cmd === 'cand') {
   // What the current player believes each of their own cards can be.
