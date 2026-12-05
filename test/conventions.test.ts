@@ -493,7 +493,8 @@ test('clued 1s stay known playable after another copy of one suit is played', ()
   g = applyAction(g, discard(10));  // P2 discards
   g = applyAction(g, play(3));      // P0 plays green 1
   const p1 = recommend(g);
-  assert.equal(p1[0]!.kind, 'play', 'P1 knows its 1s are playable');
+  // (A clue that keeps the next player off an exposed chop may come first; the 1s still read as known plays.)
+  assert.ok(p1.some((m) => m.kind === 'play' && /Known playable/.test(m.reason)), 'P1 knows its 1s are playable');
 });
 
 test('once cards cycle, known 1s go back to newest first', () => {

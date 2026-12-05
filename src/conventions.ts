@@ -229,7 +229,8 @@ export function cardCandidates(
       state.history.some((h) => h.type === 'play' && h.success && h.card.order === o);
     const taken = [...holderOf].filter(([o, q]) => q !== owner && !hidden.includes(q) && (q !== giver || knownToHolder(o)) && o !== order &&
       firstTouch(o) >= 0 && firstTouch(o) < mine).map(([o]) => o);
-    const good = base.filter((c) => !taken.some((o) => sameId(state.cards[o]!, c.id)));
+    // (Not for 1s: opening 1 clues often touch copies on purpose.)
+    const good = base.filter((c) => c.id.rank === 1 || !taken.some((o) => sameId(state.cards[o]!, c.id)));
     if (good.length > 0) base = good;
   }
   const note = notes.get(order);
@@ -1888,6 +1889,25 @@ export function recommend(state: GameState): ScoredMove[] {
     const t = busy.action.target;
     const best = Math.max(-Infinity, ...moves.filter((m) => m.kind === 'save' && m.action.type === 'clue' && m.action.target === t).map((m) => m.score));
     if (best >= busy.score) busy.score = best + 1;
+  }
+  // The next player has nothing to play and a useful card nobody else holds on their chop:
+  // a clue that gives them a play right away keeps it safe, and my own clued play can wait.
+  {
+    const np = (me + 1) % n;
+    const myPlay = moves.filter((m) => m.kind === 'play').reduce((x, m) => Math.max(x, m.score), -Infinity);
+    if (n >= 3 && state.clueTokens >= 5 && myPlay > 0 && exposedChop(state, np) && !hasKnownPlay(np)) {
+      for (const m of moves) {
+        if (m.kind !== 'play-clue' || m.action.type !== 'clue' || m.action.target !== np || !m.reason.includes('play it right away')) continue;
+        // Not if it's a copy of my own known play.
+        const got = /gets the (\w+) (\d)/.exec(m.reason);
+        if (got && moves.some((pm) => pm.kind === 'play' && pm.action.type === 'play' &&
+            mine.get(pm.action.cardOrder)!.cands.every((c) => c.id.suit === got[1] && c.id.rank === +got[2]!))) continue;
+        if (m.score <= myPlay) {
+          m.score = myPlay + 1;
+          m.reason += ` It keeps them busy, so they won't discard the ${cardName(state.cards[chopOf(state, np)!]!)} on their chop; your own play can wait.`;
+        }
+      }
+    }
   }
   // A trash clue protects a chop card for later. If another move gets the card just below it
   // played now, the chop card is about to be playable and will be clued or played soon anyway:
