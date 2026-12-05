@@ -208,6 +208,25 @@ export function cardCandidates(
     const safe = base.filter((c) => !isCritical(state, c.id) || isTrash(state, c.id));
     if (safe.length > 0) base = safe;
   }
+  // Good touch: a clue doesn't land on a copy of a card already clued in a hand the giver could
+  // see. Drop identities matching such a card (clued before this one, in a hand I can see).
+  if (state.knowledge[order]!.clued) {
+    const firstTouch = (o: number) => state.history.findIndex((h) => h.type === 'clue' && h.touched.includes(o));
+    const mine = firstTouch(order);
+    const giver = mine >= 0 ? state.history[mine]!.player : -1;
+    // Cards still in a hand, plus ones played or discarded after my clue (they were in hand then).
+    const holderOf = new Map<number, number>();
+    state.hands.forEach((h, q) => h.forEach((o) => holderOf.set(o, q)));
+    state.history.forEach((h, i) => { if (h.type !== 'clue' && i > mine) holderOf.set(h.card.order, h.player); });
+    // The giver's own clued cards count when they know exactly what they are.
+    const knownToHolder = (o: number) => (state.knowledge[o]!.possibleSuits.length === 1 && state.knowledge[o]!.possibleRanks.length === 1) ||
+      // or they later played it as a known play
+      state.history.some((h) => h.type === 'play' && h.success && h.card.order === o);
+    const taken = [...holderOf].filter(([o, q]) => q !== owner && !hidden.includes(q) && (q !== giver || knownToHolder(o)) && o !== order &&
+      firstTouch(o) >= 0 && firstTouch(o) < mine).map(([o]) => o);
+    const good = base.filter((c) => !taken.some((o) => sameId(state.cards[o]!, c.id)));
+    if (good.length > 0) base = good;
+  }
   const note = notes.get(order);
   if (!note) return base;
   if (note.sameAs !== undefined) {
@@ -326,6 +345,24 @@ function uniqueTold(state: GameState, i: number): CardId | null {
   // Only a playable card makes sense as the clue's play reading.
   if (useful[0]!.rank !== (stacksThen[useful[0]!.suit] ?? 0) + 1) return null;
   return useful[0]!;
+}
+
+/**
+ * Was player p's current chop protected by a trash clue: one that touched only trash, given
+ * while this card was already their chop, which they then discarded? They know it matters.
+ */
+export function chopIsProtected(state: GameState, p: number): boolean {
+  const chop = chopOf(state, p);
+  if (chop === null || state.config.numPlayers <= 2) return false;
+  return state.history.some((h, i) => {
+    if (h.type !== 'clue' || h.target !== p) return false;
+    if (chopAt(state, i, p) !== chop || h.touched.includes(chop)) return false;
+    const stacksThen: Record<string, number> = {};
+    for (const e of state.history.slice(0, i)) if (e.type === 'play' && e.success) stacksThen[e.card.suit] = Math.max(stacksThen[e.card.suit] ?? 0, e.card.rank);
+    if (!h.touched.every((o) => state.cards[o]!.rank <= (stacksThen[state.cards[o]!.suit] ?? 0))) return false;
+    const answer = state.history.slice(i + 1).find((e) => e.player === p);
+    return !!answer && answer.type === 'discard' && h.touched.includes(answer.card.order);
+  });
 }
 
 export function bluffOutcome(state: GameState, note: ClueNote, actual?: CardId): 'bluff' | 'connected' | 'declined' | 'pending' | null {
@@ -1025,15 +1062,7 @@ export function recommend(state: GameState): ScoredMove[] {
   const myChop = chopOf(state, me);
   // Was my current chop protected by a trash clue (all touched cards trash, given while this
   // card was already my chop, and I then discarded the trash)?
-  const chopProtected = myChop !== null && state.config.numPlayers > 2 && state.history.some((h, i) => {
-    if (h.type !== 'clue' || h.target !== me) return false;
-    if (chopAt(state, i, me) !== myChop || h.touched.includes(myChop)) return false;
-    const stacksThen: Record<string, number> = {};
-    for (const e of state.history.slice(0, i)) if (e.type === 'play' && e.success) stacksThen[e.card.suit] = Math.max(stacksThen[e.card.suit] ?? 0, e.card.rank);
-    if (!h.touched.every((o) => state.cards[o]!.rank <= (stacksThen[state.cards[o]!.suit] ?? 0))) return false;
-    const answer = state.history.slice(i + 1).find((e) => e.player === me);
-    return !!answer && answer.type === 'discard' && h.touched.includes(answer.card.order);
-  });
+  const chopProtected = myChop !== null && chopIsProtected(state, me);
   const nextChop = chopProtected
     ? [...state.hands[me]!].reverse().find((o) => o !== myChop && !state.knowledge[o]!.clued) ?? null
     : null;
@@ -1419,7 +1448,7 @@ export function recommend(state: GameState): ScoredMove[] {
       if (misTell) {
         return { action: a, kind: 'bad-clue', score: -30, reason: `${who} would read it as trash, and that tells the holder of the ${cardName(tellAfter!)} to blind-play their newest card, which isn't it.` };
       }
-      if (allTrash && distance === 1 && tc !== null && !r.newlyTouched.includes(tc) && !hasKnownPlay(t) &&
+      if (allTrash && distance === 1 && tc !== null && !r.newlyTouched.includes(tc) && !hasKnownPlay(t) && !chopIsProtected(state, t) &&
           (isCritical(state, state.cards[tc]!) || exposedChop(state, t)) && !isTrash(state, state.cards[tc]!)) {
         return {
           action: a,
@@ -1470,7 +1499,7 @@ export function recommend(state: GameState): ScoredMove[] {
       const bluffNw = afterT === me ? null : newestUnclued(state, afterT);
       const tCanBluff = state.clueTokens >= 1 && bluffNw !== null && isPlayable(state, state.cards[bluffNw]!) &&
         !COMMITTED.has(bluffNw) && !state.hands.some((h) => h.some((x) => state.knowledge[x]!.clued && sameId(state.cards[x]!, state.cards[bluffNw]!)));
-      const urgent = distance === 1 && !hasKnownPlay(t) && !playsUnlessIBridge(t) && !knownTrash && !tCanBluff;
+      const urgent = distance === 1 && !hasKnownPlay(t) && !playsUnlessIBridge(t) && !knownTrash && !tCanBluff && !chopIsProtected(state, t);
       // Saving more last copies with the same clue is worth more.
       const alsoCritical = r.newlyTouched.filter((o) => o !== r.focus && isCritical(state, state.cards[o]!));
       return {

@@ -351,6 +351,41 @@
     "cardOrder": 18
    },
    "note": "finishing purple wins a clue back for P0"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 2
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 31
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 28
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 20
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 21
+   },
+   "note": "good touch: the other 4s are clued elsewhere, so it's blue 4"
   }
  ]
 }
