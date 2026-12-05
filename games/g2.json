@@ -170,6 +170,19 @@
     "cardOrder": 10
    },
    "note": "gentleman's discard: P0 holds the other blue 4 as its newest card"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 22
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 8
+   },
+   "note": "the yellow 5 gives a clue back; with 3 clues P2 clues instead of discarding the rainbow 3"
   }
  ]
 }

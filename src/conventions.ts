@@ -2112,6 +2112,22 @@ export function recommend(state: GameState): ScoredMove[] {
       }
     }
   }
+  // Playing a known 5 gives a clue back: if the next player would then have 3 or more clues,
+  // they'll spend one rather than discard their chop, so keeping them busy isn't urgent
+  // (g2 move 23: playing the yellow 5 beat a "busy" bluff that kept the rainbow 3 safe).
+  {
+    const np = (me + 1) % n;
+    const my5 = moves.filter((m) => m.kind === 'play' && m.action.type === 'play' &&
+      mine.get(m.action.cardOrder)!.cands.every((c) => c.id.rank === 5)).reduce((x, m) => Math.max(x, m.score), -Infinity);
+    if (my5 > 0 && state.clueTokens + 1 >= 3) {
+      for (const m of moves) {
+        if (m.action.type !== 'clue' || m.score <= my5) continue;
+        const keepsNpBusy = (m.kind === 'bluff-clue' && m.reason.includes(`keeps ${playerName(np)} from discarding`)) ||
+          (m.kind === 'play-clue' && m.action.target === np && /keeps them busy/.test(m.reason));
+        if (keepsNpBusy) m.score = my5 - 1;
+      }
+    }
+  }
   // A trash clue protects a chop card for later. If another move gets the card just below it
   // played now, the chop card is about to be playable and will be clued or played soon anyway:
   // that move is worth more than the protection.
