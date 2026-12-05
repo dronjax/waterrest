@@ -101,14 +101,16 @@ test('each puzzle carries the real continuation, starting with an answer', () =>
   }
 });
 
-test('shipped puzzles: every history move is what the current bot would play', async () => {
+test('shipped puzzles: every history move is what the current bot would play (generated sets)', async () => {
   const { readFileSync } = await import('node:fs');
   const { recommend } = await import('../src/conventions.ts');
   const { actionKey } = await import('../src/conventions.ts');
   const { createGame, applyAction } = await import('../src/engine.ts');
   const all = JSON.parse(readFileSync(new URL('../app/puzzles.json', import.meta.url), 'utf8'));
   // A spread of puzzles keeps this quick; regenerate the set when it fails.
-  for (const p of all.filter((_: unknown, i: number) => i % 13 === 0)) {
+  // Table games are played by people move by move: their history is what was played, and only
+  // the puzzle's own position has to match the bot (checked when the set is extracted).
+  for (const p of all.filter((x: { verified?: string }, i: number) => i % 13 === 0 && !/table game/.test(x.verified ?? ''))) {
     let g = createGame({ ...p.setup });
     for (const a of p.actions) {
       assert.equal(actionKey(recommend(g)[0]!.action), actionKey(a), `${p.id}: history is stale, regenerate puzzles`);
@@ -185,4 +187,16 @@ test("g2 move 21: gentleman's discard of the known blue 4; P0 then blind-plays i
   const next = recommend(after)[0]!;
   assert.equal(describeAction(after, next.action), 'Play slot 1');
   assert.match(next.reason, /gentleman/);
+});
+
+test('shipped table puzzles: the bot still gives the puzzle answer at each position', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { recommend, actionKey } = await import('../src/conventions.ts');
+  const { replay } = await import('../src/index.ts');
+  const all = JSON.parse(readFileSync(new URL('../app/puzzles.json', import.meta.url), 'utf8'));
+  for (const p of all.filter((x: { verified?: string }) => /table game/.test(x.verified ?? ''))) {
+    const g = replay(p.setup, p.actions);
+    const top = actionKey(recommend(g)[0]!.action);
+    assert.ok(p.answers.some((a: unknown) => actionKey(a as never) === top), `${p.id}: the bot no longer plays the answer`);
+  }
 });
