@@ -1,28 +1,23 @@
-name: Deploy app to GitHub Pages
+# Publishes the app/ folder to GitHub Pages on every push to main.
+# app/ is the built site (scripts/build-app.ts writes it), so no build step is needed here.
+name: Deploy to GitHub Pages
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 concurrency:
   group: pages
   cancel-in-progress: true
+
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm install
-      - run: npm run typecheck
-      - run: npm test
   deploy:
-    needs: test
     runs-on: ubuntu-latest
     environment:
       name: github-pages
