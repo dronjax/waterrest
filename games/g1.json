@@ -456,6 +456,52 @@
     "cardOrder": 7
    },
    "note": "protected chop must be a key card; only rainbow 5 fits; finishing rainbow wins a clue"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 50
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "green"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 51
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "rank",
+     "rank": 5
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 53
+   },
+   "note": "final round (bot)"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 32
+   },
+   "note": "final round (bot)"
   }
  ]
 }
