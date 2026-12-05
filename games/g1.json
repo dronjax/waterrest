@@ -386,6 +386,17 @@
     "cardOrder": 21
    },
    "note": "good touch: the other 4s are clued elsewhere, so it's blue 4"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "rainbow"
+    }
+   },
+   "note": "trying rainbow; alt line: red to P3 (saved as g1-move50)"
   }
  ]
 }

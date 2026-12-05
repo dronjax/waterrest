@@ -1,0 +1,391 @@
+{
+ "players": 4,
+ "rainbow": true,
+ "seed": 7101,
+ "moves": [
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "green"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 9
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "blue"
+    }
+   },
+   "note": "switched from 2: blue now, then one green clue gets green 2 and 3"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 0
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 2
+    }
+   },
+   "note": "P2 reads blue 2 as likely; keeps P2 off its chop"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 3
+    }
+   },
+   "note": "self-bridge: P3 sees green 2 in P0's newest"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 13
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 17
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "green"
+    }
+   },
+   "note": "save non-duplicate green 4; P3 is in position to bluff"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "rank",
+     "rank": 2
+    }
+   },
+   "note": "low clues: give it myself, P3 discards, blue 2 waits"
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 14
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 19
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 6
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "rank",
+     "rank": 3
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 15
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 2
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 5
+   },
+   "note": "keep a clue for P2 to bluff out P3's red 1; P1 has nothing better"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "red"
+    }
+   },
+   "note": "P1's known 2 becomes red 2; P3 blind-plays red 1 (finesse), keeps P3 off purple 5"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 23
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 1
+   },
+   "note": "keep the clue so P2 can bluff out P3's yellow 2"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   },
+   "note": "finesse via P3's yellow 2 keeps P3 and P0 busy; P0's purple 4 safe; P2 can clue 4 next"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 10
+   },
+   "note": "P0 is busy with the finesse; purple 4 save can wait"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 26
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 24
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 4
+   },
+   "note": "P2 won't discard: it has a bluff on P3's yellow 4 to give"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 1
+    }
+   },
+   "note": "trash bluff: P3 blind-plays yellow 4"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 29
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 27
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 16
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 4
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 30
+   },
+   "note": "0 clues: P1 would have to discard its rainbow 5; give P1 a clue instead"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 5
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 11
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 12
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "rank",
+     "rank": 1
+    }
+   },
+   "note": "P1 sees rainbow 1 at P3, knows its 1 is trash: discards it, not the rainbow 5; regained clue lets P2 bluff rainbow 1"
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 25
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "blue"
+    }
+   },
+   "note": "P3 plays rainbow 1 from the tell anyway"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 37
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 3
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 38
+   },
+   "note": "P0's trash clue told P1 its chop matters; the chop moves to slot 1, giving P2 a clue"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "purple"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 18
+   },
+   "note": "finishing purple wins a clue back for P0"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 2
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 31
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 28
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 20
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 21
+   },
+   "note": "good touch: the other 4s are clued elsewhere, so it's blue 4"
+  }
+ ]
+}
