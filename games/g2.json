@@ -105,6 +105,12 @@
     }
    },
    "note": "protects P1's yellow 3 (no visible copy) and sets up the yellow chain (disputed: bot can't read clued chains yet)"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 19
+   }
   }
  ]
 }

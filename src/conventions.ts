@@ -208,6 +208,31 @@ export function cardCandidates(
     const safe = base.filter((c) => !isCritical(state, c.id) || isTrash(state, c.id));
     if (safe.length > 0) base = safe;
   }
+  // A clued chain: a color clue whose every reading is a card already clued elsewhere (or now
+  // trash) means the cards come after those. Its touched cards, oldest first, are the next
+  // ranks in order: yellow on a 3 and a 4 with the yellow 1 and 2 clued elsewhere.
+  if (owner >= 0) {
+    const ci = state.history.findIndex((h) => h.type === 'clue' && h.touched.includes(order));
+    const h = ci >= 0 ? state.history[ci]! : null;
+    const note = h && h.type === 'clue' ? [...notes.values()].find((x) => x.historyIndex === ci) : undefined;
+    if (h && h.type === 'clue' && h.clue.kind === 'suit' && note && h.target === owner) {
+      const suit = h.clue.suit;
+      const cluedElsewhere = (id: CardId) => state.hands.some((hd, q) => q !== owner && hd.some((x) =>
+        state.knowledge[x]!.clued && sameId(state.cards[x]!, id) &&
+        state.history.findIndex((e) => e.type === 'clue' && e.touched.includes(x)) < ci));
+      // Judged at the time of the clue: every reading was already clued elsewhere (or trash then).
+      const stacksThen: Record<string, number> = {};
+      for (const e of state.history.slice(0, ci)) if (e.type === 'play' && e.success) stacksThen[e.card.suit] = Math.max(stacksThen[e.card.suit] ?? 0, e.card.rank);
+      const live = note.allowed.filter((id) => id.rank > (stacksThen[id.suit] ?? 0) && !cluedElsewhere(id));
+      if (live.length === 0 && note.allowed.some(cluedElsewhere)) {
+        let next = (state.stacks[suit] ?? 0) + 1;
+        while (next <= 5 && cluedElsewhere({ suit, rank: next as Rank })) next++;
+        const chain = h.touched.filter((x) => state.hands[owner]!.includes(x) && state.knowledge[x]!.possibleRanks.length > 1).sort((a, b) => a - b);
+        const k = chain.indexOf(order);
+        if (k >= 0 && next + k <= 5) return [{ id: { suit, rank: (next + k) as Rank }, weight: 1 }];
+      }
+    }
+  }
   // A chop a trash clue protected is a card worth keeping: a last copy.
   if (owner >= 0 && order === chopOf(state, owner) && chopIsProtected(state, owner)) {
     const key = base.filter((c) => isCritical(state, c.id) && !isTrash(state, c.id));
