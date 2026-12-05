@@ -13,6 +13,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import {
+  analyzeGame, cardCandidates,
   applyAction, cardName, chopOf, createGame, describeAction, exposedChop, recommend, replay, RAINBOW_VARIANT,
 } from '../src/index.ts';
 import type { Action, GameState } from '../src/index.ts';
@@ -117,8 +118,23 @@ if (cmd === 'new') {
     hands: g.hands.map((h) => h.map((o) => [g.cards[o]!.suit, g.cards[o]!.rank])),
     clued: g.hands.map((h) => h.flatMap((o, i) => (g.knowledge[o]!.clued ? [i] : []))),
     chop: g.hands.map((h, p) => h.indexOf(chopOf(g, p) ?? -1)),
+    // What each owner knows from clues alone: a suit/rank when only one is left, else null.
+    known: g.hands.map((h) => h.map((o) => {
+      const k = g.knowledge[o]!;
+      return [k.possibleSuits.length === 1 ? k.possibleSuits[0] : null, k.possibleRanks.length === 1 ? k.possibleRanks[0] : null];
+    })),
     gone: g.discardPile.map((o) => cardName(g.cards[o]!)),
   }));
+} else if (cmd === 'cand') {
+  // What the current player believes each of their own cards can be.
+  const g = stateOf(load());
+  const p = rest[0] ? +rest[0] : g.currentPlayer;
+  const notes = analyzeGame(g, p);
+  g.hands[p]!.forEach((o, i) => {
+    const c = cardCandidates(g, o, p, notes).map((x) => JSON.stringify(x));
+    const n = notes.get(o);
+    console.log(`slot ${i + 1} (${cardName(g.cards[o]!)}): ${c.join(', ')}${n ? `  [note: ${JSON.stringify(n).slice(0, 80)}]` : ''}`);
+  });
 } else if (cmd === 'bot') {
   ranking(stateOf(load()), 8);
 }

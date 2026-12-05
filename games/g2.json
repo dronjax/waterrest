@@ -128,6 +128,12 @@
     }
    },
    "note": "fixes P1's read: P1 thinks its yellow 4 is the yellow 3"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 3
+   }
   }
  ]
 }
