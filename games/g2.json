@@ -157,6 +157,19 @@
     }
    },
    "note": "pins P2's blue card as the blue 4; the red 4 is a kept useful card"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 9
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 10
+   },
+   "note": "gentleman's discard: P0 holds the other blue 4 as its newest card"
   }
  ]
 }

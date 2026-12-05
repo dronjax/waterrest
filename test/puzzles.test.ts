@@ -171,3 +171,17 @@ test('g2 move 19: a 4 clue that pins a known blue as the blue 4 is a play clue, 
   assert.equal(describeAction(g, top.action), 'Clue 4 to P2');
   assert.equal(top.kind, 'play-clue');
 });
+
+test("g2 move 21: gentleman's discard of the known blue 4; P0 then blind-plays its newest card", async () => {
+  const { replay, recommend, applyAction, describeAction, RAINBOW_VARIANT } = await import('../src/index.ts');
+  const { readFileSync } = await import('node:fs');
+  const t = JSON.parse(readFileSync(new URL('../games/g2.json', import.meta.url), 'utf8'));
+  const g = replay({ numPlayers: t.players, seed: t.seed, config: t.rainbow ? RAINBOW_VARIANT : undefined },
+    t.moves.slice(0, 20).map((m: { action: unknown }) => m.action) as never);
+  const top = recommend(g)[0]!;
+  assert.equal(top.kind, 'gentleman');
+  assert.equal(describeAction(g, top.action), 'Discard slot 5');
+  const next = recommend(applyAction(g, top.action))[0]!;
+  assert.equal(describeAction(g, next.action), 'Play slot 1');
+  assert.match(next.reason, /gentleman/);
+});

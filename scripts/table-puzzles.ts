@@ -15,7 +15,7 @@ const t = JSON.parse(readFileSync(new URL(`../games/${name}.json`, import.meta.u
 const out = rest[rest.indexOf('--out') + 1] && rest.includes('--out') ? rest[rest.indexOf('--out') + 1]! : `samples/puzzles-table-${name}.json`;
 const deal = `${t.players}p-${t.rainbow ? 'rainbow' : 'std'}-s${t.seed}`;
 const actions = t.moves.map((m: { action: unknown }) => m.action);
-const interesting = new Set(['play-clue', 'bluff-clue', 'bridge', 'save', 'trash-clue', 'discard-chop', 'stall']);
+const interesting = new Set(['play-clue', 'bluff-clue', 'bridge', 'save', 'trash-clue', 'discard-chop', 'stall', 'gentleman']);
 const puzzles: Puzzle[] = [];
 
 for (let k = 0; k < actions.length; k++) {
