@@ -117,6 +117,17 @@
     "type": "discard",
     "cardOrder": 7
    }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "rank",
+     "rank": 3
+    }
+   },
+   "note": "fixes P1's read: P1 thinks its yellow 4 is the yellow 3"
   }
  ]
 }

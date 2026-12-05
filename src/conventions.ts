@@ -217,19 +217,30 @@ export function cardCandidates(
     const note = h && h.type === 'clue' ? [...notes.values()].find((x) => x.historyIndex === ci) : undefined;
     if (h && h.type === 'clue' && h.clue.kind === 'suit' && note && h.target === owner) {
       const suit = h.clue.suit;
-      const cluedElsewhere = (id: CardId) => state.hands.some((hd, q) => q !== owner && hd.some((x) =>
-        state.knowledge[x]!.clued && sameId(state.cards[x]!, id) &&
-        state.history.findIndex((e) => e.type === 'clue' && e.touched.includes(x)) < ci));
+      // Cards clued elsewhere at the time of the clue: still held, or played/discarded since.
+      const heldThen = new Map<number, number>();
+      state.hands.forEach((hd, q) => hd.forEach((x) => heldThen.set(x, q)));
+      state.history.forEach((e, i) => { if (e.type !== 'clue' && i > ci) heldThen.set(e.card.order, e.player); });
+      const cluedElsewhere = (id: CardId) => [...heldThen].some(([x, q]) => q !== owner && sameId(state.cards[x]!, id) &&
+        (() => { const f = state.history.findIndex((e) => e.type === 'clue' && e.touched.includes(x)); return f >= 0 && f < ci; })());
       // Judged at the time of the clue: every reading was already clued elsewhere (or trash then).
       const stacksThen: Record<string, number> = {};
       for (const e of state.history.slice(0, ci)) if (e.type === 'play' && e.success) stacksThen[e.card.suit] = Math.max(stacksThen[e.card.suit] ?? 0, e.card.rank);
       const live = note.allowed.filter((id) => id.rank > (stacksThen[id.suit] ?? 0) && !cluedElsewhere(id));
-      if (live.length === 0 && note.allowed.some(cluedElsewhere)) {
+      // Only a clue that touched two or more new cards: a single card has no chain to spread over.
+      const fresh = h.touched.filter((x) => state.history.findIndex((e) => e.type === 'clue' && e.touched.includes(x)) === ci);
+      if (live.length === 0 && note.allowed.some(cluedElsewhere) && fresh.length >= 2) {
         let next = (state.stacks[suit] ?? 0) + 1;
         while (next <= 5 && cluedElsewhere({ suit, rank: next as Rank })) next++;
-        const chain = h.touched.filter((x) => state.hands[owner]!.includes(x) && state.knowledge[x]!.possibleRanks.length > 1).sort((a, b) => a - b);
-        const k = chain.indexOf(order);
-        if (k >= 0 && next + k <= 5) return [{ id: { suit, rank: (next + k) as Rank }, weight: 1 }];
+        // The focus is the next card after the chain; the other touched cards come later.
+        if (order === h.touched.find((x) => notes.get(x) === note) || notes.get(order) === note) {
+          if (next <= 5 && state.knowledge[order]!.possibleRanks.includes(next as Rank)) { CHAIN_FOCUS.add(order); return [{ id: { suit, rank: next as Rank }, weight: 1 }]; }
+          const later = base.filter((c) => c.id.suit === suit && c.id.rank > next);
+          if (later.length > 0) return later;
+        } else {
+          const later = base.filter((c) => c.id.suit === suit && c.id.rank > next);
+          if (later.length > 0) return later;
+        }
       }
     }
   }
@@ -513,6 +524,8 @@ function turnsHeld(state: GameState, order: number): number {
 let COMMITTED = new Set<number>();
 /** Guards the one-step lookahead in recommend() against recursion. */
 let LOOKAHEAD_DEPTH = 0;
+/** Cards read as the focus of a clued chain (their reading can be wrong: see the fix pass). */
+const CHAIN_FOCUS = new Set<number>();
 
 /**
  * Whose point of view the readings are worked out from. That player can't see their own
@@ -1110,6 +1123,7 @@ export function bridgeDuty(state: GameState, notes: Map<number, ClueNote>): Brid
  * relative: they rank moves within one position, nothing more.
  */
 export function recommend(state: GameState): ScoredMove[] {
+  if (LOOKAHEAD_DEPTH === 0) CHAIN_FOCUS.clear();
   const me = state.currentPlayer;
   const notes = analyzeGame(state);
   const duty = bridgeDuty(state, notes);
@@ -1982,6 +1996,36 @@ export function recommend(state: GameState): ScoredMove[] {
     if (opener) {
       tm.score = Math.min(tm.score, opener.score - 1);
       tm.reason += ` But ${opener.kind === 'play' ? 'playing your' : 'a clue that gets the'} ${name} now makes that card playable soon anyway, which is worth more.`;
+    }
+  }
+  // A fix: a teammate is sure a clued card is something it isn't, and would play it as that soon
+  // (a strike). A clue that corrects the belief is worth it.
+  for (let t = 0; t < n; t++) {
+    if (t === me) continue;
+    const wrong = state.hands[t]!.filter((o) => {
+      if (!state.knowledge[o]!.clued) return false;
+      const c = cardCandidates(state, o, t, notes, [t, me]);
+      return c.length === 1 && CHAIN_FOCUS.has(o) && !sameId(c[0]!.id, state.cards[o]!) && c[0]!.id.rank <= (state.stacks[c[0]!.id.suit] ?? 0) + 2 && !isTrash(state, c[0]!.id);
+    });
+    if (wrong.length === 0) continue;
+    for (const m of moves) {
+      if (m.action.type !== 'clue' || m.action.target !== t || m.score >= 84) continue;
+      const after = applyAction(state, m.action);
+      const prevV = VIEWER, prevC = COMMITTED;
+      let fixed: number | undefined;
+      try {
+        const ns = analyzeGame(after, t);
+        fixed = wrong.find((o) => {
+          const c = cardCandidates(after, o, t, ns, [t, me]);
+          return !(c.length === 1 && !sameId(c[0]!.id, after.cards[o]!));
+        });
+      } finally { VIEWER = prevV; COMMITTED = prevC; }
+      if (fixed !== undefined) {
+        const was = cardCandidates(state, fixed, t, notes, [t, me])[0]!.id;
+        m.score = 84;
+        m.kind = 'play-clue';
+        m.reason += ` It fixes ${playerName(t)}'s read of their ${cardName(state.cards[fixed]!)}: they think it's the ${cardName(was)} and would play it too early.`;
+      }
     }
   }
   return moves.sort((x, y) => y.score - x.score);
