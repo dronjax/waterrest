@@ -327,6 +327,13 @@
     "type": "play",
     "cardOrder": 3
    }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 38
+   },
+   "note": "P0's trash clue told P1 its chop matters; the chop moves to slot 1, giving P2 a clue"
   }
  ]
 }

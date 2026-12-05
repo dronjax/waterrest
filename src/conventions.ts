@@ -1021,6 +1021,20 @@ export function recommend(state: GameState): ScoredMove[] {
   const notes = analyzeGame(state);
   const duty = bridgeDuty(state, notes);
   const myChop = chopOf(state, me);
+  // Was my current chop protected by a trash clue (all touched cards trash, given while this
+  // card was already my chop, and I then discarded the trash)?
+  const chopProtected = myChop !== null && state.config.numPlayers > 2 && state.history.some((h, i) => {
+    if (h.type !== 'clue' || h.target !== me) return false;
+    if (chopAt(state, i, me) !== myChop || h.touched.includes(myChop)) return false;
+    const stacksThen: Record<string, number> = {};
+    for (const e of state.history.slice(0, i)) if (e.type === 'play' && e.success) stacksThen[e.card.suit] = Math.max(stacksThen[e.card.suit] ?? 0, e.card.rank);
+    if (!h.touched.every((o) => state.cards[o]!.rank <= (stacksThen[state.cards[o]!.suit] ?? 0))) return false;
+    const answer = state.history.slice(i + 1).find((e) => e.player === me);
+    return !!answer && answer.type === 'discard' && h.touched.includes(answer.card.order);
+  });
+  const nextChop = chopProtected
+    ? [...state.hands[me]!].reverse().find((o) => o !== myChop && !state.knowledge[o]!.clued) ?? null
+    : null;
   const n = state.config.numPlayers;
   const lastStrike = state.strikes === state.config.maxStrikes - 1;
 
@@ -1199,6 +1213,20 @@ export function recommend(state: GameState): ScoredMove[] {
       const info = mine.get(a.cardOrder)!;
       if (info.allTrash) {
         return { action: a, kind: 'discard-trash', score: 55, reason: 'Known trash: it can no longer be played.' };
+      }
+      // A trash clue to me earlier, while this same card was my chop, was given to keep me off
+      // it: it's worth keeping. Discard the next oldest unclued card instead (the chop moves).
+      if (a.cardOrder === myChop && chopProtected) {
+        return { action: a, kind: 'bad-discard', score: 5, reason: `A trash clue earlier told you this chop card matters: don't discard it.` };
+      }
+      if (chopProtected && a.cardOrder === nextChop) {
+        const missing = state.config.maxClueTokens - state.clueTokens;
+        return {
+          action: a,
+          kind: 'discard-chop',
+          score: 25 + 5 * missing,
+          reason: `Your chop was protected by the earlier trash clue, so the chop moves: discard your next oldest unclued card (${state.clueTokens} left).`,
+        };
       }
       if (a.cardOrder === myChop) {
         const missing = state.config.maxClueTokens - state.clueTokens;
