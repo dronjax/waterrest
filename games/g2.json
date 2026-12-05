@@ -78,6 +78,33 @@
     "type": "discard",
     "cardOrder": 13
    }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 2
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   },
+   "note": "protects P1's yellow 3 (no visible copy) and sets up the yellow chain (disputed: bot can't read clued chains yet)"
   }
  ]
 }
