@@ -237,7 +237,9 @@ function notSavedByPrevious(state: GameState, p: number, chop: number): boolean 
   if (!last || last.player !== (p - 1 + n) % n) return false;
   if (chopAt(state, i, p) !== chop) return false;
   // Clue tokens they had: reconstruct from the end (a clue spends one, a discard gains one).
-  const tokensBefore = state.clueTokens + (last.type === 'clue' ? 1 : last.type === 'discard' ? -1 : 0);
+  const tokensBefore = state.clueTokens + (last.type === 'clue' ? 1 : last.type === 'discard' ? -1 : 0) -
+    // Finishing a suit wins a clue back too.
+    (last.type === 'play' && last.success && last.card.rank === 5 && state.clueTokens > 0 ? 1 : 0);
   if (tokensBefore <= 0) return false;
   if (last.type === 'clue' && last.target === p) return false;
   if (last.type === 'play' && !state.knowledge[last.card.order]!.clued) return false; // a blind play: busy bridging
