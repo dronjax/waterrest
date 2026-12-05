@@ -181,7 +181,8 @@ test("g2 move 21: gentleman's discard of the known blue 4; P0 then blind-plays i
   const top = recommend(g)[0]!;
   assert.equal(top.kind, 'gentleman');
   assert.equal(describeAction(g, top.action), 'Discard slot 5');
-  const next = recommend(applyAction(g, top.action))[0]!;
-  assert.equal(describeAction(g, next.action), 'Play slot 1');
+  const after = applyAction(g, top.action);
+  const next = recommend(after)[0]!;
+  assert.equal(describeAction(after, next.action), 'Play slot 1');
   assert.match(next.reason, /gentleman/);
 });
