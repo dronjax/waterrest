@@ -1752,7 +1752,13 @@ export function recommend(state: GameState): ScoredMove[] {
   if (state.clueTokens === 0) {
     const np = (me + 1) % n;
     const nc = chopOf(state, np);
-    if (nc !== null && !hasKnownPlay(np) && !playsUnlessIBridge(np) && isCritical(state, state.cards[nc]!) && !isTrash(state, state.cards[nc]!)) {
+    // Playing a known 5 finishes its suit and wins a clue back too: that's better still.
+    const five = moves.find((m) => m.kind === 'play' && m.action.type === 'play' &&
+      mine.get(m.action.cardOrder)!.cands.every((c) => c.id.rank === 5));
+    if (five && nc !== null && !hasKnownPlay(np) && isCritical(state, state.cards[nc]!)) {
+      five.score = Math.max(five.score, 86);
+      five.reason += ` It finishes the suit, which wins a clue back for ${playerName(np)}, who would otherwise have to discard the ${cardName(state.cards[nc]!)}.`;
+    } else if (nc !== null && !hasKnownPlay(np) && !playsUnlessIBridge(np) && isCritical(state, state.cards[nc]!) && !isTrash(state, state.cards[nc]!)) {
       for (const m of moves) {
         if (m.action.type !== 'discard' || m.kind === 'bad-discard' || m.score < 0) continue;
         // Weigh what each discard could cost: losing a last copy loses it and every card above it

@@ -334,6 +334,23 @@
     "cardOrder": 38
    },
    "note": "P0's trash clue told P1 its chop matters; the chop moves to slot 1, giving P2 a clue"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "purple"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 18
+   },
+   "note": "finishing purple wins a clue back for P0"
   }
  ]
 }
