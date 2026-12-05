@@ -208,6 +208,11 @@ export function cardCandidates(
     const safe = base.filter((c) => !isCritical(state, c.id) || isTrash(state, c.id));
     if (safe.length > 0) base = safe;
   }
+  // A chop a trash clue protected is a card worth keeping: a last copy.
+  if (owner >= 0 && order === chopOf(state, owner) && chopIsProtected(state, owner)) {
+    const key = base.filter((c) => isCritical(state, c.id) && !isTrash(state, c.id));
+    if (key.length > 0) base = key;
+  }
   // Good touch: a clue doesn't land on a copy of a card already clued in a hand the giver could
   // see. Drop identities matching such a card (clued before this one, in a hand I can see).
   if (state.knowledge[order]!.clued) {
@@ -1793,6 +1798,15 @@ export function recommend(state: GameState): ScoredMove[] {
     if (misread) {
       m.score = -45;
       m.reason += ' Worse, someone who can’t see their own cards could read it as asking them for a blind play.';
+    }
+  }
+  // A known 5 finishes its suit and wins a clue back: play it before other known plays.
+  if (state.clueTokens < state.config.maxClueTokens) {
+    for (const m of moves) {
+      if (m.kind === 'play' && m.action.type === 'play' && mine.get(m.action.cardOrder)!.cands.every((c) => c.id.rank === 5)) {
+        m.score += 2;
+        m.reason += ' It finishes the suit, which wins a clue back.';
+      }
     }
   }
   // No clues left and the next player has nothing to play: they'll have to discard their chop.

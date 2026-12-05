@@ -443,6 +443,19 @@
     }
    },
    "note": "spreads plays: P0 red 3, P1 red 4; P2's copy becomes a discard (disputed: bot prefers rainbow to P1)"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 48
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 7
+   },
+   "note": "protected chop must be a key card; only rainbow 5 fits; finishing rainbow wins a clue"
   }
  ]
 }
