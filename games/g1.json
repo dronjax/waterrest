@@ -315,6 +315,18 @@
     }
    },
    "note": "P3 plays rainbow 1 from the tell anyway"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 37
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 3
+   }
   }
  ]
 }
