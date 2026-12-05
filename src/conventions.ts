@@ -1801,7 +1801,7 @@ export function recommend(state: GameState): ScoredMove[] {
     }
   }
   // A known 5 finishes its suit and wins a clue back: play it before other known plays.
-  if (state.clueTokens < state.config.maxClueTokens) {
+  if (state.clueTokens <= 1) {
     for (const m of moves) {
       if (m.kind === 'play' && m.action.type === 'play' && mine.get(m.action.cardOrder)!.cands.every((c) => c.id.rank === 5)) {
         m.score += 2;
@@ -1888,6 +1888,24 @@ export function recommend(state: GameState): ScoredMove[] {
     const t = busy.action.target;
     const best = Math.max(-Infinity, ...moves.filter((m) => m.kind === 'save' && m.action.type === 'clue' && m.action.target === t).map((m) => m.score));
     if (best >= busy.score) busy.score = best + 1;
+  }
+  // A trash clue protects a chop card for later. If another move gets the card just below it
+  // played now, the chop card is about to be playable and will be clued or played soon anyway:
+  // that move is worth more than the protection.
+  for (const tm of moves) {
+    if (tm.kind !== "trash-clue" || tm.action.type !== "clue") continue;
+    const c = chopOf(state, tm.action.target);
+    if (c === null) continue;
+    const below = { suit: state.cards[c]!.suit, rank: state.cards[c]!.rank - 1 };
+    if (below.rank < 1 || (state.stacks[below.suit] ?? 0) !== below.rank - 1) continue;
+    const name = `${below.suit} ${below.rank}`;
+    const opener = moves.find((m) => m !== tm && m.score > 0 && (
+      (m.kind === 'play' && m.action.type === 'play' && mine.get(m.action.cardOrder)!.cands.every((x) => sameId(x.id, below as CardId))) ||
+      (m.kind === 'play-clue' && m.reason.includes(`gets the ${name}`))));
+    if (opener) {
+      tm.score = Math.min(tm.score, opener.score - 1);
+      tm.reason += ` But ${opener.kind === 'play' ? 'playing your' : 'a clue that gets the'} ${name} now makes that card playable soon anyway, which is worth more.`;
+    }
   }
   return moves.sort((x, y) => y.score - x.score);
 }
