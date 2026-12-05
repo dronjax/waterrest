@@ -397,6 +397,52 @@
     }
    },
    "note": "trying rainbow; alt line: red to P3 (saved as g1-move50)"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 8
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "rainbow"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 33
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 41
+   },
+   "note": "chop protected, so discard the next oldest"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 34
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "red"
+    }
+   },
+   "note": "spreads plays: P0 red 3, P1 red 4; P2's copy becomes a discard (disputed: bot prefers rainbow to P1)"
   }
  ]
 }

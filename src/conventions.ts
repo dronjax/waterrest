@@ -1543,6 +1543,23 @@ export function recommend(state: GameState): ScoredMove[] {
       };
     }
     const holder = alreadyClued(focus, r.focus);
+    // A duplicate that needs a bridge from the newest card of someone before the receiver still
+    // gets that card blind-played, then the other copy plays, and the duplicate becomes a safe
+    // discard: it spreads the plays around.
+    if (holder >= 0 && !isPlayable(state, focus)) {
+      const need: CardId = { suit: focus.suit, rank: ((state.stacks[focus.suit] ?? 0) + 1) as Rank };
+      const finesser = Array.from({ length: distance - 1 }, (_, i) => (me + 1 + i) % n)
+        .find((q) => { const x = newestUnclued(state, q); return x !== null && !COMMITTED.has(x) && sameId(state.cards[x]!, need); });
+      if (finesser !== undefined && focus.rank === need.rank + 1) {
+        return {
+          action: a,
+          kind: 'play-clue',
+          score: 66,
+          reason: `${label} touches a copy of the ${focusName} already clued in ${playerName(holder)}'s hand, but ${playerName(finesser)} ` +
+            `blind-plays their ${cardName(need)} for it first, then ${playerName(holder)} plays theirs, and ${who}'s copy becomes a safe discard.`,
+        };
+      }
+    }
     if (holder >= 0) {
       return {
         action: a,
