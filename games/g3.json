@@ -132,6 +132,38 @@
     "type": "play",
     "cardOrder": 25
    }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "rank",
+     "rank": 1
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 27
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "blue"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 28
+   }
   }
  ]
 }

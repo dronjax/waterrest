@@ -1391,6 +1391,22 @@ export function bridgeDuty(state: GameState, notes: Map<number, ClueNote>): Brid
           cardCandidates(state, x, me, notes).some((cand) => sameId(cand.id, needed)),
       );
       if (!viaClued) {
+        // Mid-layer: I already blind-played my newest card for an earlier clue of this suit, so
+        // my next layer is the newest card I held then (g3 move 22: the blue 2 in slot 2, not
+        // the purple 3 drawn since).
+        for (const [f2, n2] of notes) {
+          // The earlier clue's card is still waiting, above the card needed now.
+          if (n2 === note || state.cards[f2]?.suit !== card.suit || state.cards[f2]!.rank <= needed.rank || !state.hands.some((h, q) => q !== me && h.includes(f2))) continue;
+          const top2 = n2.newestAtClue[me];
+          if (top2 === null || top2 === undefined || holds(me, top2)) continue;
+          if (state.knowledge[top2]!.clued || !state.history.some((h) => h.type === 'play' && h.success && h.player === me && h.card.order === top2)) continue;
+          // ...and the earlier clue needs more of this suit than that one card (a real layer).
+          if (!n2.allowed.some((a) => a.suit === card.suit && a.rank >= (n2.stacksAtClue[card.suit] ?? 0) + 3)) continue;
+          const older = state.hands[me]!.filter((y) => y < top2 && !state.knowledge[y]!.clued);
+          if (older.length > 0) {
+            return { needed, cardOrder: Math.max(...older), waitingCard: o, waitingHolder: p, maybeBluff: false };
+          }
+        }
         return { needed, cardOrder: mine, waitingCard: o, waitingHolder: p, maybeBluff: note.bluffSeat === me };
       }
     }
@@ -1543,7 +1559,7 @@ export function recommend(state: GameState): ScoredMove[] {
             kind: 'bridge',
             score: 95,
             reason:
-              `${playerName(duty.waitingHolder)} was clued a card that could only be useful as the ${cardName(duty.needed)}, and it ` +
+              `Reverse bluff: ${playerName(duty.waitingHolder)} was clued a card that could only be useful as the ${cardName(duty.needed)}, and it ` +
               `was trash: they could only know that by seeing the ${cardName(duty.needed)}. Nobody else shows it, so it's ` +
               (info.slot === 0 ? 'your newest card (slot 1).' : `your newest card when the clue was given (now slot ${info.slot + 1}).`),
           };
