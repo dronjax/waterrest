@@ -852,7 +852,11 @@ function isLayeredBridgeable(state: GameState, id: CardId, exclude: number[]): b
   const first: CardId = { suit: id.suit, rank: (top + 1) as Rank };
   return state.hands.some((hand, q) => {
     if (exclude.includes(q)) return false;
-    if (state.hands.some((h2, q2) => q2 !== q && q2 !== VIEWER && h2.some((o) => sameId(state.cards[o]!, first)))) return false;
+    // (Nor any later missing card: then the chain isn't all one player's layers.)
+    if (state.hands.some((h2, q2) => q2 !== q && q2 !== VIEWER && h2.some((o) => {
+      const c = state.cards[o]!;
+      return c.suit === id.suit && c.rank >= first.rank && c.rank < id.rank;
+    }))) return false;
     const unclued = hand.filter((o) => !state.knowledge[o]!.clued && !COMMITTED.has(o));
     if (unclued.length < need) return false;
     for (let r = 0; r < need; r++) if (!cardIs(state, q, unclued[r]!, { suit: id.suit, rank: (top + 1 + r) as Rank })) return false;
@@ -1333,6 +1337,14 @@ export function bridgeDuty(state: GameState, notes: Map<number, ClueNote>): Brid
       if (!holds(me, mine)) continue; // that card has been played or discarded since
       // The receiver of a self-bridge clue supplies the first missing card themselves.
       if (note.selfBridge && holds(p, note.newestAtClue[p]) && needed.rank === (note.stacksAtClue[card.suit] ?? 0) + 1) continue;
+      // A layered bridge: q already blind-played their newest card for this clue, so their next
+      // layer is the newest card they held then (g3: P1's blue 1, then blue 2).
+      const nextLayer = (q: number, x: number) => {
+        const top = note.newestAtClue[q];
+        if (top === null || top === undefined || holds(q, top) || state.knowledge[x]!.clued) return false;
+        const older = state.hands[q]!.filter((y) => y < top && !state.knowledge[y]!.clued);
+        return older.length > 0 && Math.max(...older) === x;
+      };
       const someoneElse = state.hands.some(
         (hand, q) =>
           q !== me &&
@@ -1346,7 +1358,7 @@ export function bridgeDuty(state: GameState, notes: Map<number, ClueNote>): Brid
                 ? note.ownClued.includes(x) || (x === note.newestAtClue[p] && holds(p, x)) ||
                   // or another card the same color clue touched (g3: P4's green 2 under its green 3)
                   (x !== o && note.clue.kind === 'suit' && (state.history[note.historyIndex] as { touched?: number[] }).touched?.includes(x) === true)
-                : state.knowledge[x]!.clued || (x === note.newestAtClue[q] && holds(q, x))),
+                : state.knowledge[x]!.clued || (x === note.newestAtClue[q] && holds(q, x)) || nextLayer(q, x)),
           ),
       );
       if (someoneElse) continue;
