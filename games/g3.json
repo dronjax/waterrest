@@ -44,6 +44,82 @@
     "type": "play",
     "cardOrder": 16
    }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 2
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 1
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 9
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 5
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 19
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "purple"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 5
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 10
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 15
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "blue"
+    }
+   }
   }
  ]
 }
