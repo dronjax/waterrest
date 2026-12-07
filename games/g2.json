@@ -249,6 +249,17 @@
      "suit": "purple"
     }
    }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "purple"
+    }
+   },
+   "note": "saves the purple 3 on P0's old chop; P0 reads its leading purple (the purple 4) as the purple 3, so P2 delays the purple 2"
   }
  ]
 }
