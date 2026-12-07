@@ -338,6 +338,17 @@
     }
    },
    "note": "fill-in by elimination: the 5 misses P0's purple card, so it's the purple 4; the green 5 is kept"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "rainbow"
+    }
+   },
+   "note": "saves the last rainbow 2 before P1 discards it; the purple 4 can wait"
   }
  ]
 }
