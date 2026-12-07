@@ -429,6 +429,64 @@
     "type": "play",
     "cardOrder": 33
    }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 34
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 14
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 49
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "red"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 46
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 52
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 25
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 37
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 4
+   }
   }
  ]
 }
