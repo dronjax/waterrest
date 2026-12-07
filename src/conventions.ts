@@ -168,7 +168,14 @@ function visibleCounts(state: GameState, hidden: number[]): Map<string, number> 
 /** Card identities still possible from clue knowledge, weighted by copies unaccounted for. */
 export function knowledgeCandidates(state: GameState, order: number, hidden: number[]) {
   const k = state.knowledge[order]!;
-  const seen = visibleCounts(state, hidden);
+  const seen = new Map(visibleCounts(state, hidden));
+  // Cards in hidden hands that clues pin down exactly are as good as seen.
+  for (const q of hidden) for (const o of state.hands[q] ?? []) {
+    const x = state.knowledge[o]!;
+    if (o === order || x.possibleSuits.length !== 1 || x.possibleRanks.length !== 1) continue;
+    const key = idKey({ suit: x.possibleSuits[0]!, rank: x.possibleRanks[0]! });
+    seen.set(key, (seen.get(key) ?? 0) + 1);
+  }
   const out: Array<{ id: CardId; weight: number }> = [];
   for (const suit of k.possibleSuits) {
     for (const rank of k.possibleRanks) {
@@ -1526,6 +1533,16 @@ export function recommend(state: GameState): ScoredMove[] {
           kind: 'bomb',
           score: 30,
           reason: 'Known trash, and with all clue tokens in the bank you can’t discard it. Bombing it costs a strike but clears the card.',
+        };
+      }
+      // Endgame: with the deck nearly gone and a strike to spare, an even-odds play is worth more
+      // than a discard; there's no time left to clue it (g2: P0's purple 5, P1's red 3).
+      if (!lastStrike && state.drawPile.length <= state.config.numPlayers && info.pPlay >= 0.5 && a.cardOrder !== chopOf(state, me)) {
+        return {
+          action: a,
+          kind: 'gamble',
+          score: 58 + 10 * info.pPlay - 0.1 * info.slot,
+          reason: `About ${Math.round(info.pPlay * 100)}% to be playable, the deck is almost gone and a strike is still safe: worth the shot.`,
         };
       }
       const note = notes.get(a.cardOrder);
