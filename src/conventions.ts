@@ -467,6 +467,16 @@ export function gentlemanTold(state: GameState, i: number): CardId | null {
   return id.rank === (stacksThen[id.suit] ?? 0) + 1 ? id : null;
 }
 
+/** A player's notes for a position, computed once per position (globals restored by the caller). */
+const NOTES_CACHE = new WeakMap<GameState, Map<number, Map<number, ClueNote>>>();
+function receiverNotes(state: GameState, p: number): Map<number, ClueNote> {
+  let byPlayer = NOTES_CACHE.get(state);
+  if (!byPlayer) { byPlayer = new Map(); NOTES_CACHE.set(state, byPlayer); }
+  let notes = byPlayer.get(p);
+  if (!notes) { notes = analyzeGame(state, p); byPlayer.set(p, notes); }
+  return notes;
+}
+
 /** Unclued cards a gentleman's discard has asked their holder to blind-play. */
 function gentlemanCards(state: GameState): Set<number> {
   const out = new Set<number>();
@@ -1637,14 +1647,35 @@ export function recommend(state: GameState): ScoredMove[] {
     // The play the receiver expects is a card this same clue pinned on an older clued card
     // (g2 move 19: a 4 clue makes a known blue the blue 4): they play that one, not the focus.
     const everyone = [...Array(n).keys()];
-    const pinnedPlays = r.touched.filter((o) => o !== r.focus && state.knowledge[o]!.clued).flatMap((o) => {
-      const c = knowledgeCandidates(after, o, everyone);
-      return c.length === 1 && isPlayable(after, c[0]!.id) ? [c[0]!.id] : [];
-    });
+    // Also by elimination (g2 move 42: a 5 clue that misses a purple 4-or-5 makes it the purple 4).
+    // Judged by the receiver's own read (conventions included), before and after the clue.
+    const pinnedOrders: number[] = [];
+    const pinnedPlays: CardId[] = [];
+    {
+      const mine = state.hands[t]!.filter((o) => o !== r.focus && state.knowledge[o]!.clued);
+      if (mine.length > 0 && LOOKAHEAD_DEPTH === 0) {
+        const prevV = VIEWER, prevC = COMMITTED;
+        try {
+          const nb = receiverNotes(state, t);
+          for (const o of mine) {
+            if (cardCandidates(state, o, t, nb).every((c) => isPlayable(state, c.id))) continue; // already a known play
+            // The older notes still hold after the clue; only its knowledge is new.
+            const c = cardCandidates(after, o, t, nb);
+            if (c.length > 0 && c.every((x) => sameId(x.id, c[0]!.id)) && isPlayable(after, c[0]!.id)) {
+              pinnedOrders.push(o); pinnedPlays.push(c[0]!.id);
+            }
+          }
+        } finally { VIEWER = prevV; COMMITTED = prevC; }
+      }
+    }
     // Good touch: a reading that copies a card clued in another hand doesn't count.
     const cluedOther = (id: CardId) => after.hands.some((h, q) => q !== t &&
       h.some((x) => after.knowledge[x]!.clued && sameId(after.cards[x]!, id)));
-    const playsPinned = pinnedPlays.length > 0 && direct.length > 0 &&
+    // The focus's own playable readings (if any) must all be the pinned card or clued elsewhere.
+    // With no playable reading of the focus at all, only a 5 clue counts: 5s are simply kept,
+    // so nobody reads the touched card as waiting on a bridge.
+    const playsPinned = pinnedPlays.length > 0 &&
+      (direct.length > 0 || (a.type === 'clue' && a.clue.kind === 'rank' && a.clue.rank === 5)) &&
       direct.every((x) => pinnedPlays.some((p) => sameId(p, x)) || cluedOther(x));
     // Only when the receiver's own read agrees: none of the new cards looks playable to them.
     const receiverAgrees = () => {
@@ -1656,17 +1687,21 @@ export function recommend(state: GameState): ScoredMove[] {
     };
     // ...and, simulated to their turn (others moving as the bot would), they actually play a pinned card.
     const receiverPlaysPin = () => {
-      const pinnedOrders = r.touched.filter((o) => o !== r.focus && state.knowledge[o]!.clued);
       LOOKAHEAD_DEPTH++;
       const prevV = VIEWER, prevC = COMMITTED;
       try {
         let sim = after;
         while (sim.status === 'ongoing' && sim.currentPlayer !== t) sim = applyAction(sim, recommend(sim)[0]!.action);
         if (sim.status !== 'ongoing') return false;
-        const top = recommend(sim)[0];
-        // Playing it, or a gentleman's discard of it (a teammate then plays their copy).
-        return top !== undefined && (top.action.type === 'play' || (top.action.type === 'discard' && top.kind === 'gentleman')) &&
-          pinnedOrders.includes(top.action.cardOrder);
+        // They know it's a play (they may still do something more urgent first), or they'd
+        // gentleman's-discard it so a teammate plays their copy.
+        const ranked = recommend(sim);
+        const top = ranked[0];
+        // ...and the clue doesn't make them blind-play an unclued card first (they'd read the
+        // touched card as waiting on a bridge).
+        if (top && top.action.type === 'play' && !sim.knowledge[top.action.cardOrder]!.clued) return false;
+        return ranked.some((m) => m.score > 0 && (m.action.type === 'play' || (m.action.type === 'discard' && m.kind === 'gentleman')) &&
+          pinnedOrders.includes(m.action.cardOrder) && (m.kind === 'play' || m.kind === 'gentleman'));
       } finally { LOOKAHEAD_DEPTH--; VIEWER = prevV; COMMITTED = prevC; }
     };
     const pinnedFillIn = playsPinned && LOOKAHEAD_DEPTH === 0 && receiverAgrees() && receiverPlaysPin();
@@ -1727,7 +1762,7 @@ export function recommend(state: GameState): ScoredMove[] {
         kind: 'play-clue',
         // Below a clean play clue: it spends a clue on a card the receiver half-knew already.
         score: 58,
-        reason: `${label} turns ${who}'s clued card into the ${cardName(pin)}: they can play it right away. The ${focusName} it also touches is kept for later.`,
+        reason: `${label} turns ${who}'s clued card into the ${cardName(pin)}: they can play it right away. The ${focusName} it touches is kept for later.`,
       };
     }
     if (r.unclear || !r.allowed.some((x) => sameId(x, focus))) {

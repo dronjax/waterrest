@@ -297,6 +297,47 @@
     "cardOrder": 0
    },
    "note": "the delay said the leading purple isn't the 3, so the purple 3 is the old chop card"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 1
+    }
+   },
+   "note": "bluff: P2 blind-plays the green 2; P0's 1 is the trash purple 1"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 35
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 36
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 21
+   },
+   "note": "bombs the trash yellow 3: a strike on a trash card is cheaper than a fix clue"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 5
+    }
+   },
+   "note": "fill-in by elimination: the 5 misses P0's purple card, so it's the purple 4; the green 5 is kept"
   }
  ]
 }
