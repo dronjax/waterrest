@@ -166,7 +166,7 @@ function visibleCounts(state: GameState, hidden: number[]): Map<string, number> 
 }
 
 /** Card identities still possible from clue knowledge, weighted by copies unaccounted for. */
-function knowledgeCandidates(state: GameState, order: number, hidden: number[]) {
+export function knowledgeCandidates(state: GameState, order: number, hidden: number[]) {
   const k = state.knowledge[order]!;
   const seen = visibleCounts(state, hidden);
   const out: Array<{ id: CardId; weight: number }> = [];
@@ -207,7 +207,10 @@ export function cardCandidates(
   // chop, so my chop isn't a last copy (they'd have saved it).
   if (owner >= 0 && (owner === viewer || hidden.includes(owner)) && order === chopOf(state, owner) && notSavedByPrevious(state, owner, order)) {
     const safe = base.filter((c) => !isCritical(state, c.id) || isTrash(state, c.id));
-    if (safe.length > 0) base = safe;
+    // It only rules out last copies for discarding: it never turns an unclued card into a
+    // known play (g2: P0's chop read as "only the green 2" and was the last rainbow 5).
+    const makesPlay = safe.every((c) => isPlayable(state, c.id)) && !base.every((c) => isPlayable(state, c.id));
+    if (safe.length > 0 && !makesPlay) base = safe;
   }
   // A clued chain: a color clue whose every reading is a card already clued elsewhere (or now
   // trash) means the cards come after those. Its touched cards, oldest first, are the next
