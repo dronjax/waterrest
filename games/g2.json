@@ -349,6 +349,24 @@
     }
    },
    "note": "saves the last rainbow 2 before P1 discards it; the purple 4 can wait"
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 39
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 24
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 17
+   }
   }
  ]
 }
