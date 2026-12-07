@@ -367,6 +367,50 @@
     "type": "play",
     "cardOrder": 17
    }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 40
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 30
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "green"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 43
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 41
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "rainbow"
+    }
+   }
   }
  ]
 }

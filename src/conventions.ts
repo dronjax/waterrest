@@ -726,6 +726,37 @@ export function isBridgeable(state: GameState, id: CardId, exclude: number[]): b
 }
 
 /**
+ * Chain bridge: the missing cards come from a mix of sources, each card used once: other
+ * players' clued cards and newest unclued card (several from one player is fine), then the
+ * receiver's own clued cards. g2 move 52: rainbow to P2's 4 = P1's newest (1), P1's clued
+ * rainbow (2), P2's clued rainbow (3).
+ */
+function isChainBridgeable(state: GameState, id: CardId, giver: number, target: number, except: number[]): boolean {
+  const top = state.stacks[id.suit] ?? 0;
+  if (id.rank <= top + 2) return false;
+  const used = new Set<number>();
+  let own = false;
+  for (let r = top + 1; r < id.rank; r++) {
+    const want: CardId = { suit: id.suit, rank: r as Rank };
+    let found: number | undefined;
+    for (let q = 0; q < state.config.numPlayers && found === undefined; q++) {
+      if (q === giver || q === target) continue;
+      found = state.hands[q]!.find((o) => !used.has(o) && cardIs(state, q, o, want) && isBridgeSource(state, q, o));
+    }
+    if (found === undefined) {
+      found = state.hands[target]!.find((o) =>
+        !used.has(o) && !except.includes(o) && state.knowledge[o]!.clued &&
+        knowledgeCandidates(state, o, [target]).every((c) => c.id.suit === want.suit) &&
+        knowledgeCandidates(state, o, [target]).some((c) => sameId(c.id, want)));
+    }
+    if (found === undefined) return false;
+    if (state.hands[target]!.includes(found)) own = true;
+    used.add(found);
+  }
+  return own;
+}
+
+/**
  * Own bridge: every missing card can come from the receiver's own clued cards,
  * which they'll play anyway. With `actual`, check the real cards (the giver's
  * view); otherwise check what the receiver thinks those cards might be.
@@ -873,7 +904,7 @@ function readClueFrom(
   const stepOf = (id: CardId): ExplanationKind | null =>
     isPlayable(after, id) ? 'direct'
     : isOwnBridgeable(after, id, target, false, newlyTouched) || isOwnBridgeable(after, id, giver, true) ? 'own-clued'
-    : isBridgeable(after, id, [giver, target]) ? 'bridge'
+    : isBridgeable(after, id, [giver, target]) || isChainBridgeable(after, id, giver, target, newlyTouched) ? 'bridge'
     : null;
   const reachable = (id: CardId) => stepOf(id) !== null;
 
