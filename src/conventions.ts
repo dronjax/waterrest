@@ -790,11 +790,11 @@ export function isBridgeable(state: GameState, id: CardId, exclude: number[]): b
  * receiver's own clued cards. g2 move 52: rainbow to P2's 4 = P1's newest (1), P1's clued
  * rainbow (2), P2's clued rainbow (3).
  */
-function isChainBridgeable(state: GameState, id: CardId, giver: number, target: number, except: number[]): boolean {
+function isChainBridgeable(state: GameState, id: CardId, giver: number, target: number, except: number[], sameTouch = false, focusOrder = -1): boolean {
   const top = state.stacks[id.suit] ?? 0;
   if (id.rank <= top + 2) return false;
   const used = new Set<number>();
-  let own = false;
+  let own = false, blind = false, sameUsed = false;
   for (let r = top + 1; r < id.rank; r++) {
     const want: CardId = { suit: id.suit, rank: r as Rank };
     let found: number | undefined;
@@ -804,15 +804,19 @@ function isChainBridgeable(state: GameState, id: CardId, giver: number, target: 
     }
     if (found === undefined) {
       found = state.hands[target]!.find((o) =>
-        !used.has(o) && !except.includes(o) && state.knowledge[o]!.clued &&
+        !used.has(o) && (!except.includes(o) || sameTouch) && state.knowledge[o]!.clued && o !== focusOrder &&
         knowledgeCandidates(state, o, [target]).every((c) => c.id.suit === want.suit) &&
         knowledgeCandidates(state, o, [target]).some((c) => sameId(c.id, want)));
     }
     if (found === undefined) return false;
     if (state.hands[target]!.includes(found)) own = true;
+    else if (found === bridgeSlot(state, (giver + 1) % state.config.numPlayers)) blind = true;
+    if (except.includes(found)) sameUsed = true;
     used.add(found);
   }
-  return own;
+  // A same-clue card only joins a chain started by the next player's blind play (g3 move 1:
+  // green to P4's green 3 and green 2, P1's newest is the green 1).
+  return own && (!sameUsed || blind);
 }
 
 /**
@@ -960,10 +964,11 @@ function readClueFrom(
   const viewHidden = [target, ...hidden];
   // Rule 3, steps 1-3: playable now, waits on the receiver's (or the giver's visible) clued
   // cards, or waits on cards other players can bridge.
+  let stepFocus = -1; // set once the focus is known: same-clue cards may bridge it
   const stepOf = (id: CardId): ExplanationKind | null =>
     isPlayable(after, id) ? 'direct'
     : isOwnBridgeable(after, id, target, false, newlyTouched) || isOwnBridgeable(after, id, giver, true) ? 'own-clued'
-    : isBridgeable(after, id, [giver, target]) || isChainBridgeable(after, id, giver, target, newlyTouched) ? 'bridge'
+    : isBridgeable(after, id, [giver, target]) || isChainBridgeable(after, id, giver, target, newlyTouched, clue.kind === 'suit' && stepFocus >= 0, stepFocus) ? 'bridge'
     : null;
   const reachable = (id: CardId) => stepOf(id) !== null;
 
@@ -1034,6 +1039,7 @@ function readClueFrom(
     }
   }
 
+  stepFocus = focus;
   const meaning: ClueMeaning = focus === chop ? 'play-or-save' : 'play';
   const cands = knowledgeCandidates(after, focus, viewHidden).map((c) => c.id);
   const saveable = (id: CardId) => isSave(after, meaning, clue, id);

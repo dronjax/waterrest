@@ -1,0 +1,17 @@
+{
+ "players": 5,
+ "rainbow": true,
+ "seed": 301,
+ "moves": [
+  {
+   "action": {
+    "type": "clue",
+    "target": 4,
+    "clue": {
+     "kind": "suit",
+     "suit": "green"
+    }
+   }
+  }
+ ]
+}
