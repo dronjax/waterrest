@@ -973,6 +973,15 @@ function readClueFrom(
     if (kind) explanations.push({ id, kind, rule: RULE_OF[kind] });
   }
   const base = { touched, newlyTouched, focus, meaning, focusMargin, bluffSeat };
+  // A color clue on the chop, given while the receiver had no known play (so they'd discard
+  // next), is a save when it can be one: a playable card there could wait (g2 move 42).
+  if (
+    meaning === 'play-or-save' && clue.kind === 'suit' &&
+    explanations.some((e) => e.kind === 'save') && explanations.some((e) => e.kind === 'direct') &&
+    target === (giver + 1) % after.config.numPlayers && !hasSureKnownPlay(before, target)
+  ) {
+    for (let i = explanations.length - 1; i >= 0; i--) if (explanations[i]!.kind === 'direct') explanations.splice(i, 1);
+  }
   if (explanations.length > 0) {
     const bluffOnly = explanations.filter((e) => e.kind === 'bluff' || e.kind === 'trash-bluff').map((e) => e.id);
     return { ...base, allowed: explanations.map((e) => e.id), unclear: false, bluffOnly, selfBridge: false, explanations };
@@ -984,6 +993,14 @@ function readClueFrom(
     return { ...base, allowed: self, unclear: false, bluffOnly: [], selfBridge: true, explanations: ex };
   }
   return { ...base, allowed: cands, unclear: true, bluffOnly: [], selfBridge: false, explanations: [] };
+}
+
+/** Does player p know, from clue knowledge alone, that some card of theirs is playable? */
+function hasSureKnownPlay(state: GameState, p: number): boolean {
+  return state.hands[p]!.some((o) => {
+    const k = knowledgeCandidates(state, o, [p]);
+    return k.length > 0 && k.every((c) => isPlayable(state, c.id));
+  });
 }
 
 function historyToAction(h: HistoryEntry): Action {
