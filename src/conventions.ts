@@ -781,7 +781,22 @@ export function committedCards(state: GameState, notes: Map<number, ClueNote>): 
 }
 
 function isBridgeSource(state: GameState, player: number, order: number): boolean {
-  return state.knowledge[order]!.clued || bridgeSlot(state, player) === order;
+  return state.knowledge[order]!.clued || bridgeSlot(state, player) === order || layerSlot(state, player) === order;
+}
+
+/**
+ * After a blind play, a player's next layer: the newest unclued card older than the card they
+ * blind-played (g3: P1 blind-played the blue 1, so the blue 2 behind it is their next layer).
+ */
+function layerSlot(state: GameState, player: number): number | null {
+  for (let i = state.history.length - 1; i >= 0; i--) {
+    const h = state.history[i]!;
+    if (h.type === 'clue' || h.player !== player) continue;
+    if (h.type !== 'play' || !h.success || state.knowledge[h.card.order]!.clued) return null;
+    const older = state.hands[player]!.filter((o) => o < h.card.order && !state.knowledge[o]!.clued && !COMMITTED.has(o));
+    return older.length ? Math.max(...older) : null;
+  }
+  return null;
 }
 
 /**
