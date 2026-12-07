@@ -120,6 +120,18 @@
      "suit": "blue"
     }
    }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 1
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 25
+   }
   }
  ]
 }

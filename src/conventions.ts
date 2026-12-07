@@ -841,6 +841,26 @@ function isChainBridgeable(state: GameState, id: CardId, giver: number, target: 
 }
 
 /**
+ * Layered bridge: one player's newest unclued cards, newest first, are every missing card in
+ * order (g3 move 15: blue to P3's blue 3; P1's two newest are the blue 1 and blue 2).
+ */
+function isLayeredBridgeable(state: GameState, id: CardId, exclude: number[]): boolean {
+  const top = state.stacks[id.suit] ?? 0;
+  const need = id.rank - top - 1;
+  if (need < 2) return false;
+  // Only when nobody else visibly holds the first missing card: then it must be a layer.
+  const first: CardId = { suit: id.suit, rank: (top + 1) as Rank };
+  return state.hands.some((hand, q) => {
+    if (exclude.includes(q)) return false;
+    if (state.hands.some((h2, q2) => q2 !== q && q2 !== VIEWER && h2.some((o) => sameId(state.cards[o]!, first)))) return false;
+    const unclued = hand.filter((o) => !state.knowledge[o]!.clued && !COMMITTED.has(o));
+    if (unclued.length < need) return false;
+    for (let r = 0; r < need; r++) if (!cardIs(state, q, unclued[r]!, { suit: id.suit, rank: (top + 1 + r) as Rank })) return false;
+    return true;
+  });
+}
+
+/**
  * Own bridge: every missing card can come from the receiver's own clued cards,
  * which they'll play anyway. With `actual`, check the real cards (the giver's
  * view); otherwise check what the receiver thinks those cards might be.
@@ -989,7 +1009,7 @@ function readClueFrom(
   const stepOf = (id: CardId): ExplanationKind | null =>
     isPlayable(after, id) ? 'direct'
     : isOwnBridgeable(after, id, target, false, newlyTouched) || isOwnBridgeable(after, id, giver, true) ? 'own-clued'
-    : isBridgeable(after, id, [giver, target]) || isChainBridgeable(after, id, giver, target, newlyTouched, clue.kind === 'suit' && stepFocus >= 0, stepFocus) ? 'bridge'
+    : isBridgeable(after, id, [giver, target]) || isChainBridgeable(after, id, giver, target, newlyTouched, clue.kind === 'suit' && stepFocus >= 0, stepFocus) || (clue.kind === 'suit' && isLayeredBridgeable(after, id, [giver, target])) ? 'bridge'
     : null;
   const reachable = (id: CardId) => stepOf(id) !== null;
 
