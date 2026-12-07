@@ -1302,7 +1302,9 @@ export function bridgeDuty(state: GameState, notes: Map<number, ClueNote>): Brid
               // The receiver can bridge it only with a card that was already clued.
               (q === p
                 // The receiver's own clued card, or their newest: a self-bridge I can see.
-                ? note.ownClued.includes(x) || (x === note.newestAtClue[p] && holds(p, x))
+                ? note.ownClued.includes(x) || (x === note.newestAtClue[p] && holds(p, x)) ||
+                  // or another card the same color clue touched (g3: P4's green 2 under its green 3)
+                  (x !== o && note.clue.kind === 'suit' && (state.history[note.historyIndex] as { touched?: number[] }).touched?.includes(x) === true)
                 : state.knowledge[x]!.clued || (x === note.newestAtClue[q] && holds(q, x))),
           ),
       );

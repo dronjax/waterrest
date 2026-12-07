@@ -12,6 +12,12 @@
      "suit": "green"
     }
    }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 7
+   }
   }
  ]
 }
