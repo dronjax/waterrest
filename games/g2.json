@@ -260,6 +260,36 @@
     }
    },
    "note": "saves the purple 3 on P0's old chop; P0 reads its leading purple (the purple 4) as the purple 3, so P2 delays the purple 2"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "rainbow"
+    }
+   },
+   "note": "saves the rainbow 5; P2 holds its purple 2"
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 20
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 28
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 32
+   },
+   "note": "P2's earlier delay told P0 its leading purple isn't the purple 3"
   }
  ]
 }

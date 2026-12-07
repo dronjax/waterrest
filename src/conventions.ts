@@ -286,8 +286,50 @@ export function cardCandidates(
   const narrowed = base.filter((c) => note.allowed.some((a) => sameId(a, c.id)));
   if (narrowed.length === 0) return base;
   const options = liveOptions(state, note);
-  const live = narrowed.filter((c) => options.some((a) => sameId(a, c.id)));
-  return live.length > 0 ? live : narrowed;
+  // A teammate who held the card just below a reading, knew it was playable, and passed it
+  // up is saying "that reading is wrong" (g2 move 33: P2 held its purple 2, so P0's leading
+  // purple isn't the purple 3).
+  const wrong = (id: CardId) => delayMessage(state, note, id);
+  const live = narrowed.filter((c) => options.some((a) => sameId(a, c.id)) && !wrong(c.id));
+  if (live.length > 0) return live;
+  const rest = narrowed.filter((c) => !wrong(c.id));
+  if (rest.length > 0) return rest;
+  const fromClues = base.filter((c) => !wrong(c.id));
+  return fromClues.length > 0 ? fromClues : narrowed;
+}
+
+/**
+ * The delay message: someone other than the receiver held a clued card they knew the suit of,
+ * exactly the card below `id`, while it was playable, and took a turn without playing it.
+ */
+function delayMessage(state: GameState, note: ClueNote, id: CardId): boolean {
+  if (id.rank < 2) return false;
+  const need: CardId = { suit: id.suit, rank: (id.rank - 1) as Rank };
+  for (let o = 0; o < state.cards.length; o++) {
+    const c = state.cards[o];
+    const k = state.knowledge[o];
+    if (!c || !k || !sameId(c, need) || !k.clued || k.possibleSuits.length !== 1) continue;
+    const firstClue = state.history.findIndex((h) => h.type === 'clue' && h.touched.includes(o));
+    if (firstClue < 0) continue;
+    const stacks: Record<string, number> = {};
+    let holder: number | null = state.hands.findIndex((h) => h.includes(o));
+    if (holder < 0) holder = null;
+    for (let i = 0; i < state.history.length; i++) {
+      const h = state.history[i]!;
+      if ((h.type === 'play' || h.type === 'discard') && h.card.order === o) { holder = h.player; break; }
+    }
+    if (holder === null || holder === note.target) continue;
+    for (let i = 0; i < state.history.length; i++) {
+      const h = state.history[i]!;
+      const playableNow = (stacks[need.suit] ?? 0) === need.rank - 1;
+      if (i > note.historyIndex && i > firstClue && h.player === holder && playableNow) {
+        if ((h.type === 'play' || h.type === 'discard') && h.card.order === o) break;
+        if (h.type !== 'play') return true;
+      }
+      if (h.type === 'play' && h.success) stacks[h.card.suit] = Math.max(stacks[h.card.suit] ?? 0, h.card.rank);
+    }
+  }
+  return false;
 }
 
 /**
