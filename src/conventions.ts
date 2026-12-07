@@ -212,6 +212,22 @@ export function cardCandidates(
     const makesPlay = safe.every((c) => isPlayable(state, c.id)) && !base.every((c) => isPlayable(state, c.id));
     if (safe.length > 0 && !makesPlay) base = safe;
   }
+  // The promise moves: a clue promised a card, the delay message said it isn't the focus, so
+  // it's another card the same clue touched (g2 move 37: P0's purple 3 was the older purple).
+  for (const [focus, note] of notes) {
+    const h = state.history[note.historyIndex];
+    if (!h || h.type !== 'clue' || focus === order || !h.touched.includes(order) || note.target !== owner) continue;
+    const promised = liveOptions(state, note);
+    if (promised.length !== 1) continue; // only a clue that promised exactly one card
+    for (const id of promised) {
+      if (id.rank <= (state.stacks[id.suit] ?? 0) || !delayMessage(state, note, id)) continue;
+      // The other card must be known to be that suit (a color clue said so), not just a rank match.
+      const others = h.touched.filter((x) => x !== focus && state.hands[owner]?.includes(x) &&
+        state.knowledge[x]!.possibleSuits.length === 1 && state.knowledge[x]!.possibleSuits[0] === id.suit &&
+        knowledgeCandidates(state, x, hidden).some((c) => sameId(c.id, id)));
+      if (others.length === 1 && others[0] === order && base.some((c) => sameId(c.id, id))) return base.filter((c) => sameId(c.id, id));
+    }
+  }
   // A clued chain: a color clue whose every reading is a card already clued elsewhere (or now
   // trash) means the cards come after those. Its touched cards, oldest first, are the next
   // ranks in order: yellow on a 3 and a 4 with the yellow 1 and 2 clued elsewhere.

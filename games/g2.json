@@ -290,6 +290,13 @@
     "cardOrder": 32
    },
    "note": "P2's earlier delay told P0 its leading purple isn't the purple 3"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 0
+   },
+   "note": "the delay said the leading purple isn't the 3, so the purple 3 is the old chop card"
   }
  ]
 }
