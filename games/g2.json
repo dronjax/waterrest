@@ -411,6 +411,24 @@
      "suit": "rainbow"
     }
    }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 45
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 16
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 33
+   }
   }
  ]
 }

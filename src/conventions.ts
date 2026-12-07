@@ -203,6 +203,24 @@ export function cardCandidates(
       if (hand.length === 1 && hand[0] === order && state.knowledge[order]!.clued) base = base.filter((c) => sameId(c.id, id));
     }
   }
+  // A duplicate discard: a teammate threw away a clued card that's still needed (not playable,
+  // so not a gentleman's discard). They only would if they saw another copy; if I see none
+  // anywhere, it's my newest unclued card at that time (g2 move 54: P2's red 4 → P0's slot).
+  if (owner >= 0 && (owner === viewer || hidden.includes(owner)) && !state.knowledge[order]!.clued) {
+    const id = duplicateTold(state, owner, order, hidden);
+    if (id && base.some((c) => sameId(c.id, id))) base = base.filter((c) => sameId(c.id, id));
+    else {
+      // The last copy is placed on another of my cards: this one isn't it.
+      for (const o of state.hands[owner]!) {
+        if (o === order || state.knowledge[o]!.clued) continue;
+        const other = duplicateTold(state, owner, o, hidden);
+        if (other && isCritical(state, other)) {
+          const rest = base.filter((c) => !sameId(c.id, other));
+          if (rest.length > 0) base = rest;
+        }
+      }
+    }
+  }
   // What didn't happen: the player right before me had a clue to spend and didn't save my
   // chop, so my chop isn't a last copy (they'd have saved it).
   if (owner >= 0 && (owner === viewer || hidden.includes(owner)) && order === chopOf(state, owner) && notSavedByPrevious(state, owner, order)) {
@@ -266,7 +284,10 @@ export function cardCandidates(
   }
   // A chop a trash clue protected is a card worth keeping: a last copy.
   if (owner >= 0 && order === chopOf(state, owner) && chopIsProtected(state, owner)) {
-    const key = base.filter((c) => isCritical(state, c.id) && !isTrash(state, c.id));
+    // A last copy a duplicate discard already placed elsewhere in my hand isn't this one.
+    const placed = state.hands[owner]!.filter((o) => o !== order && !state.knowledge[o]!.clued)
+      .map((o) => duplicateTold(state, owner, o, hidden)).filter((x): x is CardId => x !== null);
+    const key = base.filter((c) => isCritical(state, c.id) && !isTrash(state, c.id) && !placed.some((x) => sameId(x, c.id)));
     if (key.length > 0) base = key;
   }
   // Good touch: a clue doesn't land on a copy of a card already clued in a hand the giver could
@@ -449,6 +470,37 @@ function uniqueTold(state: GameState, i: number): CardId | null {
   // Only a playable card makes sense as the clue's play reading.
   if (useful[0]!.rank !== (stacksThen[useful[0]!.suit] ?? 0) + 1) return null;
   return useful[0]!;
+}
+
+/** The newest card player p held, unclued, just before history entry i. */
+function newestUncluedAt(state: GameState, i: number, p: number): number | null {
+  const gone = new Set(state.history.slice(0, i).filter((h) => h.type !== 'clue').map((h) => (h as { card: Card }).card.order));
+  const cluedThen = new Set(state.history.slice(0, i).flatMap((h) => (h.type === 'clue' ? h.touched : [])));
+  const drawnAfter = new Set(state.history.slice(i).flatMap((h) => (h.type !== 'clue' && h.drew !== null ? [h.drew] : [])));
+  const held = [...state.hands[p]!, ...state.history.slice(i).filter((h) => h.type !== 'clue' && h.player === p).map((h) => (h as { card: Card }).card.order)]
+    .filter((o) => !gone.has(o) && !drawnAfter.has(o) && !cluedThen.has(o));
+  return held.length ? Math.max(...held) : null;
+}
+
+/**
+ * Duplicate discard: did a teammate discard a clued, still-needed, not-yet-playable card while
+ * `order` was `owner`'s newest unclued card, with no other copy visible to the owner? Then the
+ * teammate saw the copy there. Returns that card, or null.
+ */
+function duplicateTold(state: GameState, owner: number, order: number, hidden: number[]): CardId | null {
+  for (let i = state.history.length - 1; i >= 0; i--) {
+    const h = state.history[i]!;
+    if (h.type !== 'discard' || h.player === owner || !state.knowledge[h.card.order]!.clued) continue;
+    const id: CardId = { suit: h.card.suit, rank: h.card.rank };
+    const stacksThen: Record<string, number> = {};
+    for (const e of state.history.slice(0, i)) if (e.type === 'play' && e.success) stacksThen[e.card.suit] = Math.max(stacksThen[e.card.suit] ?? 0, e.card.rank);
+    if (id.rank <= (stacksThen[id.suit] ?? 0) + 1) continue; // trash or playable (gentleman's)
+    if (isTrash(state, id) || newestUncluedAt(state, i, owner) !== order) continue;
+    const seen = state.hands.some((hd, q) => q !== owner && !hidden.includes(q) && hd.some((o) => sameId(state.cards[o]!, id)));
+    if (seen) continue;
+    return id;
+  }
+  return null;
 }
 
 /**
