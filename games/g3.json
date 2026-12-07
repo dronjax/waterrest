@@ -18,6 +18,32 @@
     "type": "play",
     "cardOrder": 7
    }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 4,
+    "clue": {
+     "kind": "rank",
+     "rank": 3
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 16
+   }
   }
  ]
 }

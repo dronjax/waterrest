@@ -317,6 +317,27 @@ export function cardCandidates(
     const good = base.filter((c) => c.id.rank === 1 || !taken.some((o) => sameId(state.cards[o]!, c.id)));
     if (good.length > 0) base = good;
   }
+  // Same-clue chain: a color clue touched my card and another of mine I now know exactly, one
+  // away from playable. Nobody else holds the missing card clued, so it's this one (g3 move 5:
+  // P4's green 3 is known, so the other green from that clue is the green 2).
+  if (owner >= 0 && (owner === viewer || hidden.includes(owner)) && state.knowledge[order]!.clued) {
+    for (const h of state.history) {
+      if (h.type !== 'clue' || h.target !== owner || h.clue.kind !== 'suit' || !h.touched.includes(order)) continue;
+      for (const f of h.touched) {
+        const k = state.knowledge[f]!;
+        if (f === order || !state.hands[owner]!.includes(f) || k.possibleSuits.length !== 1 || k.possibleRanks.length !== 1) continue;
+        const top = state.stacks[k.possibleSuits[0]!] ?? 0;
+        if (k.possibleRanks[0] !== top + 2) continue;
+        const need: CardId = { suit: k.possibleSuits[0]!, rank: (top + 1) as Rank };
+        // Only when that clue was read as a chain on f: a bridge reading of f's exact card.
+        const fNote = notes.get(f), fId: CardId = { suit: k.possibleSuits[0]!, rank: k.possibleRanks[0]! };
+        if (!fNote || !fNote.allowed.some((a) => sameId(a, fId)) || fId.rank < (fNote.stacksAtClue[fId.suit] ?? 0) + 3) continue;
+        const elsewhere = state.hands.some((hd, q) => q !== owner && !hidden.includes(q) &&
+          hd.some((x) => state.knowledge[x]!.clued && sameId(state.cards[x]!, need)));
+        if (!elsewhere && base.some((c) => sameId(c.id, need))) return base.filter((c) => sameId(c.id, need));
+      }
+    }
+  }
   const note = notes.get(order);
   if (!note) return base;
   if (note.sameAs !== undefined) {
