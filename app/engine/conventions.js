@@ -1830,6 +1830,17 @@ export function recommend(state) {
                     reason: `${label} re-touches a clued card and pins it down: it's the ${cardName(state.cards[madePlay])}, which plays now.`,
                 };
             }
+            // Near the end, a harmless clue is a stall: it doesn't draw, so the team gets more turns
+            // before the final round (game 3 move 54).
+            if (state.drawPile.length > 0 && state.drawPile.length <= n && !OFF.has('stall')) {
+                return {
+                    action: a,
+                    kind: 'stall',
+                    // Above a chop discard (which draws), below any real play clue.
+                    score: Math.max(52, Math.min(58, 50 + 2 * state.clueTokens)),
+                    reason: `${label} only re-touches clued cards, which is the point: near the end a clue doesn't draw a card, so the deck lasts longer.`,
+                };
+            }
             return {
                 action: a,
                 kind: 'fill-in-clue',
