@@ -6,3 +6,4 @@ export * from './conventions.ts';
 export * from './puzzles.ts';
 export * from './rating.ts';
 export * from './rollout.ts';
+export * from './search.ts';
