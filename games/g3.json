@@ -1,175 +1,197 @@
 {
- "players": 5,
- "rainbow": true,
- "seed": 301,
- "moves": [
-  {
-   "action": {
-    "type": "clue",
-    "target": 4,
-    "clue": {
-     "kind": "suit",
-     "suit": "green"
+  "players": 5,
+  "rainbow": true,
+  "seed": 301,
+  "moves": [
+    {
+      "action": {
+        "type": "clue",
+        "target": 4,
+        "clue": {
+          "kind": "suit",
+          "suit": "green"
+        }
+      },
+      "note": "Green touches P4's green 3 (newest) and green 2 (chop). P1's newest is the green 1, so P1 blind-plays it and P4's greens follow. The bot first wanted 2 to P4."
+    },
+    {
+      "action": {
+        "type": "play",
+        "cardOrder": 7
+      },
+      "note": "P1 blind-plays the green 1 for P4's green clue."
+    },
+    {
+      "action": {
+        "type": "clue",
+        "target": 4,
+        "clue": {
+          "kind": "rank",
+          "rank": 3
+        }
+      },
+      "note": "Fixes the order: P4's newest green is the 3, so the other green is the 2. The bot wanted 5 to P3 (purple 5 and yellow 5 on the chop), but that line struck out in playouts."
+    },
+    {
+      "action": {
+        "type": "clue",
+        "target": 0,
+        "clue": {
+          "kind": "suit",
+          "suit": "yellow"
+        }
+      },
+      "note": "Play clue on P0's yellow 1."
+    },
+    {
+      "action": {
+        "type": "play",
+        "cardOrder": 16
+      },
+      "note": "P4 plays the other green as the green 2, now that the 3 is known."
+    },
+    {
+      "action": {
+        "type": "play",
+        "cardOrder": 2
+      },
+      "note": "P0 plays the yellow 1."
+    },
+    {
+      "action": {
+        "type": "clue",
+        "target": 2,
+        "clue": {
+          "kind": "rank",
+          "rank": 1
+        }
+      },
+      "note": "1s to P2: the purple 1 and red 1. A red clue was tried first and taken back: it would have focused the red 4."
+    },
+    {
+      "action": {
+        "type": "play",
+        "cardOrder": 9
+      },
+      "note": "P2 plays the red 1 rather than saving P3's purple 5 first."
+    },
+    {
+      "action": {
+        "type": "clue",
+        "target": 0,
+        "clue": {
+          "kind": "rank",
+          "rank": 5
+        }
+      },
+      "note": "Saves the blue 5 on P0's chop."
+    },
+    {
+      "action": {
+        "type": "discard",
+        "cardOrder": 19
+      },
+      "note": "Gentleman's discard of P4's known green 3: P3's newest card is the other green 3."
+    },
+    {
+      "action": {
+        "type": "clue",
+        "target": 1,
+        "clue": {
+          "kind": "suit",
+          "suit": "purple"
+        }
+      },
+      "note": "Purple to P1's purple 2, bridged by P2's clued purple 1."
+    },
+    {
+      "action": {
+        "type": "discard",
+        "cardOrder": 5
+      },
+      "note": "P1 discards its chop, the yellow 4 (not the last copy)."
+    },
+    {
+      "action": {
+        "type": "play",
+        "cardOrder": 10
+      },
+      "note": "P2 plays the purple 1."
+    },
+    {
+      "action": {
+        "type": "play",
+        "cardOrder": 15
+      },
+      "note": "P3 blind-plays the green 3 from the gentleman's discard."
+    },
+    {
+      "action": {
+        "type": "clue",
+        "target": 3,
+        "clue": {
+          "kind": "suit",
+          "suit": "blue"
+        }
+      },
+      "note": "Blue to P3's blue 3. Nobody shows the blue 1 or 2: a layered bridge on P1's two newest cards, blue 1 then blue 2."
+    },
+    {
+      "action": {
+        "type": "discard",
+        "cardOrder": 1
+      },
+      "note": "P0 discards the blue 3 (P3 holds the other, clued). A red clue to P2 as a trash bluff was tried and taken back."
+    },
+    {
+      "action": {
+        "type": "play",
+        "cardOrder": 25
+      },
+      "note": "P1's first layer: the blue 1."
+    },
+    {
+      "action": {
+        "type": "clue",
+        "target": 3,
+        "clue": {
+          "kind": "rank",
+          "rank": 1
+        }
+      },
+      "note": "1 to P3 marks its yellow 1 as trash, so P3 discards it instead of the purple 5. It's also a reverse bluff: the only useful 1 left is the rainbow 1, so it's P0's newest card."
+    },
+    {
+      "action": {
+        "type": "discard",
+        "cardOrder": 27
+      },
+      "note": "P3 discards the trash yellow 1."
+    },
+    {
+      "action": {
+        "type": "clue",
+        "target": 2,
+        "clue": {
+          "kind": "suit",
+          "suit": "blue"
+        }
+      },
+      "note": "Blue to P2's blue 4, bridged by P1's next layer (the blue 2) and P3's blue 3."
+    },
+    {
+      "action": {
+        "type": "play",
+        "cardOrder": 28
+      },
+      "note": "Reverse bluff from move 18: P0 plays its newest card, the rainbow 1."
+    },
+    {
+      "action": {
+        "type": "play",
+        "cardOrder": 4
+      },
+      "note": "P1 plays its known purple 2. The blue 2 (its next layer) still waits."
     }
-   }
-  },
-  {
-   "action": {
-    "type": "play",
-    "cardOrder": 7
-   }
-  },
-  {
-   "action": {
-    "type": "clue",
-    "target": 4,
-    "clue": {
-     "kind": "rank",
-     "rank": 3
-    }
-   }
-  },
-  {
-   "action": {
-    "type": "clue",
-    "target": 0,
-    "clue": {
-     "kind": "suit",
-     "suit": "yellow"
-    }
-   }
-  },
-  {
-   "action": {
-    "type": "play",
-    "cardOrder": 16
-   }
-  },
-  {
-   "action": {
-    "type": "play",
-    "cardOrder": 2
-   }
-  },
-  {
-   "action": {
-    "type": "clue",
-    "target": 2,
-    "clue": {
-     "kind": "rank",
-     "rank": 1
-    }
-   }
-  },
-  {
-   "action": {
-    "type": "play",
-    "cardOrder": 9
-   }
-  },
-  {
-   "action": {
-    "type": "clue",
-    "target": 0,
-    "clue": {
-     "kind": "rank",
-     "rank": 5
-    }
-   }
-  },
-  {
-   "action": {
-    "type": "discard",
-    "cardOrder": 19
-   }
-  },
-  {
-   "action": {
-    "type": "clue",
-    "target": 1,
-    "clue": {
-     "kind": "suit",
-     "suit": "purple"
-    }
-   }
-  },
-  {
-   "action": {
-    "type": "discard",
-    "cardOrder": 5
-   }
-  },
-  {
-   "action": {
-    "type": "play",
-    "cardOrder": 10
-   }
-  },
-  {
-   "action": {
-    "type": "play",
-    "cardOrder": 15
-   }
-  },
-  {
-   "action": {
-    "type": "clue",
-    "target": 3,
-    "clue": {
-     "kind": "suit",
-     "suit": "blue"
-    }
-   }
-  },
-  {
-   "action": {
-    "type": "discard",
-    "cardOrder": 1
-   }
-  },
-  {
-   "action": {
-    "type": "play",
-    "cardOrder": 25
-   }
-  },
-  {
-   "action": {
-    "type": "clue",
-    "target": 3,
-    "clue": {
-     "kind": "rank",
-     "rank": 1
-    }
-   }
-  },
-  {
-   "action": {
-    "type": "discard",
-    "cardOrder": 27
-   }
-  },
-  {
-   "action": {
-    "type": "clue",
-    "target": 2,
-    "clue": {
-     "kind": "suit",
-     "suit": "blue"
-    }
-   }
-  },
-  {
-   "action": {
-    "type": "play",
-    "cardOrder": 28
-   }
-  },
-  {
-   "action": {
-    "type": "play",
-    "cardOrder": 4
-   }
-  }
- ]
+  ]
 }
