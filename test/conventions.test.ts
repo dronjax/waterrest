@@ -523,3 +523,16 @@ test('once cards cycle, only the focus of a 1 clue is promised playable', () => 
   assert.equal(find(moves, play(2)).kind, 'play', 'the focus (newest) is promised');
   assert.notEqual(find(moves, play(0)).kind, 'play', 'the other 1 is not');
 });
+
+test('fix clue: a teammate who would play a dead duplicate gets fixed by the last seat before them', () => {
+  // P0 clues 1 to P1 (their green 1). P1 clues green to P2 (P2's green 1), not knowing their own 1
+  // is green too; P2 plays it. P1 now reads its 1 as a live 1 and would strike: P0 fixes it.
+  let g = game([['b2', 'g4', 'y4', 'p3', 'r4'], ['y3', 'g1', 'b4', 'p4', 'r3'], ['r2', 'b3', 'p2', 'g1', 'y2']]);
+  g = applyAction(g, clue(1, 1));
+  g = applyAction(g, clue(2, 'green'));
+  g = applyAction(g, play(13));
+  const [best] = recommend(g);
+  assert.equal(best!.action.type, 'clue');
+  assert.equal((best!.action as { target: number }).target, 1);
+  assert.match(best!.reason, /fixes player 1's read of their green 1/);
+});

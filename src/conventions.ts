@@ -2635,11 +2635,22 @@ export function recommend(state: GameState): ScoredMove[] {
     const wrong = state.hands[t]!.filter((o) => {
       if (!state.knowledge[o]!.clued) return false;
       const c = cardCandidates(state, o, t, notes, [t, me]);
-      return c.length === 1 && CHAIN_FOCUS.has(o) && !sameId(c[0]!.id, state.cards[o]!) && c[0]!.id.rank <= (state.stacks[c[0]!.id.suit] ?? 0) + 2 && !isTrash(state, c[0]!.id);
+      if (c.length === 1 && CHAIN_FOCUS.has(o) && !sameId(c[0]!.id, state.cards[o]!) && c[0]!.id.rank <= (state.stacks[c[0]!.id.suit] ?? 0) + 2 && !isTrash(state, c[0]!.id)) return true;
+      // Or they're sure it's playable and it isn't: most often a duplicate whose other copy was
+      // just played (4p seed 204: P2's clued 1 is the purple 1 it clued in P3's hand).
+      if (OFF.has('fixall') || !(c.length > 0 && c.every((x) => isPlayable(state, x.id)) && !isPlayable(state, state.cards[o]!))) return false;
+      // Confirm from their own seat (their notes, not mine): only fix a read they really hold.
+      if (OFF.has('ownview')) return true;
+      const prevV = VIEWER, prevC = COMMITTED;
+      try {
+        const own = cardCandidates(state, o, t, analyzeGame(state, t), [t]);
+        return own.length > 0 && own.every((x) => isPlayable(state, x.id));
+      } finally { VIEWER = prevV; COMMITTED = prevC; }
     });
     if (wrong.length === 0) continue;
     for (const m of moves) {
-      if (m.action.type !== 'clue' || m.action.target !== t || m.score >= 84) continue;
+      // Not a clue the rules already reject: a fix that misleads someone else costs more than it saves.
+      if (m.action.type !== 'clue' || m.action.target !== t || m.score >= 84 || m.kind === 'bad-clue' || m.score < 0) continue;
       const after = applyAction(state, m.action);
       const prevV = VIEWER, prevC = COMMITTED;
       let fixed: number | undefined;
@@ -2647,14 +2658,19 @@ export function recommend(state: GameState): ScoredMove[] {
         const ns = analyzeGame(after, t);
         fixed = wrong.find((o) => {
           const c = cardCandidates(after, o, t, ns, [t, me]);
-          return !(c.length === 1 && !sameId(c[0]!.id, after.cards[o]!));
+          return !(c.length === 1 && !sameId(c[0]!.id, after.cards[o]!)) && !(c.length > 0 && c.every((x) => isPlayable(after, x.id)));
         });
       } finally { VIEWER = prevV; COMMITTED = prevC; }
       if (fixed !== undefined) {
         const was = cardCandidates(state, fixed, t, notes, [t, me])[0]!.id;
-        m.score = 84;
+        // Urgent only from the last seat before theirs: anyone in between sees it too and can fix it
+        // with the clue I'd save (g1 table, move 46: P1 discards, P2 gives the fix).
+        const between = (t - me + n) % n - 1;
+        const later = !OFF.has('defer') && between === 1 && !CHAIN_FOCUS.has(fixed) && state.clueTokens >= 1;
+        m.score = later ? Math.max(m.score, 54) : 84;
         m.kind = 'play-clue';
-        m.reason += ` It fixes ${playerName(t)}'s read of their ${cardName(state.cards[fixed]!)}: they think it's the ${cardName(was)} and would play it too early.`;
+        m.reason += ` It fixes ${playerName(t)}'s read of their ${cardName(state.cards[fixed]!)}: they think it's the ${cardName(was)} and would play it too early.` +
+          (later ? ` Someone before them can give the fix too, so it can wait if you have something better.` : '');
       }
     }
   }
