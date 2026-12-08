@@ -1,5 +1,5 @@
 // Offline support: serve the app shell from cache, refresh it in the background.
-const CACHE = 'waterrest-v3';
+const CACHE = 'waterrest-v4';
 const SHELL = ['./', 'index.html', 'app.js', 'puzzles.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'storage.js', 'firebase.js', 'firebase-config.js',
   'engine/index.js', 'engine/types.js', 'engine/engine.js', 'engine/analysis.js', 'engine/view.js', 'engine/conventions.js', 'engine/puzzles.js', 'engine/rating.js', 'engine/rollout.js', 'archive.json'];
 

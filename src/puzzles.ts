@@ -52,6 +52,8 @@ export interface Puzzle {
   code?: string;
   /** No longer in the puzzle set: rebuilt from the archive and graded by today's rules. */
   retired?: boolean;
+  /** Other moves (action keys) that played out as well as the answer: partial credit, counted as right. */
+  alsoGood?: string[];
 }
 
 export interface GenerateOptions {

@@ -3,7 +3,7 @@
 // Usage: npm run build:app   (after generating puzzles into samples/)
 import { execSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { encodeActions, positionCode } from '../src/index.ts';
+import { actionKey, encodeActions, positionCode } from '../src/index.ts';
 import type { ArchivedPosition, Puzzle } from '../src/index.ts';
 
 rmSync('app/engine', { recursive: true, force: true });
@@ -42,6 +42,14 @@ for (const p of out) {
   archive[p.code] = entry;
 }
 writeFileSync(archivePath, JSON.stringify(archive, null, 0).replace(/},"/g, '},\n"'));
+// Partial credit from scripts/also-good.ts: moves that play out as well as the answer.
+const playouts: Record<string, { answer: string; alsoGood: string[] }> = (() => {
+  try { return JSON.parse(readFileSync('archive/playouts.json', 'utf8')); } catch { return {}; }
+})();
+for (const p of out) {
+  const e = playouts[p.id];
+  if (e && p.answers[0] && e.answer === actionKey(p.answers[0]) && e.alsoGood.length) p.alsoGood = e.alsoGood;
+}
 writeFileSync('app/archive.json', JSON.stringify(archive));
 writeFileSync('app/puzzles.json', JSON.stringify(out));
 
