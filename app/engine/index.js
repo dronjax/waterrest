@@ -6,3 +6,4 @@ export * from './conventions.js';
 export * from './puzzles.js';
 export * from './rating.js';
 export * from './rollout.js';
+export * from './search.js';
