@@ -1709,10 +1709,20 @@ export function recommend(state: GameState): ScoredMove[] {
         // so it's the more important 1. Other known plays go newest first.
         const isOne = early && info.cands.every((c) => c.id.rank === 1);
         const otherOnes = [...mine.values()].filter((m) => m !== info && m.allPlayable && m.cands.every((c) => c.id.rank === 1)).length;
+        // In the final round a clue back is worth nothing, but unlocking a teammate who still has a
+        // turn is worth a whole card (game 3 move 59: the rainbow 3 before the yellow 5).
+        let unlock = 0;
+        if (state.turnsLeft !== null && info.cands.length === 1) {
+          const id = info.cands[0]!.id;
+          for (let k = 1; k < state.turnsLeft; k++) {
+            const q = (me + k) % n;
+            if (state.hands[q]!.some((o) => state.knowledge[o]!.clued && sameId(state.cards[o]!, { suit: id.suit, rank: (id.rank + 1) as Rank }))) unlock = 3;
+          }
+        }
         return {
           action: a,
           kind: 'play',
-          score: isOne ? 84 + info.slot : 80 - info.slot * 0.5,
+          score: (isOne ? 84 + info.slot : 80 - info.slot * 0.5) + unlock,
           reason: isOne && otherOnes
             ? `Known playable 1 (${describe(info.cands)}). In the opening, with several 1s, play the one nearest your chop first: it's the one you'd lose next.`
             : `Known playable: it can only be ${describe(info.cands)}. Newest plays go first.`,
