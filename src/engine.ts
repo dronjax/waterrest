@@ -290,7 +290,18 @@ export function applyAction(prev: GameState, action: Action): GameState {
   const error = validateAction(prev, action);
   if (error) throw new IllegalActionError(error);
 
-  const state: GameState = structuredClone(prev);
+  // Copy-on-write: cards, knowledge entries and history entries are treated as immutable, so a
+  // shallow copy of the containers is enough (structuredClone was most of the bot's time).
+  const state: GameState = {
+    ...prev,
+    cards: prev.cards,
+    drawPile: [...prev.drawPile],
+    hands: prev.hands.map((h) => [...h]),
+    knowledge: { ...prev.knowledge },
+    stacks: { ...prev.stacks },
+    discardPile: [...prev.discardPile],
+    history: [...prev.history],
+  };
   const me = state.currentPlayer;
   const turn = state.turn;
 
@@ -298,6 +309,8 @@ export function applyAction(prev: GameState, action: Action): GameState {
     const touched = clueTouches(state, action.target, action.clue);
     const historyIndex = state.history.length;
     for (const order of state.hands[action.target]!) {
+      const k = state.knowledge[order]!;
+      state.knowledge[order] = { ...k, possibleSuits: [...k.possibleSuits], possibleRanks: [...k.possibleRanks], touchedBy: [...k.touchedBy] };
       updateKnowledge(state.config, state.knowledge[order]!, action.clue, touched.includes(order), historyIndex);
     }
     state.clueTokens -= 1;

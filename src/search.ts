@@ -128,6 +128,12 @@ export function searchRecommend(state: GameState, opts: SearchOptions = {}): Sco
   // overruled: skipping it would change how they read the clue, which rollouts get wrong.
   if (DUTY.has(recs[0]!.kind)) return recs;
   const top = recs.slice(0, k);
+  // Always compare the best save and the best other clue too: the rules can rank a save too low
+  // when they think it can wait (game 2: the rainbow 5 lost at move 16).
+  for (const want of [(r: ScoredMove) => r.kind === 'save', (r: ScoredMove) => r.action.type === 'clue']) {
+    const extra = recs.find((r) => want(r) && r.score > 0 && !top.includes(r));
+    if (extra) top.push(extra);
+  }
   const samples = opts.samples ?? 6;
   const depth = opts.depth ?? 2 * state.config.numPlayers;
   const rng = seededRandom((opts.seed ?? 1) * 7919 + state.turn * 104729 + state.config.numPlayers);

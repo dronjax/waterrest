@@ -156,8 +156,16 @@ export function newestUnclued(state: GameState, player: number): number | null {
 }
 
 /** Copies of each card that are visible to someone who cannot see the `hidden` players' hands. */
+const VISIBLE_CACHE = new WeakMap<GameState, Map<string, Map<string, number>>>();
 function visibleCounts(state: GameState, hidden: number[]): Map<string, number> {
+  // States are never changed after they're made, so the counts can be cached per state.
+  let byHidden = VISIBLE_CACHE.get(state);
+  if (!byHidden) VISIBLE_CACHE.set(state, (byHidden = new Map()));
+  const ck = hidden.join(',');
+  const hit = byHidden.get(ck);
+  if (hit) return hit;
   const counts = new Map<string, number>();
+  byHidden.set(ck, counts);
   const add = (c: CardId) => counts.set(idKey(c), (counts.get(idKey(c)) ?? 0) + 1);
   for (const o of state.discardPile) add(state.cards[o]!);
   for (const suit of state.config.suits) {
