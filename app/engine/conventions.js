@@ -2264,6 +2264,31 @@ export function recommend(state) {
                 }
                 // A self-bridge plays on the receiver's very next turn, like a direct play.
                 score += 12 * blind + (selfOk ? 10 : blind > 0 ? 0 : -4);
+                // Will the first blind bridge really come? Look from the holder's seat: if they wouldn't
+                // see it as their duty, the receiver later guesses the other reading and strikes.
+                const first = { suit: focus.suit, rank: (top + 1) };
+                const holder = selfOk ? -1 : state.hands.findIndex((h, q) => q !== me && q !== t &&
+                    h.some((o) => !state.knowledge[o].clued && sameId(state.cards[o], first)));
+                if (holder >= 0 && LOOKAHEAD_DEPTH === 0 && !OFF.has('hold')) {
+                    const prevV = VIEWER, prevC = COMMITTED;
+                    let sees = false;
+                    try {
+                        const duty = bridgeDuty({ ...after, currentPlayer: holder }, analyzeGame(after, holder));
+                        sees = duty !== null && sameId(after.cards[duty.cardOrder], first);
+                    }
+                    finally {
+                        VIEWER = prevV;
+                        COMMITTED = prevC;
+                    }
+                    if (!sees) {
+                        return {
+                            action: a,
+                            kind: 'bad-clue',
+                            score: -40,
+                            reason: `${label} needs ${playerName(holder)} to blind-play the ${cardName(first)} first, but from their seat it doesn't look like their bridge: ${who} would end up guessing.`,
+                        };
+                    }
+                }
                 const chain = `${focus.rank - top} plays from one clue`;
                 why.push(selfOk
                     ? `nobody else can start the bridge, so they blind-play their newest card (the ${cardName(state.cards[selfNewest])}) first: ${chain}`
