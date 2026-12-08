@@ -829,6 +829,7 @@ function renderPuzzle(){
       ${main ? `<div class="move ${result.also ? '' : 'best'}"><b>${result.also ? 'The rules’ pick: ' : verdict === 'correct' && H.actionKey(main.action) === H.actionKey(yours.action) ? 'Your move: ' : 'Best: '}${hz(H.describeAction(S, main.action))}</b>${hz(main.reason)}${ruleChips(main)}</div>` : ''}
       ${verdict === 'correct' ? '' : `<div class="move yours"><b>You: ${hz(H.describeAction(S, yours.action))}</b>${hz(yours.reason)}${ruleChips(yours)}</div>`}
       ${whatIfHTML(verdict === 'correct' && !result.also)}
+      ${deepHTML()}
       <p class="muted"><button class="link" data-x="minds" aria-pressed="${!!ps.minds}">${ps.minds ? 'Hide what each player thinks' : 'Show what each player thinks'}</button></p>
       <details class="more"><summary>More: what happened, other moves</summary>
         <p class="muted">What happened in the game: ${hz(P.verified)}${/[.!?]$/.test(P.verified) ? '' : '.'}</p>
@@ -862,7 +863,7 @@ function renderPuzzle(){
 }
 
 function answer(action){
-  ps.result = H.checkAnswer(ps.P, action); ps.sel = null; ps.report = null; ps.whatif = null; sheetMin = false;
+  ps.result = H.checkAnswer(ps.P, action); ps.sel = null; ps.report = null; ps.whatif = null; ps.deep = null; sheetMin = false;
   // Partial credit: played out ahead of time, this move does as well as the answer. It counts as right.
   if (ps.result.verdict !== 'correct' && ps.P.alsoGood?.includes(H.actionKey(action))) ps.result = {...ps.result, verdict: 'correct', also: true};
   ps.rated = record(ps.P, ps.result.verdict);
@@ -875,8 +876,9 @@ function answer(action){
   }
 }
 function resultAction(x){
-  if (x === 'again') { ps.result = null; ps.sel = null; ps.report = null; ps.rated = null; ps.tl = null; ps.whatif = null; ps.minds = false; render(); }
+  if (x === 'again') { ps.result = null; ps.sel = null; ps.report = null; ps.rated = null; ps.tl = null; ps.whatif = null; ps.deep = null; ps.minds = false; render(); }
   if (x === 'whatif') runWhatIf();
+  if (x === 'deep') runDeep();
   if (x === 'wbest' || x === 'wmine') openWhatIf(x === 'wbest' ? 'best' : 'mine');
   if (x === 'minds') { ps.minds = !ps.minds; render(); }
   if (x === 'watch') openTimeline(ps.P.actions.length, true);
@@ -927,6 +929,43 @@ function openWhatIf(which){
   ps.tl.k = ps.tl.start;
   render();
   timelineControl('auto');
+}
+
+// ------------------------------------------------------------------ deep coach
+// Lookahead: the top moves, the answer and yours, each played forward in the same dozen guessed
+// deals (your own hand and the deck re-dealt from what you know), the bots following the rules.
+function deepHTML(){
+  const d = ps.deep, hz = humanizer(ps.P.viewer);
+  if (!d) return `<div class="whatif"><button class="alt" data-x="deep">Deep coach: look further ahead</button></div>`;
+  if (d.busy !== undefined) return `<div class="whatif"><p class="muted">Playing the top moves forward in ${d.samples} guessed deals… ${d.busy}%</p><div class="deepbar"><i style="width:${d.busy}%"></i></div></div>`;
+  const ans = new Set(ps.P.answers.map(H.actionKey)), mine = H.actionKey(ps.result.chosen.action);
+  const top = d.lines[0].value;
+  const row = l => {
+    const k = H.actionKey(l.action), gap = top - l.value;
+    const tags = [ans.has(k) ? 'answer' : '', k === mine ? 'you' : ''].filter(Boolean).map(t => `<span class="dtag">${t}</span>`).join('');
+    const risk = l.outs > 0 ? `, ${Math.round(l.outs * 100)}% strike out` : l.strikes >= 0.05 ? `, ${l.strikes.toFixed(1)} strikes` : '';
+    return `<li class="${gap < 0.5 ? 'dtop' : ''}"><b>${hz(H.describeAction(ps.S, l.action))}</b>${tags}<br><span class="muted">${gap < 0.05 ? 'best' : gap < 0.5 ? 'about even' : `−${gap.toFixed(1)}`} · +${l.points.toFixed(1)} points${risk}</span></li>`;
+  };
+  const ansLine = d.lines.find(l => ans.has(H.actionKey(l.action)));
+  const gap = ansLine ? top - ansLine.value : 0;
+  const note = !ansLine ? '' : gap < 0.5 ? 'Looking ahead agrees with the rules here.'
+    : 'Looking ahead prefers another move here. The rules’ answer is what your table expects, so it stays the answer; this is worth a look, not a correction.';
+  return `<div class="whatif"><p class="muted">Each move played forward ${d.depth} turns in the same ${d.samples} guessed deals, with your own cards and the deck re-dealt from what you know:</p>
+    <ol class="deep">${d.lines.map(row).join('')}</ol><p class="muted">${hz(note)}</p></div>`;
+}
+async function runDeep(){
+  const P = ps.P, S = ps.S, samples = 12, depth = 2 * S.config.numPlayers;
+  const it = H.deepCoach(S, [...P.answers, ps.result.chosen.action], {samples});
+  ps.deep = {busy: 0, samples}; render();
+  let r = it.next(), last = 0;
+  while (!r.done) {
+    if (ps?.P !== P || !ps.deep) return;
+    const pct = 5 * Math.floor(20 * r.value.done / r.value.total);
+    if (pct !== last) { last = pct; ps.deep = {busy: pct, samples}; render(); await new Promise(res => setTimeout(res, 0)); }
+    r = it.next();
+  }
+  if (ps?.P !== P || !ps.deep) return;
+  ps.deep = {lines: r.value, samples, depth}; render();
 }
 
 // ------------------------------------------------------------------ minds

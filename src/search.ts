@@ -10,8 +10,8 @@
  * which cards are still unseen.
  */
 import { applyAction, copiesOf, score, seededRandom } from './engine.ts';
-import { analyzeGame, cardCandidates, recommend, type ScoredMove } from './conventions.ts';
-import type { GameState, SuitId, Rank } from './types.ts';
+import { actionKey, analyzeGame, cardCandidates, recommend, type ScoredMove } from './conventions.ts';
+import type { Action, GameState, SuitId, Rank } from './types.ts';
 
 export interface SearchOptions {
   /** How many of the bot's top moves to compare. */
@@ -156,4 +156,66 @@ export function searchRecommend(state: GameState, opts: SearchOptions = {}): Sco
   }));
   void best;
   return [...out, ...recs.slice(k)];
+}
+
+/** One move as the deep coach saw it, averaged over the guessed deals. */
+export interface CoachLine {
+  action: Action;
+  /** The bot's rule-based read of the move, when it ranks it (null for a move it doesn't list). */
+  rule: ScoredMove | null;
+  /** Average position value after the lookahead (see evaluate). */
+  value: number;
+  /** Average points gained over the lookahead. */
+  points: number;
+  /** Average strikes added. */
+  strikes: number;
+  /** Share of deals that ended in a strikeout. */
+  outs: number;
+}
+export interface CoachProgress { done: number; total: number }
+
+/**
+ * The deep coach: plays the bot's top moves, and any moves you add (the puzzle answer, your
+ * move), forward in the same guessed deals, so the comparison is fair. A generator, so a page
+ * can pause between steps and stay responsive: it yields progress and returns the lines,
+ * best first.
+ */
+export function* deepCoach(state: GameState, extra: Action[] = [], opts: SearchOptions = {}): Generator<CoachProgress, CoachLine[]> {
+  const recs = recommend(state);
+  const picks: { action: Action; rule: ScoredMove | null }[] = [];
+  const add = (action: Action) => {
+    if (picks.some((p) => actionKey(p.action) === actionKey(action))) return;
+    picks.push({ action, rule: recs.find((r) => actionKey(r.action) === actionKey(action)) ?? null });
+  };
+  for (const r of recs.slice(0, opts.candidates ?? 4)) add(r.action);
+  for (const want of [(r: ScoredMove) => r.kind === 'save', (r: ScoredMove) => r.action.type === 'clue']) {
+    const extraMove = recs.find((r) => want(r) && r.score > 0);
+    if (extraMove) add(extraMove.action);
+  }
+  for (const a of extra) add(a);
+  const samples = opts.samples ?? 12;
+  const depth = opts.depth ?? 2 * state.config.numPlayers;
+  const rng = seededRandom((opts.seed ?? 1) * 7919 + state.turn * 104729 + state.config.numPlayers);
+  const sum = picks.map(() => ({ value: 0, points: 0, strikes: 0, outs: 0 }));
+  const total = samples * picks.length;
+  let done = 0;
+  for (let s = 0; s < samples; s++) {
+    const world = determinize(state, rng);
+    for (let i = 0; i < picks.length; i++) {
+      const t = sum[i]!;
+      let g: GameState | null = null;
+      try { g = applyAction(world, picks[i]!.action); } catch { g = null; }
+      if (g) {
+        g = rollout(g, depth - 1);
+        t.value += evaluate(g);
+        t.points += score(g) - score(world);
+        t.strikes += g.strikes - world.strikes;
+        if (g.status === 'strikeout') t.outs++;
+      } else { t.value -= 100; }
+      yield { done: ++done, total };
+    }
+  }
+  return picks
+    .map((p, i) => ({ ...p, value: sum[i]!.value / samples, points: sum[i]!.points / samples, strikes: sum[i]!.strikes / samples, outs: sum[i]!.outs / samples }))
+    .sort((a, b) => b.value - a.value);
 }
