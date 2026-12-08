@@ -1,0 +1,526 @@
+{
+ "players": 5,
+ "rainbow": true,
+ "seed": 301,
+ "moves": [
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 4
+    }
+   },
+   "note": "Ladder what-if: P0 opens with 4 to P2. Nobody can see a bridge, so P1 and then P2 blind-play their newest cards. The bot plays every seat from here. Ladder: 4 to player 2 has no bridge anyone can see, so each player from your left through player 2 blind-plays their newest card: player 1's green 1, player 2's purple 1 all play."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 7
+   },
+   "note": "Bot: Ladder: player 2's clued card needs more cards than anyone shows, so each player from the giver's left through player 2 blind-plays their newest card in turn. Your turn: slot 1."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 10
+   },
+   "note": "Bot: Ladder: player 2's clued card needs more cards than anyone shows, so each player from the giver's left through player 2 blind-plays their newest card in turn. Your turn: your newest card then (now slot 2)."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 4,
+    "clue": {
+     "kind": "rank",
+     "rank": 2
+    }
+   },
+   "note": "Bot: 2 to player 4 gets the green 2: they can't tell it's playable yet, so they may wait for a bridge; otherwise they'd discard it next, and nobody else holds one."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   },
+   "note": "Bot: yellow to player 0 gets the yellow 1: they can play it right away; it keeps them busy playing, so the blue 5 on their chop is safe for now."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "purple"
+    }
+   },
+   "note": "Bot: purple to player 1 gets the purple 2: they can play it right away; otherwise they'd discard it next, and nobody else holds one."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "red"
+    }
+   },
+   "note": "Bot: red to player 2 gets the red 1: they can play it right away; otherwise they'd discard it next, and nobody else holds one."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "rank",
+     "rank": 5
+    }
+   },
+   "note": "Bot: 5 to player 3 saves the purple 5 on their chop. It's the last copy, and they are about to discard. It also protects the yellow 5, also last copies."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 4,
+    "clue": {
+     "kind": "suit",
+     "suit": "green"
+    }
+   },
+   "note": "Bot: green to player 4 gets the green 3: they play their own clued green 2 first, then this."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 16
+   },
+   "note": "Bot: Known playable: it can only be green 2. Newest plays go first."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 2
+   },
+   "note": "Bot: Known playable: it can only be yellow 1. Newest plays go first."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 4
+   },
+   "note": "Bot: Known playable: it can only be purple 2. Newest plays go first."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 9
+   },
+   "note": "Bot: Known playable: it can only be red 1. Newest plays go first."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "blue"
+    }
+   },
+   "note": "Bot: blue to player 2 gets the blue 1: they can play it right away."
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 17
+   },
+   "note": "Bot: Discard your oldest unclued card to get a clue back (0 left). player 3 could have saved it and didn’t, so it isn’t a last copy. With no clues, player 0 would otherwise have to discard the blue 5 on their chop, the last copy; this gives them a clue to use instead."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "blue"
+    }
+   },
+   "note": "Bot: blue to player 1 gets the blue 2: someone must bridge the blue 1 first; it touches two copies of the same card, so the extra copy will be misread later; it also sets up another card to play later."
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 5
+   },
+   "note": "Bot: Discard your oldest unclued card to get a clue back (0 left). With no clues, player 2 would otherwise have to discard the rainbow 4 on their chop, the last copy; this gives them a clue to use instead."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 25
+   },
+   "note": "Bot: Known playable: it can only be blue 1. Newest plays go first."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 1
+    }
+   },
+   "note": "Bot: 1 to player 2 gets the rainbow 1: they can play it right away."
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 18
+   },
+   "note": "Bot: Discard your oldest unclued card to get a clue back (0 left). player 3 could have saved it and didn’t, so it isn’t a last copy. With no clues, player 0 would otherwise have to discard the blue 5 on their chop, the last copy; this gives them a clue to use instead."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 4,
+    "clue": {
+     "kind": "suit",
+     "suit": "purple"
+    }
+   },
+   "note": "Bot: purple to player 4 gets the purple 3: they can play it right away; it also touches a trash card, which is noise."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 20
+   },
+   "note": "Bot: Known playable: it can only be blue 2. Newest plays go first."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 28
+   },
+   "note": "Bot: Known playable: it can only be rainbow 1. Newest plays go first."
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 14
+   },
+   "note": "Bot: Discard your oldest unclued card to get a clue back (0 left)."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 3
+    }
+   },
+   "note": "Bot: 3 to player 0 gets the blue 3: they can play it right away; it keeps them busy playing, so the blue 5 on their chop is safe for now."
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 0
+   },
+   "note": "Bot: Discard your oldest unclued card to get a clue back (0 left). With no clues, player 1 would otherwise have to discard the yellow 4 on their chop, the last copy; this gives them a clue to use instead."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 1
+    }
+   },
+   "note": "Bot: player 2 can tell the green 1 is trash, so they'll discard it instead of the rainbow 4 on their chop, and get the clue back."
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 31
+   },
+   "note": "Bot: Known trash: it can no longer be played."
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 15
+   },
+   "note": "Bot: Discard your oldest unclued card to get a clue back (1 left)."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 29
+   },
+   "note": "Bot: Known playable: it can only be purple 3. Newest plays go first."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "rank",
+     "rank": 4
+    }
+   },
+   "note": "Bot: 4 to player 1 saves the yellow 4 on their chop. It's the last copy, and they are about to discard."
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 27
+   },
+   "note": "Bot: Discard your oldest unclued card to get a clue back (1 left)."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   },
+   "note": "Bot: yellow to player 0 is a bluff: player 3 will blind-play their newest card (the purple 4), and player 0 then knows the clued card is trash (the yellow 1)."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 35
+   },
+   "note": "Bot: player 0 was clued a yellow 1, which is already trash. You're right after the clue giver, so it's a trash bluff: blind-play your newest card."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 19
+   },
+   "note": "Bot: Known playable: it can only be green 3. Newest plays go first."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 1
+   },
+   "note": "Bot: Known playable: it can only be blue 3. Newest plays go first."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 4,
+    "clue": {
+     "kind": "rank",
+     "rank": 3
+    }
+   },
+   "note": "Bot: 3 to player 4 gets the red 3: someone must bridge the red 2 first: 2 plays from one clue."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 8
+   },
+   "note": "Bot: Known playable: it can only be blue 4. Newest plays go first."
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 32
+   },
+   "note": "Bot: Discard your oldest unclued card to get a clue back (0 left)."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "red"
+    }
+   },
+   "note": "Bot: red to player 3 gets the red 2: they can play it right away."
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 3
+   },
+   "note": "Bot: Discard your oldest unclued card to get a clue back (0 left). player 4 could have saved it and didn’t, so it isn’t a last copy."
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 6
+   },
+   "note": "Bot: Known trash: it can no longer be played."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "green"
+    }
+   },
+   "note": "Bot: green to player 0 gets the green 5: someone must bridge the green 4 first."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 42
+   },
+   "note": "Bot: Known playable: it can only be red 2. Newest plays go first."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 36
+   },
+   "note": "Bot: Known playable: it can only be red 3. Newest plays go first."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   },
+   "note": "Bot: yellow to player 1 gets the yellow 3: someone must bridge the yellow 2 first: 2 plays from one clue."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 30
+   },
+   "note": "Bot: Known playable: it can only be green 4. Newest plays go first."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 11
+   },
+   "note": "Bot: Known playable: it can only be red 4. Newest plays go first."
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 38
+   },
+   "note": "Bot: Discard your oldest unclued card to get a clue back (0 left)."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 46
+   },
+   "note": "Bot: player 1 was clued a yellow 3, which needs the yellow 2 first. Nobody else shows it, so it must be your newest card (slot 1)."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 43
+   },
+   "note": "Bot: Known playable: it can only be green 5. Newest plays go first. It finishes the suit, which wins a clue back."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 5
+    }
+   },
+   "note": "Bot: 5 to player 2 gets the red 5: they can play it right away; it keeps them busy playing, so the rainbow 4 on their chop is safe for now."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 34
+   },
+   "note": "Bot: Known playable: it can only be red 5. Newest plays go first. It finishes the suit, which wins a clue back."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "rainbow"
+    }
+   },
+   "note": "Bot: rainbow to player 1 gets the rainbow 3: someone must bridge the rainbow 2 first: 2 plays from one clue."
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 50
+   },
+   "note": "Bot: Known trash: it can no longer be played."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 51
+   },
+   "note": "Bot: player 1 was clued a rainbow 3, which needs the rainbow 2 first. Nobody else shows it, so it must be your newest card (slot 1)."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 47
+   },
+   "note": "Bot: Known playable: it can only be rainbow 3. Newest plays go first."
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 41
+   },
+   "note": "Bot: Your chop was protected by the earlier trash clue, so the chop moves: discard your next oldest unclued card (2 left)."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "rainbow"
+    }
+   },
+   "note": "Bot: rainbow to player 2 gets the rainbow 4: they can play it right away; it also saves a critical chop card."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "red"
+    }
+   },
+   "note": "Bot: player 0 can tell the red 2 is trash, so they'll discard it instead of the rainbow 5 on their chop, and get the clue back."
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 40
+   },
+   "note": "Bot: Known trash: it can no longer be played."
+  }
+ ]
+}

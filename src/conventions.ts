@@ -56,6 +56,8 @@ export interface ClueNote {
   ownClued: number[];
   /** A 1 touched alongside the focus after the opening: it's another copy of the focus. */
   sameAs?: number;
+  /** Ladder: the seats from the giver's left through the receiver, each blind-playing their newest card. */
+  ladder?: number[];
 }
 
 export interface ClueReading {
@@ -76,17 +78,19 @@ export interface ClueReading {
   selfBridge: boolean;
   /** Each allowed card with the step of rule 3 (or rule 1/4) that explains it, in search order. */
   explanations: Explanation[];
+  /** Ladder (experimental): nothing else explains the clue, so these seats blind-play in turn. */
+  ladder?: number[];
 }
 
 /** The steps of rule 3, in the order a receiver tries them (rule 1 for saves, rule 4 for bluffs). */
-export type ExplanationKind = 'direct' | 'save' | 'own-clued' | 'bridge' | 'bluff' | 'trash-bluff' | 'self-bridge';
+export type ExplanationKind = 'direct' | 'save' | 'own-clued' | 'bridge' | 'bluff' | 'trash-bluff' | 'self-bridge' | 'ladder';
 export interface Explanation {
   id: CardId;
   kind: ExplanationKind;
   rule: string;
 }
 const RULE_OF: Record<ExplanationKind, string> = {
-  direct: '3', save: '1', 'own-clued': '3', bridge: '3', bluff: '4', 'trash-bluff': '4', 'self-bridge': '3',
+  direct: '3', save: '1', 'own-clued': '3', bridge: '3', bluff: '4', 'trash-bluff': '4', 'self-bridge': '3', ladder: '4',
 };
 
 export type MoveKind =
@@ -715,6 +719,15 @@ const CHAIN_FOCUS = new Set<number>();
  */
 let VIEWER: number | null = null;
 
+/**
+ * Experimental "ladder" convention (off by default): a play clue on a card two or more away
+ * that nothing visible can bridge asks every player from the giver's left through the receiver
+ * to blind-play their newest unclued card, in turn. The giver, who sees those cards, only gives
+ * it when each of them is playable as the stacks grow.
+ */
+let LADDER = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.WR_LADDER === '1';
+export function setLadder(on: boolean): void { LADDER = on; }
+
 /** Is card `o` (held by `owner`) the card `id`, as far as the current viewer can tell? */
 function cardIs(state: GameState, owner: number, o: number, id: CardId): boolean {
   if (owner === VIEWER) return knowledgeCandidates(state, o, [owner]).some((c) => sameId(c.id, id));
@@ -1142,6 +1155,20 @@ function readClueFrom(
     const bluffOnly = explanations.filter((e) => e.kind === 'bluff' || e.kind === 'trash-bluff').map((e) => e.id);
     return { ...base, allowed: explanations.map((e) => e.id), unclear: false, bluffOnly, selfBridge: false, explanations };
   }
+  // Ladder (experimental) comes before a self-bridge: it reads the same cards as a longer chain.
+  if (LADDER) {
+    const live = cands.filter((id) => !isTrash(after, id));
+    const n = after.config.numPlayers;
+    const seats: number[] = [];
+    for (let s = (giver + 1) % n; seats.length < n; s = (s + 1) % n) { seats.push(s); if (s === target) break; }
+    // Only a clue on new cards: re-touching a clued card reads as a fill-in instead.
+    const fresh = touched.every((o) => newlyTouched.includes(o) || !after.hands[target]!.includes(o));
+    if (fresh && live.length > 0 && seats.length >= 2 && live.every((id) => id.rank >= (after.stacks[id.suit] ?? 0) + 2)) {
+      // The clued card itself stays unknown: the ladder doesn't say which suit it is.
+      return { ...base, allowed: live, unclear: true, bluffOnly: [], selfBridge: false,
+        explanations: live.map((id) => ({ id, kind: 'ladder' as const, rule: RULE_OF.ladder })), ladder: seats };
+    }
+  }
   // Last step: nobody else can start it, so the receiver's own newest card does.
   const self = bridgeSlot(after, target) === null ? [] : cands.filter((id) => isSelfBridgeable(after, id, [giver, target]));
   if (self.length > 0) {
@@ -1203,6 +1230,7 @@ export function analyzeGame(state: GameState, viewer: number = state.currentPlay
           bluffOnly: r.bluffOnly,
           selfBridge: r.selfBridge,
           ownClued: g.hands[h.target]!.filter((o) => g.knowledge[o]!.clued),
+          ...(r.ladder ? { ladder: r.ladder } : {}),
         });
         // In the opening, a 1 clue promises every 1 it newly touches is playable, not just the focus.
         if (h.clue.kind === 'rank' && h.clue.rank === 1 && isEarlyGame(g)) {
@@ -1251,6 +1279,8 @@ export interface BridgeDuty {
   self?: boolean;
   /** The clue landed on visible trash: it's a bluff on me. */
   trashBluff?: boolean;
+  /** My turn in a ladder (experimental). */
+  ladder?: boolean;
 }
 
 /** A save clue on a card that is not playable is a save, not a play that needs bridging. */
@@ -1326,6 +1356,25 @@ export function bridgeDuty(state: GameState, notes: Map<number, ClueNote>): Brid
       const then = state.hands[me]!.filter((o) => o < drawnBy && !state.knowledge[o]!.clued);
       if (then.length === 0) continue;
       return { needed: u, cardOrder: Math.max(...then), waitingCard: h.card.order, waitingHolder: h.player, maybeBluff: false, gentleman: true };
+    }
+  }
+
+  // Ladder (experimental): my turn to blind-play, if everyone before me in it did, successfully.
+  if (LADDER) {
+    for (const [o, note] of notes) {
+      if (!note.ladder || note.giver === me || !note.ladder.includes(me)) continue;
+      if (!state.hands.some((h) => h.includes(o))) continue;
+      const since = state.history.slice(note.historyIndex + 1);
+      if (since.some((h) => h.player === me)) continue;
+      const before = note.ladder.slice(0, note.ladder.indexOf(me));
+      const ok = before.every((s) => {
+        const e = since.find((h) => h.player === s);
+        return e !== undefined && e.type === 'play' && e.success;
+      });
+      if (!ok) continue;
+      const x = me === note.target ? newestUnclued(state, me) : note.newestAtClue[me];
+      if (!holds(me, x)) continue;
+      return { needed: { suit: state.config.suits[0]!, rank: 1 }, cardOrder: x, waitingCard: o, waitingHolder: note.target, maybeBluff: false, ladder: true };
     }
   }
 
@@ -1546,6 +1595,17 @@ export function recommend(state: GameState): ScoredMove[] {
             reason:
               `${playerName(duty.waitingHolder)} was clued a ${cardName(waiting)}, which is already trash. You're right ` +
               `after the clue giver, so it's a trash bluff: blind-play your newest card.`,
+          };
+        }
+        if (duty.ladder) {
+          return {
+            action: a,
+            kind: 'bridge',
+            score: 95,
+            reason:
+              `Ladder: ${playerName(duty.waitingHolder)}'s clued card needs more cards than anyone shows, so each player from the ` +
+              `giver's left through ${playerName(duty.waitingHolder)} blind-plays their newest card in turn. Your turn: ` +
+              (info.slot === 0 ? 'slot 1.' : `your newest card then (now slot ${info.slot + 1}).`),
           };
         }
         if (duty.viaClued) {
@@ -1973,6 +2033,26 @@ export function recommend(state: GameState): ScoredMove[] {
         score: 58,
         reason: `${label} turns ${who}'s clued card into the ${cardName(pin)}: they can play it right away. The ${focusName} it touches is kept for later.`,
       };
+    }
+    if (r.ladder) {
+      // The giver checks the ladder: each seat's newest card must be playable as the stacks grow.
+      const stacks: Record<string, number> = { ...after.stacks };
+      let ok = !isTrash(state, focus) && !isPlayable(state, focus);
+      const got: string[] = [];
+      for (const s of r.ladder) {
+        if (!ok) break;
+        const x = newestUnclued(after, s);
+        if (x === null || COMMITTED.has(x)) { ok = false; break; }
+        const c = after.cards[x]!;
+        if (c.rank !== (stacks[c.suit] ?? 0) + 1) { ok = false; break; }
+        stacks[c.suit] = c.rank;
+        got.push(`${playerName(s)}'s ${cardName(c)}`);
+      }
+      return ok
+        ? { action: a, kind: 'play-clue', score: 55 + 12 * got.length,
+            reason: `Ladder: ${label} has no bridge anyone can see, so each player from your left through ${who} blind-plays their newest card: ${got.join(', ')} all play.` }
+        : { action: a, kind: 'bad-clue', score: -60,
+            reason: `Ladder: ${label} would make each player from your left through ${who} blind-play their newest card, and one of them isn't playable.` };
     }
     if (r.unclear || !r.allowed.some((x) => sameId(x, focus))) {
       return {
