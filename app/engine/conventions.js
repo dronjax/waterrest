@@ -1817,6 +1817,19 @@ export function recommend(state) {
         const label = `${clueName(a.clue)} to ${who}`;
         const distance = (t - me + n) % n; // 1 = next player
         if (r.focus === null) {
+            // A fill-in that turns a clued card into a known play is worth a play clue
+            // (game 3 move 38: purple to P3 for the saved purple 5).
+            const sure = (g, o) => { const c = knowledgeCandidates(g, o, [t]); return c.length > 0 && c.every((x) => isPlayable(g, x.id)); };
+            const thought = (o) => { const c = cardCandidates(state, o, t, notes, [t, me]); return c.length > 0 && c.every((x) => isPlayable(state, x.id)); };
+            const madePlay = hasKnownPlay(t) ? undefined : after.hands[t].find((o) => state.knowledge[o].clued && sure(after, o) && !sure(state, o) && !thought(o));
+            if (madePlay !== undefined) {
+                return {
+                    action: a,
+                    kind: 'play-clue',
+                    score: state.clueTokens <= 2 ? 72 : 64,
+                    reason: `${label} re-touches a clued card and pins it down: it's the ${cardName(state.cards[madePlay])}, which plays now.`,
+                };
+            }
             return {
                 action: a,
                 kind: 'fill-in-clue',
