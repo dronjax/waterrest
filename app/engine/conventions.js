@@ -1399,7 +1399,7 @@ export function bridgeDuty(state, notes) {
             if (ch?.type === 'clue' && ch.touched.some((x) => x !== o && [...notes.values()].some((m) => m.historyIndex < note.historyIndex && state.history[m.historyIndex]?.type === 'clue' && state.history[m.historyIndex].touched.includes(x))))
                 continue;
             // A saved card waits on nobody (g1 table, move 43: a 5 save is not a layered bridge).
-            if (note.meaning === 'save' || isSave(state, note.meaning, note.clue, c) || bridgeFailed(state, note))
+            if (isSave(state, note.meaning, note.clue, c) || bridgeFailed(state, note))
                 continue;
             const top = state.stacks[c.suit] ?? 0;
             const mineSince = state.history.slice(note.historyIndex + 1).filter((h) => h.player === me);
