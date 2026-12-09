@@ -666,3 +666,14 @@ test('g4 turn 37: a clue that would pin a clued card to the wrong play is bad', 
   assert.equal(four.kind, 'bad-clue');
   assert.doesNotMatch(four.reason, /purple 3/);
 });
+
+test('g4 turn 52: a positional discard points at the rainbow 5, and it follows the card', () => {
+  const g = g4At(52);
+  const best = recommend(g)[0]!;
+  assert.equal(best.kind, 'positional');
+  assert.equal(actionKey(best.action), actionKey({ type: 'discard', cardOrder: 47 }));
+  // Five turns later the rainbow 5 has shifted to slot 2, and P1 plays it.
+  const later = recommend(g4At(57))[0]!;
+  assert.equal(actionKey(later.action), actionKey({ type: 'play', cardOrder: 42 }));
+  assert.match(later.reason, /Positional discard/);
+});

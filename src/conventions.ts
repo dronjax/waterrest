@@ -114,6 +114,7 @@ export type MoveKind =
   | 'stall'
   | 'trash-clue'
   | 'gentleman'
+  | 'positional'
   | 'blind-play'
   | 'duplicate-clue'
   | 'bad-clue'
@@ -131,7 +132,7 @@ export interface ScoredMove {
 /** The rules behind each kind of move. */
 export const RULES_FOR: Record<MoveKind, number[]> = {
   play: [3], 'too-early': [3], gamble: [3], 'blind-play': [4], bomb: [6], bridge: [3, 4],
-  save: [1, 2], 'play-clue': [1, 2, 3, 6], 'bluff-clue': [4, 6], 'fill-in-clue': [6], stall: [1, 6], 'trash-clue': [1, 6], gentleman: [4, 6], 'duplicate-clue': [6],
+  save: [1, 2], 'play-clue': [1, 2, 3, 6], 'bluff-clue': [4, 6], 'fill-in-clue': [6], stall: [1, 6], 'trash-clue': [1, 6], gentleman: [4, 6], positional: [4, 6], 'duplicate-clue': [6],
   'bad-clue': [5], 'discard-chop': [6], 'discard-trash': [4, 6], 'bad-discard': [6],
 };
 
@@ -232,13 +233,24 @@ export function cardCandidates(
   hidden: number[] = [viewer],
 ) {
   let out = withSiblings(state, order, notes, hidden, cardCandidatesInner(state, order, viewer, notes, hidden));
+  out = withPositional(state, order, hidden, out);
   // Off the focus, dropping dead readings must not end in a known play the clue never promised
   // (3p seed 8203: a red clue's dead red 1 beside its focus isn't a red 2 to play).
   if (out.length > 0 && !notes.has(order) && state.knowledge[order]!.clued && out.every((c) => isPlayable(state, c.id))) {
     GT_TRASH_OFF.v = true;
-    try { out = withSiblings(state, order, notes, hidden, cardCandidatesInner(state, order, viewer, notes, hidden)); } finally { GT_TRASH_OFF.v = false; }
+    try { out = withPositional(state, order, hidden, withSiblings(state, order, notes, hidden, cardCandidatesInner(state, order, viewer, notes, hidden))); } finally { GT_TRASH_OFF.v = false; }
   }
   return out;
+}
+/** A card a positional discard points at is one that plays soon (unseen to its holder). */
+function withPositional(state: GameState, order: number, hidden: number[], out: Array<{ id: CardId; weight: number }>) {
+  if (POS_BUSY.v || out.length < 2 || state.drawPile.length > positionalDeck(state)) return out;
+  const owner = state.hands.findIndex((h) => h.includes(order));
+  if (owner < 0 || !hidden.includes(owner)) return out;
+  if (!positionalMarks(state, owner, hidden).has(order)) return out;
+  const st = stacksAfterClued(state, state.history.length, hidden);
+  const soon = out.filter((c) => playsSoon(st, c.id, state));
+  return soon.length > 0 ? soon : out;
 }
 /** A last copy that a convention pins on another of my clued cards isn't this card too
  *  (g4: P2's bluffed purple is the purple 4, the only one left, so the other purple is the 5). */
@@ -739,6 +751,126 @@ export function gentlemanTold(state: GameState, i: number): CardId | null {
   for (const e of state.history.slice(0, i)) if (e.type === 'play' && e.success) stacksThen[e.card.suit] = Math.max(stacksThen[e.card.suit] ?? 0, e.card.rank);
   const id = { suit: k.possibleSuits[0]!, rank: k.possibleRanks[0]! };
   return id.rank === (stacksThen[id.suit] ?? 0) + 1 ? id : null;
+}
+
+// ---------------------------------------------------------------- positional discards
+
+/** Cards player p held just before history entry i, newest first (slot 1 = index 0). */
+function handAt(state: GameState, i: number, p: number): number[] {
+  const gone = new Set(state.history.slice(0, i).filter((h) => h.type !== 'clue').map((h) => (h as { card: Card }).card.order));
+  const drawnAfter = new Set(state.history.slice(i).flatMap((h) => (h.type !== 'clue' && h.drew !== null ? [h.drew] : [])));
+  return [...state.hands[p]!, ...state.history.slice(i).filter((h) => h.type !== 'clue' && h.player === p).map((h) => (h as { card: Card }).card.order)]
+    .filter((o) => !gone.has(o) && !drawnAfter.has(o))
+    .sort((a, b) => b - a);
+}
+
+/** Endgame: at most this many cards left in the deck before the discard. */
+const positionalDeck = (state: GameState) => state.config.numPlayers + 1;
+const POS_BUSY = { v: false };
+
+/** Stacks once the plays that clues already set up are made: each suit climbs through clued
+ *  copies of its next card in hands the viewer can see. */
+function stacksAfterClued(state: GameState, i: number, hidden: number[]): Record<string, number> {
+  const st: Record<string, number> = {};
+  for (const e of state.history.slice(0, i)) if (e.type === 'play' && e.success) st[e.card.suit] = Math.max(st[e.card.suit] ?? 0, e.card.rank);
+  const cluedThen = new Set(state.history.slice(0, i).flatMap((h) => (h.type === 'clue' ? h.touched : [])));
+  // A hidden hand's clued card counts once its holder knows it exactly (g4: P2's rainbow 4).
+  const known = (o: number): CardId | null => {
+    const k = state.knowledge[o]!;
+    if (k.possibleSuits.length === 1 && k.possibleRanks.length === 1) return { suit: k.possibleSuits[0]!, rank: k.possibleRanks[0]! };
+    if (POS_BUSY.v || LOOKAHEAD_DEPTH > 0) return null;
+    // Or a convention pins it for its holder (read as of now, while it's still held).
+    const q = state.hands.findIndex((h) => h.includes(o));
+    if (q < 0) return null;
+    const prevV = VIEWER, prevC = COMMITTED;
+    POS_BUSY.v = true;
+    try {
+      const c = cardCandidates(state, o, q, receiverNotes(state, q), [q]);
+      return c.length === 1 ? c[0]!.id : null;
+    } finally { POS_BUSY.v = false; VIEWER = prevV; COMMITTED = prevC; }
+  };
+  const clued = state.hands.flatMap((_, q) => handAt(state, i, q).filter((o) => cluedThen.has(o))
+    .flatMap((o) => { const c = hidden.includes(q) ? known(o) : state.cards[o]!; return c ? [c] : []; }));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const c of clued) if (c.rank === (st[c.suit] ?? 0) + 1) { st[c.suit] = c.rank; grew = true; }
+  }
+  return st;
+}
+
+/**
+ * A positional discard (endgame): a player throws away a card that isn't their natural discard
+ * (their chop, or known trash ahead of a chop that might be useful). It tells the one teammate
+ * whose card in that same slot will play (now, or after the plays clues set up) to play it; the
+ * signal follows that card if it shifts slots later (g4: P0 discarded slot 1 for P1's rainbow 5).
+ * Returns the discarded slot (0 = newest), or null if the discard is ordinary.
+ */
+export function positionalSlot(state: GameState, i: number): number | null {
+  const h = state.history[i];
+  if (!h || h.type !== 'discard' || OFF.has('positional')) return null;
+  const deckBefore = state.drawPile.length + state.history.slice(i).filter((e) => e.type !== 'clue' && e.drew !== null).length;
+  if (deckBefore > positionalDeck(state)) return null;
+  const o = h.card.order;
+  if (state.knowledge[o]!.clued || gentlemanTold(state, i) !== null) return null;
+  const chop = chopAt(state, i, h.player);
+  if (chop === null || chop === o) return null;
+  // Known trash may go ahead of a chop that could still be useful: that's an ordinary discard.
+  const deadThen = (x: number) => {
+    const k = state.knowledge[x]!;
+    return k.possibleSuits.every((suit) => k.possibleRanks.every((rank) => trashAt(state, { suit, rank }, i)));
+  };
+  if (deadThen(o) && !deadThen(chop)) return null;
+  const slot = handAt(state, i, h.player).indexOf(o);
+  return slot >= 0 ? slot : null;
+}
+
+/** Will this card play now or after the plays clues have set up (as of history entry i)? */
+function playsSoon(st: Record<string, number>, c: CardId, _state: GameState): boolean {
+  // Judged against the stacks at the discard: a card played since then still counted.
+  return c.rank === (st[c.suit] ?? 0) + 1;
+}
+
+/**
+ * Which card the positional discard at history entry i points at, as `viewer` reads it (they
+ * can't see the hands in `hidden`): the one visible teammate's card in that slot that plays
+ * soon, or, if none of theirs does, the viewer's own card in that slot. Null if ambiguous.
+ */
+function positionalTarget(state: GameState, i: number, viewer: number, hidden: number[]): number | null {
+  const slot = positionalSlot(state, i);
+  if (slot === null) return null;
+  const by = state.history[i]!.player;
+  const st = stacksAfterClued(state, i, hidden);
+  // Clued as of the discard: a clue given since doesn't change what it pointed at.
+  const cluedThen = new Set(state.history.slice(0, i).flatMap((h) => (h.type === 'clue' ? h.touched : [])));
+  const hits: number[] = [];
+  for (let q = 0; q < state.config.numPlayers; q++) {
+    if (q === by || hidden.includes(q)) continue;
+    const x = handAt(state, i, q)[slot];
+    if (x !== undefined && !cluedThen.has(x) && playsSoon(st, state.cards[x]!, state)) hits.push(x);
+  }
+  if (hits.length === 1) return hits[0]!;
+  if (hits.length > 1 || viewer === by) return null;
+  const mine = handAt(state, i, viewer)[slot];
+  return mine !== undefined && !cluedThen.has(mine) ? mine : null;
+}
+
+/** Cards still in hand that positional discards point at, as `viewer` reads them. */
+const POS_CACHE = new WeakMap<GameState, Map<string, Map<number, number>>>();
+function positionalMarks(state: GameState, viewer: number, hidden: number[]): Map<number, number> {
+  if (OFF.has('positional') || state.drawPile.length > positionalDeck(state)) return new Map();
+  const key = `${viewer}:${[...hidden].sort().join(',')}`;
+  let byKey = POS_CACHE.get(state);
+  if (!byKey) { byKey = new Map(); POS_CACHE.set(state, byKey); }
+  const hit = byKey.get(key);
+  if (hit) return hit;
+  const out = new Map<number, number>();
+  const held = new Set(state.hands.flat());
+  for (let i = 0; i < state.history.length; i++) {
+    const x = positionalTarget(state, i, viewer, hidden);
+    if (x !== null && held.has(x) && !out.has(x)) out.set(x, i);
+  }
+  byKey.set(key, out);
+  return out;
 }
 
 /** A player's notes for a position, computed once per position (globals restored by the caller). */
@@ -1892,6 +2024,11 @@ export function recommend(state: GameState): ScoredMove[] {
       const cands = cardCandidates(state, o, p, notes, [p, me]);
       return cands.length > 0 && cands.every((c) => isPlayable(state, c.id));
     }));
+  /** Does q already read card o as a play? */
+  const hasKnownPlayCard = (q: number, o: number) => {
+    const c = cardCandidates(state, o, q, notes, [q, me]);
+    return c.length > 0 && c.every((x) => isPlayable(state, x.id));
+  };
   /** Their card reads as a play once I don't bridge it this turn (for save urgency). */
   const playsUnlessIBridge = (p: number) =>
     state.hands[p]!.some((o) => {
@@ -2017,12 +2154,15 @@ export function recommend(state: GameState): ScoredMove[] {
             if (state.hands[q]!.some((o) => state.knowledge[o]!.clued && sameId(state.cards[o]!, { suit: id.suit, rank: (id.rank + 1) as Rank }))) unlock = 3;
           }
         }
+        const posAt = positionalMarks(state, me, [me]).get(a.cardOrder);
         return {
           action: a,
           kind: 'play',
           score: (isOne ? 84 + info.slot : 80 - info.slot * 0.5) + unlock,
           reason: isOne && otherOnes
             ? `Known playable 1 (${describe(info.cands)}). In the opening, with several 1s, play the one nearest your chop first: it's the one you'd lose next.`
+            : posAt !== undefined && !state.knowledge[a.cardOrder]!.clued
+            ? `Positional discard: ${playerName(state.history[posAt]!.player)} threw away a card from the slot this one was in, which says it plays. It can only be ${describe(info.cands)}.`
             : `Known playable: it can only be ${describe(info.cands)}. Newest plays go first.`,
         };
       }
@@ -2073,6 +2213,40 @@ export function recommend(state: GameState): ScoredMove[] {
 
     if (a.type === 'discard') {
       const info = mine.get(a.cardOrder)!;
+      // Endgame: throwing away a card that isn't my natural discard points at a teammate's card in
+      // the same slot. Good if exactly the card that plays soon gets read; a strike if not.
+      if (!OFF.has('positional') && state.drawPile.length <= positionalDeck(state) && LOOKAHEAD_DEPTH === 0) {
+        const after = applyAction(state, a);
+        const i = after.history.length - 1;
+        if (positionalSlot(after, i) !== null) {
+          const st = stacksAfterClued(after, i, [me]);
+          const reads: Array<{ q: number; o: number; good: boolean }> = [];
+          for (let q = 0; q < n; q++) {
+            if (q === me) continue;
+            const o = positionalTarget(after, i, q, [q]);
+            if (o !== null && after.hands[q]!.includes(o)) reads.push({ q, o, good: playsSoon(st, after.cards[o]!, after) });
+          }
+          const bad = reads.find((x) => !x.good);
+          if (bad) {
+            return { action: a, kind: 'bad-discard', score: -40,
+              reason: `Near the end, a discard from slot ${info.slot + 1} that isn't your chop points at ${playerName(bad.q)}'s card in that slot, the ${cardName(after.cards[bad.o]!)}, which doesn't play: a strike.` };
+          }
+          // Already told, by a clue or an earlier positional discard: nothing new.
+          const good = reads.filter((x) => x.good && !hasKnownPlayCard(x.q, x.o) && !positionalMarks(state, x.q, [x.q]).has(x.o));
+          if (good.length === 1) {
+            const g = good[0]!;
+            // Throwing away a card that could be a last copy costs what it might be.
+            const w = info.cands.reduce((t, c) => t + c.weight, 0);
+            const pCrit = w > 0 ? info.cands.filter((c) => !isTrash(state, c.id) && isCritical(state, c.id)).reduce((t, c) => t + c.weight, 0) / w : 0;
+            const pUseful = w > 0 ? info.cands.filter((c) => !isTrash(state, c.id)).reduce((t, c) => t + c.weight, 0) / w : 0;
+            // A discard draws a card, so it shortens the endgame: with a clue to give instead, a play
+            // clue that stalls is usually better (3p benchmark).
+            return { action: a, kind: 'positional', score: (state.clueTokens === 0 ? 75 : state.clueTokens <= 2 ? 66 : 58) - Math.round(30 * pUseful + 60 * pCrit),
+              reason: `Positional discard: near the end, throwing away your slot ${info.slot + 1} card instead of your chop points at ${playerName(g.q)}'s card in the same slot, the ${cardName(after.cards[g.o]!)}, which plays` +
+                (isPlayable(state, after.cards[g.o]!) ? '' : ' once the clued cards before it are played') + `. You get a clue back too.` };
+          }
+        }
+      }
       if (info.allTrash) {
         // Above a chop discard at the same value: known trash always goes first.
         return { action: a, kind: 'discard-trash', score: 55, reason: 'Known trash: it can no longer be played.' };
@@ -2578,6 +2752,10 @@ export function recommend(state: GameState): ScoredMove[] {
         return { action: a, kind: 'bad-clue', score: -55,
           reason: `${label} also touches the ${cardName(state.cards[dead]!)}. In the opening every 1 a 1 clue touches gets played: a strike.` };
       }
+    }
+    if (!OFF.has('positional') && positionalMarks(state, t, [t, me]).has(r.focus)) {
+      return { action: a, kind: 'duplicate-clue', score: 5,
+        reason: `A positional discard already told ${who} the ${focusName} plays.` };
     }
     if (comingAsBridge(state, notes, r.focus)) {
       return {

@@ -14,7 +14,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import {
   analyzeGame, cardCandidates,
-  applyAction, cardName, chopOf, createGame, describeAction, exposedChop, recommend, replay, RAINBOW_VARIANT,
+  applyAction, cardName, chopOf, createGame, describeAction, exposedChop, recommend, replay, RAINBOW_VARIANT, score,
 } from '../src/index.ts';
 import type { Action, GameState } from '../src/index.ts';
 
@@ -36,7 +36,8 @@ function stateOf(t: TableGame): GameState { return replay(setupOf(t), t.moves.ma
 
 function show(g: GameState) {
   const stacks = g.config.suits.map((s) => `${s} ${g.stacks[s] ?? 0}`).join(', ');
-  console.log(`Turn ${g.history.length + 1}: P${g.currentPlayer} to move | clues ${g.clueTokens} | strikes ${g.strikes} | deck ${g.drawPile.length}`);
+  if (g.status !== 'ongoing') console.log(`Game over (${g.status}): ${score(g)} points after ${g.history.length} turns`);
+  else console.log(`Turn ${g.history.length + 1}: P${g.currentPlayer} to move | clues ${g.clueTokens} | strikes ${g.strikes} | deck ${g.drawPile.length}`);
   console.log(`Stacks: ${stacks}`);
   const gone = g.discardPile.map((o) => cardName(g.cards[o]!));
   if (gone.length) console.log(`Discarded: ${gone.join(', ')}`);
