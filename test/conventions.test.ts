@@ -612,3 +612,14 @@ test('g4 table: a long chain that the receiver finishes, and good touch against 
   assert.equal(s.stacks.green, 4);
   assert.equal(s.strikes, 0);
 });
+
+test('g4 table turn 31: a re-touch that makes a clued card known playable counts as a play', () => {
+  const acts = [{"type":"clue","target":2,"clue":{"kind":"rank","rank":1}},{"type":"clue","target":3,"clue":{"kind":"suit","suit":"yellow"}},{"type":"play","cardOrder":8},{"type":"discard","cardOrder":14},{"type":"clue","target":1,"clue":{"kind":"rank","rank":2}},{"type":"clue","target":2,"clue":{"kind":"rank","rank":2}},{"type":"clue","target":0,"clue":{"kind":"rank","rank":5}},{"type":"play","cardOrder":17},{"type":"clue","target":3,"clue":{"kind":"rank","rank":2}},{"type":"play","cardOrder":4},{"type":"play","cardOrder":9},{"type":"play","cardOrder":12},{"type":"clue","target":3,"clue":{"kind":"rank","rank":4}},{"type":"play","cardOrder":7},{"type":"clue","target":0,"clue":{"kind":"suit","suit":"purple"}},{"type":"play","cardOrder":21},{"type":"play","cardOrder":2},{"type":"clue","target":3,"clue":{"kind":"suit","suit":"yellow"}},{"type":"play","cardOrder":11},{"type":"play","cardOrder":13},{"type":"play","cardOrder":3},{"type":"discard","cardOrder":5},{"type":"clue","target":3,"clue":{"kind":"suit","suit":"red"}},{"type":"play","cardOrder":15},{"type":"play","cardOrder":1},{"type":"play","cardOrder":28},{"type":"clue","target":1,"clue":{"kind":"suit","suit":"red"}},{"type":"play","cardOrder":26},{"type":"discard","cardOrder":0},{"type":"play","cardOrder":19}] as Action[];
+  const g = replay({ numPlayers: 4, seed: 401, config: RAINBOW_VARIANT }, acts);
+  const four = recommend(g).find((x) => actionKey(x.action) === actionKey({ type: 'clue', target: 1, clue: { kind: 'rank', rank: 4 } }))!;
+  // P1's clued red 4 becomes known playable: an extra play, and the second blue 4 still reads
+  // as a live rainbow 4, so it just waits in hand.
+  assert.match(four.reason, /red 4 they already hold is playable now/);
+  assert.match(four.reason, /sit in hand until someone fixes it/);
+  assert.ok(four.score >= 68, String(four.score));
+});

@@ -2687,7 +2687,28 @@ export function recommend(state) {
             const savedToo = r.newlyTouched.filter((o) => o !== r.focus && o !== tChopNow && isCritical(state, state.cards[o]) && !isPlayable(state, state.cards[o]));
             // In the opening a 1 clue promises every 1 it touches, so each extra 1 is a full play.
             const promised = early && a.clue.kind === 'rank' && a.clue.rank === 1;
-            score += (promised ? 12 : 3) * extra + 4 * later - 6 * junk - 8 * dupes + 4 * savedToo.length;
+            // An already-clued card the re-touch makes known playable is a real extra play (g4, 4 to P1
+            // also told P1 the red 4 was playable).
+            const knownPlay = (s, o) => {
+                const c = knowledgeCandidates(s, o, [t]);
+                return c.length > 0 && c.every((x) => isPlayable(s, x.id));
+            };
+            const retouched = OFF.has('retouch') ? [] : r.touched.filter((o) => !r.newlyTouched.includes(o) &&
+                isPlayable(state, state.cards[o]) && !knownPlay(state, o) && knownPlay(after, o) &&
+                // Not if the conventions already told them it plays (a promised card).
+                !cardCandidates(state, o, t, notes, [t]).every((x) => isPlayable(state, x.id)));
+            // A duplicate whose extra copy still reads as a live card far from playable just sits
+            // in hand: it costs a slot, and there is time to fix it. Cheaper than one misread soon.
+            const softDupes = OFF.has('softdupe') ? 0 : r.newlyTouched.filter((o, i) => {
+                const isDupe = r.newlyTouched.some((x, j) => j < i && sameId(state.cards[x], state.cards[o])) ||
+                    r.touched.some((x) => !r.newlyTouched.includes(x) && sameId(state.cards[x], state.cards[o]));
+                return isDupe && knowledgeCandidates(after, o, [t]).some((c) => !sameId(c.id, state.cards[o]) &&
+                    !isTrash(state, c.id) && c.id.rank > (state.stacks[c.id.suit] ?? 0) + 2);
+            }).length;
+            score += (promised ? 12 : 3) * extra + 4 * later - 6 * junk - 8 * (dupes - softDupes) - 3 * softDupes + 4 * savedToo.length +
+                10 * retouched.length;
+            if (retouched.length > 0)
+                why.push(`it also tells them the ${retouched.map((o) => cardName(state.cards[o])).join(' and ')} they already hold is playable now`);
             if (promised && extra > 0)
                 why.push(`${extra + 1} plays from one clue: in the opening every 1 it touches gets played`);
             // The bridge is the next player's newest card: their blind play also keeps them off a
@@ -2717,8 +2738,10 @@ export function recommend(state) {
             }
             if (savedToo.length > 0)
                 why.push(`it also protects the ${savedToo.map((o) => cardName(state.cards[o])).join(' and ')}`);
-            if (dupes > 0)
+            if (dupes > softDupes)
                 why.push(`it touches two copies of the same card, so the extra copy will be misread later`);
+            else if (dupes > 0)
+                why.push(`it touches two copies of the same card; the extra one will sit in hand until someone fixes it`);
             if (later > 0)
                 why.push(`it also sets up ${later === 1 ? 'another card' : `${later} more cards`} to play later`);
             if (junk > 0)
