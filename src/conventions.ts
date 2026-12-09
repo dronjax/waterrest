@@ -2357,6 +2357,7 @@ export function recommend(state: GameState): ScoredMove[] {
     // Judged by the receiver's own read (conventions included), before and after the clue.
     const pinnedOrders: number[] = [];
     const pinnedPlays: CardId[] = [];
+    const misPinned: number[] = [];
     {
       const mine = state.hands[t]!.filter((o) => o !== r.focus && state.knowledge[o]!.clued);
       if (mine.length > 0 && LOOKAHEAD_DEPTH === 0) {
@@ -2368,6 +2369,8 @@ export function recommend(state: GameState): ScoredMove[] {
             // The older notes still hold after the clue; only its knowledge is new.
             const c = cardCandidates(after, o, t, nb);
             if (c.length > 0 && c.every((x) => sameId(x.id, c[0]!.id)) && isPlayable(after, c[0]!.id)) {
+              // A pin on the wrong card is a misplay, not a play (g4 turn 37: 4 to P2 "pins" their purple 5 as the 3).
+              if (!OFF.has('pinreal') && !sameId(c[0]!.id, state.cards[o]!)) { misPinned.push(o); continue; }
               pinnedOrders.push(o); pinnedPlays.push(c[0]!.id);
             }
           }
@@ -2459,6 +2462,11 @@ export function recommend(state: GameState): ScoredMove[] {
         };
       }
     }
+    if (misPinned.length > 0) {
+      const o = misPinned[0]!;
+      return { action: a, kind: 'bad-clue', score: -40,
+        reason: `${label} makes ${who} read their clued ${cardName(state.cards[o]!)} as a play, and it isn't one: a strike.` };
+    }
     // A fill-in that pins an older clued card to a play: they play that card, and the new card
     // it touches is a useful card kept (good touch), not a misread.
     if (pinnedFillIn && !isTrash(state, focus) && !pinnedPlays.some((p) => sameId(p, focus))) {
@@ -2530,7 +2538,12 @@ export function recommend(state: GameState): ScoredMove[] {
       const bluffNw = afterT === me ? null : newestUnclued(state, afterT);
       const tCanBluff = state.clueTokens >= 1 && bluffNw !== null && isPlayable(state, state.cards[bluffNw]!) &&
         !COMMITTED.has(bluffNw) && !state.hands.some((h) => h.some((x) => state.knowledge[x]!.clued && sameId(state.cards[x]!, state.cards[bluffNw]!)));
-      const urgent = distance === 1 && !wontDiscard(t) && !playsUnlessIBridge(t) && !knownTrash && !tCanBluff && !chopIsProtected(state, t);
+      const willDiscard = !wontDiscard(t) && !playsUnlessIBridge(t) && !knownTrash && !tCanBluff && !chopIsProtected(state, t);
+      const urgent = distance === 1 && willDiscard;
+      // On the last clue, waiting is a gamble: if anyone before them spends it, nobody can save it
+      // and they have to discard (g4 turn 34: the rainbow 2 on P0's chop).
+      // With five players someone in between usually saves it or gets the clue back first (benchmarks: r5 drops).
+      const lastClue = !urgent && !OFF.has('lastsave') && n <= 4 && distance > 1 && state.clueTokens === 1 && willDiscard;
       // Saving more last copies with the same clue is worth more.
       const alsoCritical = r.newlyTouched.filter((o) => o !== r.focus && isCritical(state, state.cards[o]!));
       return {
@@ -2538,10 +2551,11 @@ export function recommend(state: GameState): ScoredMove[] {
         kind: 'save',
         // Save only when it's needed: a save that isn't urgent could be read as a play clue,
         // and it can wait until they're actually about to discard.
-        score: (urgent ? 90 : 20 - 5 * distance) + 3 * alsoCritical.length,
+        score: (urgent ? 90 : lastClue ? 66 : 20 - 5 * distance) + 3 * alsoCritical.length,
         reason:
           `${label} saves the ${focusName} on their chop. It's the last copy` +
-          (urgent ? ', and they are about to discard.' : knownTrash
+          (urgent ? ', and they are about to discard.' : lastClue
+            ? `. This is the last clue: if anyone spends it before ${who}'s turn, nobody can save it and they'll have to discard.` : knownTrash
             ? ', but they have known trash to throw away first, so the save can wait.'
             : tCanBluff && distance === 1 && !hasKnownPlay(t)
             ? `, but they have a bluff to give on ${playerName(afterT)}'s ${cardName(state.cards[bluffNw!]!)} instead of discarding, so the save can wait.`

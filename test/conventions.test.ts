@@ -652,3 +652,17 @@ test("g4 turn 38: no re-clue for a teammate who already knows their play", () =>
   const blue = recommend(g).find((x) => actionKey(x.action) === actionKey({ type: 'clue', target: 1, clue: { kind: 'suit', suit: 'blue' } }))!;
   assert.ok(blue.score < 30, String(blue.score));
 });
+
+test('g4 turn 34: on the last clue, a distant last-copy save beats a play clue', () => {
+  const g = g4At(34);
+  const recs = recommend(g);
+  assert.equal(actionKey(recs[0]!.action), actionKey({ type: 'clue', target: 0, clue: { kind: 'suit', suit: 'rainbow' } }));
+  assert.match(recs[0]!.reason, /last clue/);
+});
+
+test('g4 turn 37: a clue that would pin a clued card to the wrong play is bad', () => {
+  const g = g4At(37);
+  const four = recommend(g).find((x) => actionKey(x.action) === actionKey({ type: 'clue', target: 2, clue: { kind: 'rank', rank: 4 } }))!;
+  assert.equal(four.kind, 'bad-clue');
+  assert.doesNotMatch(four.reason, /purple 3/);
+});
