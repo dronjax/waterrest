@@ -216,6 +216,36 @@ export function cardCandidates(state, order, viewer, notes, hidden = [viewer]) {
                 return base.filter((c) => sameId(c.id, id));
         }
     }
+    // The focus is known now: a play clue on it promised every card up to it. A missing card
+    // nobody else holds clued, that only one other card of that same clue could be, is that card
+    // (g4: 4 to P3's yellow focus → the other yellow is the yellow 3).
+    if (!OFF.has('fpromise') && owner >= 0 && (owner === viewer || hidden.includes(owner)) && state.knowledge[order].clued && base.length > 1) {
+        for (const [focus, note] of notes) {
+            const h = state.history[note.historyIndex];
+            if (!h || h.type !== 'clue' || note.meaning !== 'play' || focus === order || note.target !== owner || !h.touched.includes(order))
+                continue;
+            if (!state.hands[owner].includes(focus))
+                continue;
+            const fk = knowledgeCandidates(state, focus, hidden);
+            if (fk.length !== 1)
+                continue;
+            const id = fk[0].id;
+            const top = state.stacks[id.suit] ?? 0;
+            for (let r = top + 1; r < id.rank; r++) {
+                const need = { suit: id.suit, rank: r };
+                const held = state.hands.some((hd, q) => q !== owner && !hidden.includes(q) &&
+                    hd.some((x) => state.knowledge[x].clued && sameId(state.cards[x], need)));
+                if (held)
+                    continue;
+                const could = h.touched.filter((x) => x !== focus && state.hands[owner].includes(x) &&
+                    knowledgeCandidates(state, x, hidden).some((c) => sameId(c.id, need)));
+                if (could.length === 1 && could[0] === order && base.some((c) => sameId(c.id, need))) {
+                    CAND_TAG.v = 'fpromise';
+                    return [{ id: need, weight: 1 }];
+                }
+            }
+        }
+    }
     // Seen from the side: a play clue I can see lands on a card that needs one more card first,
     // and no one I can see holds it clued. Prompts come before finesses, so my own clued card is
     // that card (g4: P1's yellow on P3's yellow 4 while P3 also holds the 2 and 3 → P2's 1 is the
@@ -2051,7 +2081,32 @@ export function recommend(state) {
             // (game 3 move 38: purple to P3 for the saved purple 5).
             const sure = (g, o) => { const c = knowledgeCandidates(g, o, [t]); return c.length > 0 && c.every((x) => isPlayable(g, x.id)); };
             const thought = (o) => { const c = cardCandidates(state, o, t, notes, [t, me]); return c.length > 0 && c.every((x) => isPlayable(state, x.id)); };
-            const madePlay = hasKnownPlay(t) ? undefined : after.hands[t].find((o) => state.knowledge[o].clued && sure(after, o) && !sure(state, o) && !thought(o));
+            // Or pins it through what the clue said: 4 on a yellow play-clue focus → the other yellow is the 3 (g4).
+            let na;
+            const sureAfter = (o) => {
+                if (sure(after, o))
+                    return true;
+                if (OFF.has('fpromise') || OFF.has('fpgive'))
+                    return false;
+                // The clue must teach something: a repeat is a tempo clue, read another way.
+                if (!after.hands[t].some((x) => knowledgeCandidates(after, x, [t]).length < knowledgeCandidates(state, x, [t]).length))
+                    return false;
+                if (!na) {
+                    const prevV = VIEWER, prevC = COMMITTED;
+                    try {
+                        na = analyzeGame(after, t);
+                    }
+                    finally {
+                        VIEWER = prevV;
+                        COMMITTED = prevC;
+                    }
+                }
+                const c = cardCandidates(after, o, t, na, [t, me]);
+                if (CAND_TAG.v !== 'fpromise')
+                    return false;
+                return c.length > 0 && c.every((x) => isPlayable(after, x.id)) && c.every((x) => sameId(x.id, after.cards[o]));
+            };
+            const madePlay = hasKnownPlay(t) ? undefined : after.hands[t].find((o) => state.knowledge[o].clued && !sure(state, o) && !thought(o) && sureAfter(o));
             if (madePlay !== undefined) {
                 return {
                     action: a,
