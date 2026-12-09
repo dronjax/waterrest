@@ -552,3 +552,17 @@ test('g3 table: same-clue chain and layered bridge from a number clue', async ()
     assert.match(best.reason, /^Layered bridge/);
   }
 });
+
+test('g3 table: a repeat clue turns a save into a play, and its bridge', async () => {
+  const { readFileSync } = await import('node:fs');
+  const t = JSON.parse(readFileSync('games/g3.json', 'utf8'));
+  const acts = t.moves.map((m: { action: Action }) => m.action);
+  const at = (i: number) => replay({ numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT }, acts.slice(0, i));
+  // Move 56: P3 repeated P1's rainbow save on P4's rainbow 4. P0 sees the rainbow 3 in P3's hand
+  // and no rainbow 2 anywhere: blind-play the newest card.
+  const m56 = recommend(at(55))[0]!;
+  assert.equal(actionKey(m56.action), actionKey(acts[55]));
+  assert.equal(m56.kind, 'bridge');
+  // Move 57: P1 sees the rainbow 3 in P3's (the repeat giver's) hand, so it doesn't blind-play.
+  assert.notEqual(recommend(at(56))[0]!.kind, 'bridge');
+});

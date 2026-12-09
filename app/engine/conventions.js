@@ -1293,6 +1293,18 @@ export function analyzeGame(state, viewer = state.currentPlayer) {
                     }
                 }
             }
+            else if (!OFF.has('tempo')) {
+                // A repeat clue: it touches only cards already clued and teaches nothing new. Its only
+                // message is "play this": a saved card it lands on becomes a play, and if that card isn't
+                // playable yet, a bridge request (g3 move 54: P3 repeats P1's rainbow save on P4's rainbow 4).
+                const same = h.touched.every((o) => knowledgeCandidates(g, o, [h.target]).length === knowledgeCandidates(next, o, [h.target]).length);
+                const saved = h.touched.filter((o) => { const n = notes.get(o); return n !== undefined && n.meaning !== 'play'; });
+                if (same && saved.length === 1) {
+                    const o = saved[0], prev = notes.get(o);
+                    notes.set(o, { ...prev, giver: h.player, clue: h.clue, historyIndex, meaning: 'play', unclear: false,
+                        newestAtClue: next.hands.map((_, p) => bridgeSlot(next, p)), stacksAtClue: { ...g.stacks }, tempo: true });
+                }
+            }
         }
         g = next;
     });
@@ -1490,6 +1502,11 @@ export function bridgeDuty(state, notes) {
                             (x !== o && note.clue.kind === 'suit' && state.history[note.historyIndex].touched?.includes(x) === true)
                         : state.knowledge[x].clued || (x === note.newestAtClue[q] && holds(q, x)) || nextLayer(q, x))));
             if (someoneElse)
+                continue;
+            // A repeat clue's giver couldn't see their own hand: if they hold the missing card, it's
+            // theirs, and the rest of us clue it rather than blind-play (g3 moves 57-58: P3 holds the
+            // rainbow 3, P1 discards and P2 clues rainbow to P3).
+            if (note.tempo && note.giver !== me && state.hands[note.giver].some((x) => sameId(state.cards[x], needed)))
                 continue;
             // My clued card that can be the missing card, with nobody else visibly holding it clued:
             // the clue on their card says mine is it (the giver could see both). Play it.
@@ -1896,8 +1913,26 @@ export function recommend(state) {
                     reason: `${label} re-touches a clued card and pins it down: it's the ${cardName(state.cards[madePlay])}, which plays now.`,
                 };
             }
+            // A repeat that teaches nothing and lands on one saved card reads as "play it" (see
+            // analyzeGame): good if it is playable, a misplay or a blind bridge if not.
+            if (!OFF.has('tempo')) {
+                const touched = after.hands[t].filter((o) => after.knowledge[o].clued && state.knowledge[o].clued);
+                const same = touched.every((o) => knowledgeCandidates(state, o, [t]).length === knowledgeCandidates(after, o, [t]).length);
+                const saved = touched.filter((o) => { const nt = notes.get(o); return nt !== undefined && nt.meaning !== 'play'; });
+                if (same && saved.length === 1) {
+                    const c = state.cards[saved[0]];
+                    if (isPlayable(state, c) && !hasKnownPlay(t)) {
+                        return { action: a, kind: 'play-clue', score: state.clueTokens <= 2 ? 70 : 62,
+                            reason: `${label} repeats the clue on their saved ${cardName(c)}: a repeat teaches nothing new, so it says play it, and it's playable now.` };
+                    }
+                    if (!isPlayable(state, c)) {
+                        return { action: a, kind: 'bad-clue', score: -30,
+                            reason: `${label} repeats the clue on their saved ${cardName(c)}, which reads as "play it", but it isn't playable yet: someone would blind-play for it.` };
+                    }
+                }
+            }
             // Near the end, a harmless clue is a stall: it doesn't draw, so the team gets more turns
-            // before the final round (game 3 move 54).
+            // before the final round.
             if (state.drawPile.length > 0 && state.drawPile.length <= n && !OFF.has('stall')) {
                 return {
                     action: a,
