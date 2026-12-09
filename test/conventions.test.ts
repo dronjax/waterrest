@@ -16,6 +16,7 @@ import {
   exposedChop,
   heldByInference,
   recommend,
+  replay,
   score,
   validateAction,
   type Action,
@@ -535,4 +536,19 @@ test('fix clue: a teammate who would play a dead duplicate gets fixed by the las
   assert.equal(best!.action.type, 'clue');
   assert.equal((best!.action as { target: number }).target, 1);
   assert.match(best!.reason, /fixes player 1's read of their green 1/);
+});
+
+test('g3 table: same-clue chain and layered bridge from a number clue', async () => {
+  const { readFileSync } = await import('node:fs');
+  const t = JSON.parse(readFileSync('games/g3.json', 'utf8'));
+  const acts = t.moves.map((m: { action: Action }) => m.action);
+  const at = (i: number) => replay({ numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT }, acts.slice(0, i));
+  // Move 1: green to P4's green 3 and green 2, with P1's newest green 1 as the bridge: a real play clue.
+  assert.equal(find(recommend(at(0)), acts[0]).kind, 'play-clue');
+  // Moves 37 and 42: P1 holds the layers for P3's 4 on P2's red 4 (red 2, then red 3).
+  for (const i of [36, 41]) {
+    const best = recommend(at(i))[0]!;
+    assert.equal(actionKey(best.action), actionKey(acts[i]), `move ${i + 1}`);
+    assert.match(best.reason, /^Layered bridge/);
+  }
 });

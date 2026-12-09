@@ -871,7 +871,7 @@ export function isBridgeable(state: GameState, id: CardId, exclude: number[]): b
  * receiver's own clued cards. g2 move 52: rainbow to P2's 4 = P1's newest (1), P1's clued
  * rainbow (2), P2's clued rainbow (3).
  */
-function isChainBridgeable(state: GameState, id: CardId, giver: number, target: number, except: number[], sameTouch = false, focusOrder = -1): boolean {
+function isChainBridgeable(state: GameState, id: CardId, giver: number, target: number, except: number[], sameTouch = false, focusOrder = -1, actual = false): boolean {
   const top = state.stacks[id.suit] ?? 0;
   if (id.rank <= top + 2) return false;
   const used = new Set<number>();
@@ -886,8 +886,11 @@ function isChainBridgeable(state: GameState, id: CardId, giver: number, target: 
     if (found === undefined) {
       found = state.hands[target]!.find((o) =>
         !used.has(o) && (!except.includes(o) || sameTouch) && state.knowledge[o]!.clued && o !== focusOrder &&
-        knowledgeCandidates(state, o, [target]).every((c) => c.id.suit === want.suit) &&
-        knowledgeCandidates(state, o, [target]).some((c) => sameId(c.id, want)));
+        // Its colour is pinned down, or it was touched by this same colour clue (rainbow: a green
+        // clue also touches rainbows, g3 move 1).
+        (knowledgeCandidates(state, o, [target]).every((c) => c.id.suit === want.suit) || (sameTouch && except.includes(o) && !OFF.has('same'))) &&
+        // The giver sees the receiver's cards: check the real one, not what the receiver knows.
+        (actual ? sameId(state.cards[o]!, want) : knowledgeCandidates(state, o, [target]).some((c) => sameId(c.id, want))));
     }
     if (found === undefined) return false;
     if (state.hands[target]!.includes(found)) own = true;
@@ -904,14 +907,16 @@ function isChainBridgeable(state: GameState, id: CardId, giver: number, target: 
  * Layered bridge: one player's newest unclued cards, newest first, are every missing card in
  * order (g3 move 15: blue to P3's blue 3; P1's two newest are the blue 1 and blue 2).
  */
-function isLayeredBridgeable(state: GameState, id: CardId, exclude: number[]): boolean {
+function isLayeredBridgeable(state: GameState, id: CardId, exclude: number[], visibleOnly = false): boolean {
   const top = state.stacks[id.suit] ?? 0;
   const need = id.rank - top - 1;
   if (need < 2) return false;
   // Only when nobody else visibly holds the first missing card: then it must be a layer.
   const first: CardId = { suit: id.suit, rank: (top + 1) as Rank };
   return state.hands.some((hand, q) => {
-    if (exclude.includes(q)) return false;
+    // A number clue doesn't name the suit: layers in a hand the reader can't see would explain a
+    // number of almost any suit, so only a visible hand counts (the self-bridge test).
+    if (exclude.includes(q) || (visibleOnly && q === VIEWER)) return false;
     // (Nor any later missing card: then the chain isn't all one player's layers.)
     if (state.hands.some((h2, q2) => q2 !== q && q2 !== VIEWER && h2.some((o) => {
       const c = state.cards[o]!;
@@ -1073,7 +1078,7 @@ function readClueFrom(
   const stepOf = (id: CardId): ExplanationKind | null =>
     isPlayable(after, id) ? 'direct'
     : isOwnBridgeable(after, id, target, false, newlyTouched) || isOwnBridgeable(after, id, giver, true) ? 'own-clued'
-    : isBridgeable(after, id, [giver, target]) || isChainBridgeable(after, id, giver, target, newlyTouched, clue.kind === 'suit' && stepFocus >= 0, stepFocus) || (clue.kind === 'suit' && isLayeredBridgeable(after, id, [giver, target])) ? 'bridge'
+    : isBridgeable(after, id, [giver, target]) || isChainBridgeable(after, id, giver, target, newlyTouched, clue.kind === 'suit' && stepFocus >= 0, stepFocus) || ((clue.kind === 'suit' || !OFF.has('rlay')) && isLayeredBridgeable(after, id, [giver, target], clue.kind === 'rank')) ? 'bridge'
     : null;
   const reachable = (id: CardId) => stepOf(id) !== null;
 
@@ -1303,6 +1308,8 @@ export interface BridgeDuty {
   maybeBluff: boolean;
   /** A trash clue only made sense if its receiver could see this unique card: it's mine. */
   uniqueTell?: boolean;
+  /** A number clue that needs more cards than anyone shows: layered bridge, I blind-play in turn. */
+  layer?: boolean;
   /** A teammate discarded a known copy of this card: a gentleman's discard, it's my newest. */
   gentleman?: boolean;
   /** The bridge is one of my clued cards, not a blind play. */
@@ -1388,6 +1395,38 @@ export function bridgeDuty(state: GameState, notes: Map<number, ClueNote>): Brid
       const then = state.hands[me]!.filter((o) => o < drawnBy && !state.knowledge[o]!.clued);
       if (then.length === 0) continue;
       return { needed: u, cardOrder: Math.max(...then), waitingCard: h.card.order, waitingHolder: h.player, maybeBluff: false, gentleman: true };
+    }
+  }
+
+  // Layered bridge from a number clue (g3 moves 34-43): a number clue on a card that needs two or
+  // more cards first, and nobody else shows the missing ones. Its readers can't see layers in
+  // their own hand (isLayeredBridgeable), so the one holding them works it out here: I blind-play
+  // my newest card at the clue, then the next, until the stack catches up (or one misses).
+  if (!OFF.has('rlayer')) {
+    const dealt = state.config.handSize * state.config.numPlayers;
+    for (const [o, note] of notes) {
+      if (note.clue.kind !== 'rank' || note.giver === me || note.target === me) continue;
+      if (!state.hands[note.target]!.includes(o)) continue;
+      const c = state.cards[o]!;
+      if (!note.unclear && note.allowed.some((x) => sameId(x, c))) continue;
+      // A 5 clue saves or stalls; it never asks for layers (g1 table, move 43: the green 5).
+      if (note.clue.rank === 5) continue;
+      // Nor does a clue that re-touches a card clued earlier: it was for that card, and this one
+      // is kept for later (5p rainbow seed 240: 4 pins P0's clued red 4 and touches a green 4).
+      const ch = state.history[note.historyIndex];
+      if (ch?.type === 'clue' && ch.touched.some((x) => x !== o && [...notes.values()].some((m) => m.historyIndex < note.historyIndex && state.history[m.historyIndex]?.type === 'clue' && (state.history[m.historyIndex] as { touched: number[] }).touched.includes(x)))) continue;
+      // A saved card waits on nobody (g1 table, move 43: a 5 save is not a layered bridge).
+      if (note.meaning === 'save' || isSave(state, note.meaning, note.clue, c) || bridgeFailed(state, note)) continue;
+      const top = state.stacks[c.suit] ?? 0;
+      const mineSince = state.history.slice(note.historyIndex + 1).filter((h) => h.player === me);
+      if (!mineSince.every((h) => h.type === 'play' && h.success && h.card.suit === c.suit && !state.knowledge[h.card.order]!.clued)) continue;
+      if (c.rank - top - 1 < 1 || c.rank - (note.stacksAtClue[c.suit] ?? 0) - 1 < 2) continue;
+      if (state.hands.some((h, q) => q !== me && h.some((x) => state.cards[x]!.suit === c.suit && state.cards[x]!.rank > top && state.cards[x]!.rank < c.rank))) continue;
+      // My newest unclued card among those I held when the clue was given.
+      const drawnBy = dealt + state.history.slice(0, note.historyIndex).filter((e) => e.type !== 'clue' && e.drew !== null).length;
+      const then = state.hands[me]!.filter((x) => x < drawnBy && !state.knowledge[x]!.clued);
+      if (then.length === 0) continue;
+      return { needed: { suit: c.suit, rank: (top + 1) as Rank }, cardOrder: Math.max(...then), waitingCard: o, waitingHolder: note.target, maybeBluff: false, layer: true };
     }
   }
 
@@ -1647,6 +1686,16 @@ export function recommend(state: GameState): ScoredMove[] {
               `Ladder: ${playerName(duty.waitingHolder)}'s clued card needs more cards than anyone shows, so each player from the ` +
               `giver's left through ${playerName(duty.waitingHolder)} blind-plays their newest card in turn. Your turn: ` +
               (info.slot === 0 ? 'slot 1.' : `your newest card then (now slot ${info.slot + 1}).`),
+          };
+        }
+        if (duty.layer) {
+          return {
+            action: a,
+            kind: 'bridge',
+            score: 95,
+            reason:
+              `Layered bridge: ${playerName(duty.waitingHolder)} was clued a ${cardName(waiting)} with a number, and nobody else shows the cards it needs. ` +
+              `They're in your hand: blind-play ` + (info.slot === 0 ? 'your newest card (slot 1).' : `your newest card from when the clue was given (now slot ${info.slot + 1}).`),
           };
         }
         if (duty.viaClued) {
@@ -2260,7 +2309,13 @@ export function recommend(state: GameState): ScoredMove[] {
       };
     }
     const ownOk = !playable && isOwnBridgeable(state, focus, t, true);
-    if (playable || selfOk || ownOk || isBridgeable(state, focus, [me, t])) {
+    // The shapes the receiver can read (readClue's stepOf), checked against the real cards: a
+    // chain that mixes other hands' cards with this clue's other cards (g3 move 1), or one
+    // player's newest cards in order (g3 move 15).
+    const chainOk = !playable && !selfOk && !ownOk && !OFF.has('gchain') && !isBridgeable(state, focus, [me, t]) &&
+      (isChainBridgeable(after, focus, me, t, r.newlyTouched, a.clue.kind === 'suit', r.focus!, true) ||
+        ((a.clue.kind === 'suit' || !OFF.has('rlay')) && isLayeredBridgeable(after, focus, [me, t])));
+    if (playable || selfOk || ownOk || chainOk || isBridgeable(state, focus, [me, t])) {
       let score = 60;
       const why: string[] = [];
       if (playable && readsAsDirectPlay) {
@@ -2303,12 +2358,41 @@ export function recommend(state: GameState): ScoredMove[] {
             };
           }
         }
+        // A mixed or layered chain asks more of everyone (order of blind plays, which touched card
+        // is which): play it forward, others moving as the bot would, until the receiver has had
+        // two turns. A strike on the way means someone would misread it (4p rainbow seed 218: the
+        // receiver took its newest green for the 2).
+        if (chainOk && LOOKAHEAD_DEPTH === 0 && !OFF.has('csim')) {
+          LOOKAHEAD_DEPTH++;
+          const prevV = VIEWER, prevC = COMMITTED;
+          let strikes = false;
+          try {
+            let sim = after, turnsT = 0;
+            for (let k = 0; k < 2 * n && sim.status === 'ongoing' && turnsT < 2; k++) {
+              const p = sim.currentPlayer;
+              const next = applyAction(sim, recommend(sim)[0]!.action);
+              if (next.strikes > sim.strikes) { strikes = true; break; }
+              if (p === t) turnsT++;
+              sim = next;
+            }
+          } finally { LOOKAHEAD_DEPTH--; VIEWER = prevV; COMMITTED = prevC; }
+          if (strikes) {
+            return { action: a, kind: 'bad-clue', score: -40,
+              reason: `${label} sets up a long chain, but played forward someone misreads it and strikes.` };
+          }
+        }
+        // A chain through this clue's own other card leaves the receiver unsure which touched card
+        // is which: it takes one more clue to sort out (g3 move 2, 3 to P4). Count that cost.
+        const sameTouchUsed = chainOk && !OFF.has('stcost') && r.newlyTouched.some((o) => o !== r.focus &&
+          state.cards[o]!.suit === focus.suit && state.cards[o]!.rank > top && state.cards[o]!.rank < focus.rank);
+        if (sameTouchUsed) score -= 13;
         const chain = `${focus.rank - top} plays from one clue`;
         why.push(
           selfOk
             ? `nobody else can start the bridge, so they blind-play their newest card (the ${cardName(state.cards[selfNewest!]!)}) first: ${chain}`
             : `someone must bridge the ${cardName({ suit: focus.suit, rank: (top + 1) as Rank })} first` + (blind > 0 ? `: ${chain}` : ''),
         );
+        if (sameTouchUsed) why.push('but they will need one more clue to tell which touched card is which');
       }
       const extra = r.newlyTouched.filter((o) => o !== r.focus && isPlayable(state, state.cards[o]!)).length;
       const junk = r.newlyTouched.filter((o) => o !== r.focus && isTrash(state, state.cards[o]!)).length;
@@ -2632,18 +2716,21 @@ export function recommend(state: GameState): ScoredMove[] {
   // (a strike). A clue that corrects the belief is worth it.
   for (let t = 0; t < n; t++) {
     if (t === me) continue;
+    let ownNotes: Map<number, ClueNote> | undefined;
     const wrong = state.hands[t]!.filter((o) => {
       if (!state.knowledge[o]!.clued) return false;
       const c = cardCandidates(state, o, t, notes, [t, me]);
       if (c.length === 1 && CHAIN_FOCUS.has(o) && !sameId(c[0]!.id, state.cards[o]!) && c[0]!.id.rank <= (state.stacks[c[0]!.id.suit] ?? 0) + 2 && !isTrash(state, c[0]!.id)) return true;
       // Or they're sure it's playable and it isn't: most often a duplicate whose other copy was
       // just played (4p seed 204: P2's clued 1 is the purple 1 it clued in P3's hand).
-      if (OFF.has('fixall') || !(c.length > 0 && c.every((x) => isPlayable(state, x.id)) && !isPlayable(state, state.cards[o]!))) return false;
-      // Confirm from their own seat (their notes, not mine): only fix a read they really hold.
-      if (OFF.has('ownview')) return true;
+      if (OFF.has('fixall') || isPlayable(state, state.cards[o]!)) return false;
+      // Judge it from their own seat (their notes, not mine): my view of their read can keep
+      // options open that they've ruled out (g3 move 1: after the green 1, P4 is sure its newest
+      // green is the 2; it's the 3).
       const prevV = VIEWER, prevC = COMMITTED;
       try {
-        const own = cardCandidates(state, o, t, analyzeGame(state, t), [t]);
+        ownNotes ??= analyzeGame(state, t);
+        const own = cardCandidates(state, o, t, ownNotes, [t]);
         return own.length > 0 && own.every((x) => isPlayable(state, x.id));
       } finally { VIEWER = prevV; COMMITTED = prevC; }
     });
@@ -2657,12 +2744,14 @@ export function recommend(state: GameState): ScoredMove[] {
       try {
         const ns = analyzeGame(after, t);
         fixed = wrong.find((o) => {
-          const c = cardCandidates(after, o, t, ns, [t, me]);
+          const c = cardCandidates(after, o, t, ns, [t]);
           return !(c.length === 1 && !sameId(c[0]!.id, after.cards[o]!)) && !(c.length > 0 && c.every((x) => isPlayable(after, x.id)));
         });
       } finally { VIEWER = prevV; COMMITTED = prevC; }
       if (fixed !== undefined) {
-        const was = cardCandidates(state, fixed, t, notes, [t, me])[0]!.id;
+        const prevV2 = VIEWER, prevC2 = COMMITTED;
+        let was: CardId;
+        try { was = cardCandidates(state, fixed, t, ownNotes ?? analyzeGame(state, t), [t])[0]!.id; } finally { VIEWER = prevV2; COMMITTED = prevC2; }
         // Urgent only from the last seat before theirs: anyone in between sees it too and can fix it
         // with the clue I'd save (g1 table, move 46: P1 discards, P2 gives the fix).
         const between = (t - me + n) % n - 1;
