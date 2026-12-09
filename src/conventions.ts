@@ -190,8 +190,11 @@ export function knowledgeCandidates(state: GameState, order: number, hidden: num
   // Cards in hidden hands that clues pin down exactly are as good as seen.
   for (const q of hidden) for (const o of state.hands[q] ?? []) {
     const x = state.knowledge[o]!;
-    if (o === order || x.possibleSuits.length !== 1 || x.possibleRanks.length !== 1) continue;
-    const key = idKey({ suit: x.possibleSuits[0]!, rank: x.possibleRanks[0]! });
+    if (o === order) continue;
+    const pin = PINNED.get(o);
+    const id = pin ?? (x.possibleSuits.length === 1 && x.possibleRanks.length === 1 ? { suit: x.possibleSuits[0]!, rank: x.possibleRanks[0]! } : null);
+    if (!id) continue;
+    const key = idKey(id);
     seen.set(key, (seen.get(key) ?? 0) + 1);
   }
   const out: Array<{ id: CardId; weight: number }> = [];
@@ -214,6 +217,8 @@ const OFF = new Set(((globalThis as { process?: { env?: Record<string, string | 
 /** Which inference decided the last cardCandidates call (diagnostics only). */
 export const CAND_TAG = { v: '' };
 const GT_TRASH_OFF = { v: false };
+/** My own cards a convention pins down: a teammate who sees them knows them too (set while judging their view). */
+const PINNED = new Map<number, CardId>();
 /** Was this card already played by history entry `at`? */
 function trashAt(state: GameState, id: CardId, at: number): boolean {
   const played = state.history.slice(0, Math.max(0, at)).filter((e) => e.type === 'play' && e.success && e.card.suit === id.suit).length;
@@ -1824,7 +1829,11 @@ export function recommend(state: GameState): ScoredMove[] {
           // A clued card whose reading collapsed to trash is still kept if what I know of it
           // could be a last copy: the reading may have been out of date (4p rainbow seed 118).
           allTrash: cands.length > 0 && cands.every((c) => isTrash(state, c.id)) &&
-            !(!OFF.has('1') && state.knowledge[o]!.clued && knowledgeCandidates(state, o, [me]).some((c) => !isTrash(state, c.id) && isCritical(state, c.id))),
+            !(!OFF.has('1') && state.knowledge[o]!.clued && knowledgeCandidates(state, o, [me]).some((c) => !isTrash(state, c.id) && isCritical(state, c.id))) &&
+            // "They could have saved it and didn't" only says the chop isn't a last copy, not that it's
+            // dead: it stays a chop discard, not known trash (g4 turn 38: P2's chop could be the rainbow 1).
+            !(!OFF.has('chopguess') && o === myChop && !state.knowledge[o]!.clued && notSavedByPrevious(state, me, o) &&
+              knowledgeCandidates(state, o, [me]).some((c) => !isTrash(state, c.id))),
           pPlay: total > 0 ? playableWeight / total : 0,
         },
       ] as const;
@@ -1868,13 +1877,21 @@ export function recommend(state: GameState): ScoredMove[] {
    */
   const BUSY_TH = +((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.WR_BUSY ?? 99);
   const wontDiscard = (p: number) => hasKnownPlay(p) || state.clueTokens - 1 >= BUSY_TH;
+  // What a convention pins in my own hand, a teammate sees plainly (g4 turn 38: P2's purple 4).
+  const myPins = new Map<number, CardId>();
+  if (!OFF.has('mypins')) for (const [o, m] of mine) if (state.knowledge[o]!.clued && m.cands.length === 1) myPins.set(o, m.cands[0]!.id);
+  const withPins = <T,>(f: () => T): T => {
+    if (myPins.size === 0) return f();
+    for (const [o, id] of myPins) PINNED.set(o, id);
+    try { return f(); } finally { PINNED.clear(); }
+  };
   const hasKnownPlay = (p: number) =>
     // A blind play they owe (a bridge or a tell) keeps them busy too.
     (p !== me && state.hands[p]!.some((o) => COMMITTED.has(o))) ||
-    state.hands[p]!.some((o) => {
+    withPins(() => state.hands[p]!.some((o) => {
       const cands = cardCandidates(state, o, p, notes, [p, me]);
       return cands.length > 0 && cands.every((c) => isPlayable(state, c.id));
-    });
+    }));
   /** Their card reads as a play once I don't bridge it this turn (for save urgency). */
   const playsUnlessIBridge = (p: number) =>
     state.hands[p]!.some((o) => {
@@ -2557,23 +2574,6 @@ export function recommend(state: GameState): ScoredMove[] {
       };
     }
     const holder = alreadyClued(focus, r.focus);
-    // A duplicate that needs a bridge from the newest card of someone before the receiver still
-    // gets that card blind-played, then the other copy plays, and the duplicate becomes a safe
-    // discard: it spreads the plays around.
-    if (holder >= 0 && !isPlayable(state, focus)) {
-      const need: CardId = { suit: focus.suit, rank: ((state.stacks[focus.suit] ?? 0) + 1) as Rank };
-      const finesser = Array.from({ length: distance - 1 }, (_, i) => (me + 1 + i) % n)
-        .find((q) => { const x = newestUnclued(state, q); return x !== null && !COMMITTED.has(x) && sameId(state.cards[x]!, need); });
-      if (finesser !== undefined && focus.rank === need.rank + 1) {
-        return {
-          action: a,
-          kind: 'play-clue',
-          score: 66,
-          reason: `${label} touches a copy of the ${focusName} already clued in ${playerName(holder)}'s hand, but ${playerName(finesser)} ` +
-            `blind-plays their ${cardName(need)} for it first, then ${playerName(holder)} plays theirs, and ${who}'s copy becomes a safe discard.`,
-        };
-      }
-    }
     if (holder >= 0) {
       return {
         action: a,

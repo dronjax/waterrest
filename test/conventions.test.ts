@@ -638,3 +638,17 @@ test('g4 turn 38: a bluffed card is one away, and good touch pins the purple bes
   assert.deepEqual(read(25), ['purple 4']);
   assert.deepEqual(read(20), ['purple 5']);
 });
+
+test('g4 turn 38: an unsaved chop is a chop discard, not known trash', () => {
+  const g = g4At(38);
+  const d = recommend(g).find((x) => x.action.type === 'discard' && x.action.cardOrder === 16)!;
+  // P1 could have saved it and didn't, so it isn't a last copy, but it could still be the rainbow 1.
+  assert.equal(d.kind, 'discard-chop');
+});
+
+test("g4 turn 38: no re-clue for a teammate who already knows their play", () => {
+  const g = g4At(38);
+  // P1 sees P2's purple 4, which P2 knows by convention, so P1 already knows their blue 4 plays.
+  const blue = recommend(g).find((x) => actionKey(x.action) === actionKey({ type: 'clue', target: 1, clue: { kind: 'suit', suit: 'blue' } }))!;
+  assert.ok(blue.score < 30, String(blue.score));
+});
