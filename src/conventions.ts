@@ -213,12 +213,50 @@ export function knowledgeCandidates(state: GameState, order: number, hidden: num
 const OFF = new Set(((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.WR_OFF ?? '').split(','));
 /** Which inference decided the last cardCandidates call (diagnostics only). */
 export const CAND_TAG = { v: '' };
+const GT_TRASH_OFF = { v: false };
 /** Was this card already played by history entry `at`? */
 function trashAt(state: GameState, id: CardId, at: number): boolean {
   const played = state.history.slice(0, Math.max(0, at)).filter((e) => e.type === 'play' && e.success && e.card.suit === id.suit).length;
   return id.rank <= played;
 }
 export function cardCandidates(
+  state: GameState,
+  order: number,
+  viewer: number,
+  notes: Map<number, ClueNote>,
+  hidden: number[] = [viewer],
+) {
+  let out = withSiblings(state, order, notes, hidden, cardCandidatesInner(state, order, viewer, notes, hidden));
+  // Off the focus, dropping dead readings must not end in a known play the clue never promised
+  // (3p seed 8203: a red clue's dead red 1 beside its focus isn't a red 2 to play).
+  if (out.length > 0 && !notes.has(order) && state.knowledge[order]!.clued && out.every((c) => isPlayable(state, c.id))) {
+    GT_TRASH_OFF.v = true;
+    try { out = withSiblings(state, order, notes, hidden, cardCandidatesInner(state, order, viewer, notes, hidden)); } finally { GT_TRASH_OFF.v = false; }
+  }
+  return out;
+}
+/** A last copy that a convention pins on another of my clued cards isn't this card too
+ *  (g4: P2's bluffed purple is the purple 4, the only one left, so the other purple is the 5). */
+function withSiblings(state: GameState, order: number, notes: Map<number, ClueNote>, hidden: number[], out: Array<{ id: CardId; weight: number }>) {
+  if (OFF.has('sibpin') || out.length < 2 || !state.knowledge[order]!.clued) return out;
+  const owner = state.hands.findIndex((h) => h.includes(order));
+  if (owner < 0) return out;
+  const pinned: CardId[] = [];
+  for (const o of state.hands[owner]!) {
+    const note = notes.get(o);
+    if (o === order || !note || note.unclear || note.sameAs !== undefined) continue;
+    const k = knowledgeCandidates(state, o, hidden);
+    const live = liveOptions(state, note).filter((id) => k.some((c) => sameId(c.id, id)));
+    if (live.length === 1) pinned.push(live[0]!);
+  }
+  if (pinned.length === 0) return out;
+  const left = out.filter((c) => {
+    const n = pinned.filter((id) => sameId(id, c.id)).length;
+    return n === 0 || c.weight > n;
+  });
+  return left.length > 0 ? left : out;
+}
+function cardCandidatesInner(
   state: GameState,
   order: number,
   viewer: number,
@@ -435,6 +473,28 @@ export function cardCandidates(
       state.history.some((h) => h.type === 'play' && h.success && h.card.order === o);
     const taken = [...holderOf].filter(([o, q]) => q !== owner && !hidden.includes(q) && (q !== giver || knownToHolder(o)) && o !== order &&
       firstTouch(o) >= 0 && firstTouch(o) < mine).map(([o]) => o);
+    // A later clue on a copy elsewhere: its giver saw my clued card and wouldn't duplicate it
+    // (g4: P1's purple on P3's purple 3 says P2's other purple isn't the 3). Still-held cards only.
+    // Only for a card beside a focus: a focus has its own reading, and givers sometimes duplicate one on purpose.
+    if (!OFF.has('gtlater') && mine >= 0 && !notes.has(order)) for (const [o, q] of holderOf) {
+      if (q === owner || hidden.includes(q) || o === order) continue;
+      const f = firstTouch(o);
+      if (f <= mine) continue;
+      // Its focus only: a fix clue may touch a known duplicate beside its focus (4p seed 231).
+      // Only a clue on fresh cards: one that re-touches a clued card may be a fix that had to.
+      if (notes.get(o)?.historyIndex !== f) continue;
+      const fe = state.history[f]!;
+      if (fe.type !== 'clue' || fe.touched.some((x) => firstTouch(x) < f)) continue;
+      if (state.history[f]!.player !== owner && !taken.includes(o)) taken.push(o);
+    }
+    // A clued card wasn't trash when it was clued (g4: P2's other purple isn't the dead purple 1).
+    // Off the focus a clue may have had to touch a dead card, so there it never makes a known play.
+    if (!OFF.has('gttrash') && mine >= 0 && !base.every((c) => trashAt(state, c.id, mine))) {
+      const live = base.filter((c) => !trashAt(state, c.id, mine));
+      const focus = notes.has(order) && notes.get(order)!.sameAs === undefined;
+      // The focus has its own reading (a trash clue can mean it), so only the cards beside it.
+      if (live.length > 0 && !focus && !GT_TRASH_OFF.v && !live.every((c) => isPlayable(state, c.id))) base = live;
+    }
     // (Not for 1s: opening 1 clues often touch copies on purpose.)
     const good = base.filter((c) => c.id.rank === 1 || !taken.some((o) => sameId(state.cards[o]!, c.id)));
     if (good.length > 0) base = good;
@@ -765,6 +825,10 @@ export function liveOptions(state: GameState, note: ClueNote): CardId[] {
     if (rest.length > 0) note = { ...note, allowed: rest };
   }
   if (outcome === 'bluff') {
+    // A bluff lands on a card one away from playable; a trash reading is only the fallback
+    // (g4: P3's purple to P2 bluffed P0, so the focus is the purple 4, not the dead purple 1).
+    const strict = OFF.has('bluff1') ? [] : note.allowed.filter((id) => id.rank === (note.stacksAtClue[id.suit] ?? 0) + 2);
+    if (strict.length > 0) return strict;
     const oneAway = note.allowed.filter(
       (id) => id.rank === (note.stacksAtClue[id.suit] ?? 0) + 2 || id.rank <= (note.stacksAtClue[id.suit] ?? 0),
     );
@@ -2201,14 +2265,17 @@ export function recommend(state: GameState): ScoredMove[] {
       }
       // A trash bluff only works if the receiver can't read their card as a useful one-away card
       // after the bluff (a green clue on a dead green 1 reads as a green 3). A 1 clue can't be one away.
-      if (trashBluff && r.bluffOnly.some((x) => !isTrash(after, x))) {
+      // After a bluff the reader keeps only one-away readings when there are any (any kind).
+      const oneAwayRead = OFF.has('bluff1') ? undefined : r.allowed.find((x) => !isTrash(after, x) && x.rank === (after.stacks[x.suit] ?? 0) + 2);
+      if (trashBluff && (r.bluffOnly.some((x) => !isTrash(after, x)) || oneAwayRead)) {
+        const shown = r.bluffOnly.find((x) => !isTrash(after, x)) ?? oneAwayRead!;
         return {
           action: a,
           kind: 'bad-clue',
           score: -40,
           reason:
             `${label} lands on trash, but after the bluff ${who} would read the ${focusName} as a useful card ` +
-            `one away from playable (like the ${cardName(r.bluffOnly.find((x) => !isTrash(after, x))!)}), not as trash.`,
+            `one away from playable (like the ${cardName(shown)}), not as trash.`,
         };
       }
       const seatHasIt = !trashBluff && state.hands[seat]!.some(

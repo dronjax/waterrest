@@ -1,0 +1,455 @@
+{
+ "players": 4,
+ "rainbow": true,
+ "seed": 401,
+ "moves": [
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 1
+    }
+   },
+   "note": "1 touches both of P2's 1s (yellow, blue chop): in the opening both get played. Bot's top choice too."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   },
+   "note": "Yellow touches P3's yellow 4, 3, 2. None plays before P2's clued yellow 1 (next turn), so there's time for a fix clue on the order. Bot read the focus as the 4 (newest) and called it bad (-45); it preferred 2 to P3."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 8
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 14
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "rank",
+     "rank": 2
+    }
+   },
+   "note": "2 on P1's chop green 2 (exposed): save plus play, P3's newest green 1 bridges. Bot's top choice."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "rank",
+     "rank": 2
+    }
+   },
+   "note": "2 on P2's blue 2: playable now. Bot had it third (72); it slightly preferred cluing P3's green 1 directly (75)."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "rank",
+     "rank": 5
+    }
+   },
+   "note": "5 on P0's green 5 (newest, off chop): a play clue through a long chain. Green 1 = P3's newest (already called by the 2 on P1), green 2 = P1's clued 2, green 3 = P1's newest (blind after the 2), green 4 = P0's own newest unclued (self-bridge). Bot couldn't see a 4-step mixed chain and called it bad (-25); it wanted to play the yellow 1."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 17
+   },
+   "note": "Blind-plays the newest card: the green 1 bridge called by the 2 on P1's green 2."
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "rank",
+     "rank": 2
+    }
+   },
+   "note": "The yellow order fix: P3's oldest yellow becomes a known 2, so the yellows go 2, 3, 4. Also touches the new duplicate yellow 2 on P3's chop. Bot read it as a duplicate clue on that new card (5) and wanted green/3 to P1 for the green 3, missing the planned blind play."
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 4
+   },
+   "note": "green 2, starts the green chain"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 9
+   },
+   "note": "yellow 1"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 12
+   },
+   "note": "yellow 2"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "rank",
+     "rank": 4
+    }
+   },
+   "note": "pins the yellow 4: the yellow clue promised the 3, so P3's other yellow is the 3"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 7
+   },
+   "note": "blind green 3 for P0's green 5"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "purple"
+    }
+   },
+   "note": "purple 2: finesses P3's newest purple 1"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 21
+   },
+   "note": "blind purple 1 (finesse)"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 2
+   },
+   "note": "blind green 4 (self-bridge)"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "yellow"
+    }
+   },
+   "note": "saves the yellow 5; P3 plays 3, 4, 5"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 11
+   },
+   "note": "blue 2"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 13
+   },
+   "note": "yellow 3"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 3
+   },
+   "note": "green 5, clue back"
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 5
+   },
+   "note": "purple 4 (P2 has the other)"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "red"
+    }
+   },
+   "note": "saves red 2; P1's newest red 1 is the reverse finesse"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 15
+   },
+   "note": "yellow 4"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 1
+   },
+   "note": "purple 2"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 28
+   },
+   "note": "blind red 1 (reverse finesse)"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "suit",
+     "suit": "red"
+    }
+   },
+   "note": "red 3 (after P3's red 2) and red 4"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 26
+   },
+   "note": "red 2"
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 0
+   },
+   "note": "green 4 (trash)"
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 19
+   },
+   "note": "red 3"
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 1,
+    "clue": {
+     "kind": "rank",
+     "rank": 4
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 23
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 33
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 6
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 10
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "purple"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 36
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "purple"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 0,
+    "clue": {
+     "kind": "suit",
+     "suit": "rainbow"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 32
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 27
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 31
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 25
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 18
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 2,
+    "clue": {
+     "kind": "suit",
+     "suit": "rainbow"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "blue"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 43
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 44
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 24
+   }
+  },
+  {
+   "action": {
+    "type": "clue",
+    "target": 3,
+    "clue": {
+     "kind": "suit",
+     "suit": "rainbow"
+    }
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 20
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 35
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 47
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 22
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 38
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 29
+   }
+  },
+  {
+   "action": {
+    "type": "discard",
+    "cardOrder": 30
+   }
+  },
+  {
+   "action": {
+    "type": "play",
+    "cardOrder": 42
+   }
+  }
+ ]
+}

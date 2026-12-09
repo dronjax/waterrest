@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   actionKey,
   analyzeGame,
+  cardName,
   cardCandidates,
   applyAction,
   buildDeck,
@@ -622,4 +624,17 @@ test('g4 table turn 31: a re-touch that makes a clued card known playable counts
   assert.match(four.reason, /red 4 they already hold is playable now/);
   assert.match(four.reason, /sit in hand until someone fixes it/);
   assert.ok(four.score >= 68, String(four.score));
+});
+
+const g4 = JSON.parse(readFileSync(new URL('./fixtures/g4.json', import.meta.url), 'utf8')) as { players: number; seed: number; actions: Action[] };
+const g4At = (n: number) => replay({ numPlayers: g4.players, seed: g4.seed, config: RAINBOW_VARIANT }, g4.actions.slice(0, n));
+
+test('g4 turn 38: a bluffed card is one away, and good touch pins the purple beside it', () => {
+  const g = g4At(38);
+  const notes = analyzeGame(g, 2);
+  const read = (o: number) => cardCandidates(g, o, 2, notes, [2]).map((c) => cardName(c.id));
+  // P3's purple clue made P0 blind-play: the focus is the purple 4, not the dead purple 1,
+  // and P1's later purple on P3's purple 3 leaves the 5 for the other purple.
+  assert.deepEqual(read(25), ['purple 4']);
+  assert.deepEqual(read(20), ['purple 5']);
 });
