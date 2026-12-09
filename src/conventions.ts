@@ -54,6 +54,8 @@ export interface ClueNote {
   bluffOnly: CardId[];
   /** Nobody else can bridge it, so the receiver blind-plays their newest card to start the bridge. */
   selfBridge: boolean;
+  /** The receiver's newest card is the last missing card, not the first (a tail self-bridge). */
+  tailSelf?: boolean;
   /** The receiver's cards that were already clued before this clue: they can bridge it. */
   ownClued: number[];
   /** A 1 touched alongside the focus after the opening: it's another copy of the focus. */
@@ -78,6 +80,8 @@ export interface ClueReading {
   bluffOnly: CardId[];
   /** No other reading fits, so the receiver holds the first missing card as their newest card. */
   selfBridge: boolean;
+  /** The receiver's newest card is the last missing card (see isTailSelfBridgeable). */
+  tailSelf?: boolean;
   /** Each allowed card with the step of rule 3 (or rule 1/4) that explains it, in search order. */
   explanations: Explanation[];
   /** Ladder (experimental): nothing else explains the clue, so these seats blind-play in turn. */
@@ -217,6 +221,23 @@ export function cardCandidates(
   hidden: number[] = [viewer],
 ) {
   let base = knowledgeCandidates(state, order, hidden);
+  // Good touch against cards already clued: a clue doesn't land on a copy of a card the giver
+  // could see clued in another hand before it (g4: P1's yellow clue on P3's yellows can't be the
+  // yellow 1, P2's 1 was clued first). Only cards the reader can see too.
+  if (!OFF.has('gtvis') && state.knowledge[order]!.clued) {
+    const owner0 = state.hands.findIndex((h) => h.includes(order));
+    const firstClue = (o: number) => state.history.findIndex((h) => h.type === 'clue' && h.touched.includes(o));
+    const mine = firstClue(order);
+    if (owner0 >= 0 && mine >= 0) {
+      const giver = state.history[mine]!.player;
+      const taken = state.hands.flatMap((h, q) => q === owner0 || q === giver || hidden.includes(q) ? [] :
+        h.filter((o) => state.knowledge[o]!.clued && firstClue(o) >= 0 && firstClue(o) < mine).map((o) => state.cards[o]!));
+      if (taken.length > 0) {
+        const kept = base.filter((c) => !taken.some((x) => sameId(x, c.id)));
+        if (kept.length > 0) base = kept;
+      }
+    }
+  }
   // Discard inference: a card I know is somewhere in my hand. If my clues leave only
   // this card able to be it, it's this one.
   const owner = state.hands.findIndex((h) => h.includes(order));
@@ -976,6 +997,38 @@ export function isSelfBridgeable(state: GameState, id: CardId, exclude: number[]
 }
 
 /**
+ * Tail self-bridge (g4 move 7: 5 to P0's green 5): every missing card but the last comes from
+ * other hands (a clued card, or a newest card, one player may give both), and the last one is
+ * the receiver's own newest unclued card, played once the stack reaches it.
+ */
+export function isTailSelfBridgeable(state: GameState, id: CardId, giver: number, target: number): boolean {
+  if (OFF.has('tail')) return false;
+  const top = state.stacks[id.suit] ?? 0;
+  if (id.rank < top + 3) return false; // one gap is an ordinary self-bridge
+  const self = bridgeSlot(state, target);
+  if (self === null || !cardIs(state, target, self, { suit: id.suit, rank: (id.rank - 1) as Rank })) return false;
+  const used = new Set<number>([self]);
+  let anchored = false;
+  for (let r = top + 1; r < id.rank - 1; r++) {
+    const want: CardId = { suit: id.suit, rank: r as Rank };
+    let found: number | undefined;
+    for (let q = 0; q < state.config.numPlayers && found === undefined; q++) {
+      if (q === giver || q === target) continue;
+      // A clued copy, or the player's newest unclued cards in order (their next layer).
+      const unclued = state.hands[q]!.filter((o) => !state.knowledge[o]!.clued && !used.has(o));
+      found = state.hands[q]!.find((o) => !used.has(o) && state.knowledge[o]!.clued && cardIs(state, q, o, want)) ??
+        (unclued[0] !== undefined && cardIs(state, q, unclued[0], want) ? unclued[0] : undefined);
+    }
+    if (found === undefined) return false;
+    if (state.knowledge[found]!.clued) anchored = true;
+    used.add(found);
+  }
+  // At least one link is a card already clued elsewhere (g4: P1's green 2): blind plays alone
+  // read as a bluff or a plain bridge first.
+  return anchored;
+}
+
+/**
  * Is this card expected to come out as a bridge for an earlier clue? It's the next
  * missing card for some clued card, unclued, and sits where the bridge would come from.
  */
@@ -1208,6 +1261,12 @@ function readClueFrom(
         explanations: live.map((id) => ({ id, kind: 'ladder' as const, rule: RULE_OF.ladder })), ladder: seats };
     }
   }
+  // A long chain that others start and the receiver's own newest card finishes.
+  const tail = cands.filter((id) => !isTrash(after, id) && isTailSelfBridgeable(after, id, giver, target));
+  if (tail.length > 0) {
+    const ex = tail.map((id) => ({ id, kind: 'self-bridge' as const, rule: RULE_OF['self-bridge'] }));
+    return { ...base, allowed: tail, unclear: false, bluffOnly: [], selfBridge: true, explanations: ex, tailSelf: true };
+  }
   // Last step: nobody else can start it, so the receiver's own newest card does.
   const self = bridgeSlot(after, target) === null ? [] : cands.filter((id) => isSelfBridgeable(after, id, [giver, target]));
   if (self.length > 0) {
@@ -1268,6 +1327,7 @@ export function analyzeGame(state: GameState, viewer: number = state.currentPlay
           bluffSeat: r.bluffSeat,
           bluffOnly: r.bluffOnly,
           selfBridge: r.selfBridge,
+          ...(r.tailSelf ? { tailSelf: true } : {}),
           ownClued: g.hands[h.target]!.filter((o) => g.knowledge[o]!.clued),
           ...(r.ladder ? { ladder: r.ladder } : {}),
         });
@@ -1571,6 +1631,13 @@ export function bridgeDuty(state: GameState, notes: Map<number, ClueNote>): Brid
     const mine = note.newestAtClue[me];
     if (!holds(me, mine)) continue; // already played it
     const first = note.allowed[0]!;
+    if (note.tailSelf) {
+      // My newest is the last link: play it once the others have brought the stack up to it.
+      if (note.allowed.length !== 1) continue;
+      const tailId: CardId = { suit: first.suit, rank: (first.rank - 1) as Rank };
+      if (!isPlayable(state, tailId)) continue;
+      return { needed: tailId, cardOrder: mine, waitingCard: o, waitingHolder: me, maybeBluff: false, self: true };
+    }
     const needed: CardId = { suit: first.suit, rank: ((note.stacksAtClue[first.suit] ?? 0) + 1) as Rank };
     return { needed, cardOrder: mine, waitingCard: o, waitingHolder: me, maybeBluff: false, self: true };
   }
@@ -1752,9 +1819,12 @@ export function recommend(state: GameState): ScoredMove[] {
             kind: 'bridge',
             score: 95,
             reason:
-              `Your clued card can't be playable and nobody else can start its bridge, so the first missing card ` +
-              `must be ${info.slot === 0 ? 'your newest card (slot 1)' : `your newest card when the clue was given that wasn't already promised to another bridge (now slot ${info.slot + 1})`}. ` +
-              `Blind-play it.`,
+              duty.needed.rank > (notes.get(duty.waitingCard)?.stacksAtClue[duty.needed.suit] ?? 0) + 1
+                ? `The rest of the chain is in: the last missing card for your clued card is the ${cardName(duty.needed)}, and it's yours. ` +
+                  `Blind-play ${info.slot === 0 ? 'your newest card (slot 1)' : `your newest card when the clue was given (now slot ${info.slot + 1})`}.`
+                : `Your clued card can't be playable and nobody else can start its bridge, so the first missing card ` +
+                  `must be ${info.slot === 0 ? 'your newest card (slot 1)' : `your newest card when the clue was given that wasn't already promised to another bridge (now slot ${info.slot + 1})`}. ` +
+                  `Blind-play it.`,
           };
         }
         return {

@@ -577,3 +577,25 @@ test('g3 table move 54: the end-game repeat gamble', async () => {
   assert.equal(actionKey(best.action), actionKey(acts[53]));
   assert.match(best.reason, /50% odds/);
 });
+
+test('g4 table: a long chain that the receiver finishes, and good touch against clued cards', () => {
+  const acts = [{"type":"clue","target":2,"clue":{"kind":"rank","rank":1}},{"type":"clue","target":3,"clue":{"kind":"suit","suit":"yellow"}},{"type":"play","cardOrder":8},{"type":"discard","cardOrder":14},{"type":"clue","target":1,"clue":{"kind":"rank","rank":2}},{"type":"clue","target":2,"clue":{"kind":"rank","rank":2}},{"type":"clue","target":0,"clue":{"kind":"rank","rank":5}},{"type":"play","cardOrder":17},{"type":"clue","target":3,"clue":{"kind":"rank","rank":2}}] as Action[];
+  const at = (i: number) => replay({ numPlayers: 4, seed: 401, config: RAINBOW_VARIANT }, acts.slice(0, i));
+  const g = at(10);
+  // Move 7: 5 to P0's green 5. Green 1 (P3's newest), green 2 (P1's clued), green 3 (P1's
+  // newest), green 4 (P0's own newest): every seat reads it as the green 5.
+  assert.deepEqual(cardCandidates(g, 3, 0, analyzeGame(g, 0), [0]).map((x) => `${x.id.suit} ${x.id.rank}`), ['green 5']);
+  for (const seat of [1, 3]) {
+    const note = analyzeGame(g, seat).get(3)!;
+    assert.deepEqual(note.allowed.map((x) => `${x.suit} ${x.rank}`), ['green 5'], `P${seat}`);
+    assert.equal(note.unclear, false);
+  }
+  // P3's newest yellow (yellow clue, move 2) can't be the yellow 1: P2's 1 was clued first.
+  const p3 = cardCandidates(g, 15, 3, analyzeGame(g, 3), [3]).map((x) => `${x.id.suit} ${x.id.rank}`);
+  assert.ok(!p3.includes('yellow 1'), p3.join(','));
+  // Played forward: P1's green 2, then its newest green 3, then P0 self-bridges the green 4.
+  let s = applyAction(g, { type: 'play', cardOrder: 4 });
+  for (let k = 0; k < 8; k++) s = applyAction(s, recommend(s)[0]!.action);
+  assert.equal(s.stacks.green, 4);
+  assert.equal(s.strikes, 0);
+});
