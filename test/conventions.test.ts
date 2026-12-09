@@ -566,3 +566,14 @@ test('g3 table: a repeat clue turns a save into a play, and its bridge', async (
   // Move 57: P1 sees the rainbow 3 in P3's (the repeat giver's) hand, so it doesn't blind-play.
   assert.notEqual(recommend(at(56))[0]!.kind, 'bridge');
 });
+
+test('g3 table move 54: the end-game repeat gamble', async () => {
+  const { readFileSync } = await import('node:fs');
+  const t = JSON.parse(readFileSync('games/g3.json', 'utf8'));
+  const acts = t.moves.map((m: { action: Action }) => m.action);
+  // P3 sees the rainbow 2 as P0's newest and no rainbow 3 anywhere: it's in P3's hand or the
+  // 2-card deck. Near the end, repeating the rainbow save on P4's rainbow 4 is worth the gamble.
+  const best = recommend(replay({ numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT }, acts.slice(0, 53)))[0]!;
+  assert.equal(actionKey(best.action), actionKey(acts[53]));
+  assert.match(best.reason, /50% odds/);
+});

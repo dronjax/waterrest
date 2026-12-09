@@ -1943,6 +1943,36 @@ export function recommend(state: GameState): ScoredMove[] {
             return { action: a, kind: 'play-clue', score: state.clueTokens <= 2 ? 70 : 62,
               reason: `${label} repeats the clue on their saved ${cardName(c)}: a repeat teaches nothing new, so it says play it, and it's playable now.` };
           }
+          // The end-game gamble (g3 move 54): every missing card is either someone's newest
+          // (they bridge it) or one I can't see anywhere, so it's in my hand or the deck. If it's
+          // mine, the others see it and clue me; if it's in the deck, someone blind-plays for it
+          // and strikes. Worth it near the end, at even odds or better, with a strike to spare.
+          const gamble = (() => {
+            if (OFF.has('gamble') || state.drawPile.length > n || state.strikes >= state.config.maxStrikes - 1) return null;
+            const top = state.stacks[c.suit] ?? 0;
+            const seen = visibleCounts(state, [me]);
+            const myUnknown = state.hands[me]!.filter((o) => !state.knowledge[o]!.clued);
+            let unseen = 0, p = 1;
+            for (let rank = top + 1; rank < c.rank; rank++) {
+              const id = { suit: c.suit, rank: rank as Rank };
+              const holder = state.hands.findIndex((h, q) => q !== me && h.some((x) => sameId(state.cards[x]!, id)));
+              if (holder >= 0) {
+                const x = state.hands[holder]!.find((y) => sameId(state.cards[y]!, id))!;
+                if (holder === t || !isBridgeSource(state, holder, x)) return null;
+                continue;
+              }
+              if (copiesOf(state.config, c.suit, rank as Rank) - (seen.get(idKey(id)) ?? 0) <= 0) return null; // all gone
+              const could = myUnknown.filter((o) => knowledgeCandidates(state, o, [me]).some((k) => sameId(k.id, id))).length;
+              if (could === 0) return null;
+              unseen++;
+              p *= could / (could + state.drawPile.length);
+            }
+            return unseen > 0 && p >= 0.5 ? p : null;
+          })();
+          if (gamble !== null) {
+            return { action: a, kind: 'play-clue', score: Math.round(60 + 12 * gamble) + (JSON.stringify(notes.get(saved[0]!)!.clue) === JSON.stringify(a.clue) ? 2 : 0), // the same clue again reads clearest
+              reason: `${label} repeats the clue on their saved ${cardName(c)}: a repeat says play it. The cards it needs are someone's newest, or one you can't see anywhere, so it's in your hand (they'll clue you) or the deck (someone strikes). Near the end, at ${Math.round(gamble * 100)}% odds, that's worth it.` };
+          }
           if (!isPlayable(state, c)) {
             return { action: a, kind: 'bad-clue', score: -30,
               reason: `${label} repeats the clue on their saved ${cardName(c)}, which reads as "play it", but it isn't playable yet: someone would blind-play for it.` };
