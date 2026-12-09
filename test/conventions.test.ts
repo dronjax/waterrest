@@ -677,3 +677,22 @@ test('g4 turn 52: a positional discard points at the rainbow 5, and it follows t
   assert.equal(actionKey(later.action), actionKey({ type: 'play', cardOrder: 42 }));
   assert.match(later.reason, /Positional discard/);
 });
+
+test('g4 turn 22: red to P1 is known by their turn once nobody bridges it', () => {
+  const red = recommend(g4At(22)).find((x) => actionKey(x.action) === actionKey({ type: 'clue', target: 1, clue: { kind: 'suit', suit: 'red' } }))!;
+  assert.match(red.reason, /once the players before them pass without bridging/);
+  assert.ok(red.score >= 60, String(red.score));
+});
+
+test('g4 turn 8: 4 to P3 is a fix (their yellow 4 reads as the yellow 2), not a fill-in', () => {
+  const recs = recommend(g4At(8));
+  assert.equal(actionKey(recs[0]!.action), actionKey({ type: 'clue', target: 3, clue: { kind: 'rank', rank: 4 } }));
+  const two = recs.find((x) => actionKey(x.action) === actionKey({ type: 'clue', target: 3, clue: { kind: 'rank', rank: 2 } }))!;
+  assert.equal(two.kind, 'play-clue');
+});
+
+test('g4 bot playout from turn 10: an owed bridge beats a trash clue', () => {
+  let g = g4At(10);
+  while (g.history.length < 26) g = applyAction(g, recommend(g)[0]!.action);
+  assert.equal(recommend(g)[0]!.kind, 'bridge');
+});

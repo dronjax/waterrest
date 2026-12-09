@@ -2805,9 +2805,24 @@ export function recommend(state: GameState): ScoredMove[] {
     if (playable || selfOk || ownOk || chainOk || isBridgeable(state, focus, [me, t])) {
       let score = 60;
       const why: string[] = [];
-      if (playable && readsAsDirectPlay) {
-        score += 10;
-        why.push('they can play it right away');
+      // Not sure at once, but once the players before them pass without bridging they know: play
+      // it forward to their turn and see (g4 turn 22: red to P1 for the red 1).
+      let knowsByTurn = false;
+      if (playable && !readsAsDirectPlay && distance > 1 && LOOKAHEAD_DEPTH === 0 && !OFF.has('bysim')) {
+        LOOKAHEAD_DEPTH++;
+        const prevV = VIEWER, prevC = COMMITTED;
+        try {
+          let sim = after;
+          while (sim.status === 'ongoing' && sim.currentPlayer !== t) sim = applyAction(sim, recommend(sim)[0]!.action);
+          if (sim.status === 'ongoing' && sim.strikes === after.strikes && sim.hands[t]!.includes(r.focus!)) {
+            const top = recommend(sim)[0];
+            knowsByTurn = top !== undefined && top.action.type === 'play' && top.action.cardOrder === r.focus;
+          }
+        } finally { LOOKAHEAD_DEPTH--; VIEWER = prevV; COMMITTED = prevC; }
+      }
+      if (playable && (readsAsDirectPlay || knowsByTurn)) {
+        score += knowsByTurn ? 6 : 10;
+        why.push(knowsByTurn ? 'once the players before them pass without bridging, they know it plays' : 'they can play it right away');
       } else if (playable) {
         score -= 15;
         why.push("they can't tell it's playable yet, so they may wait for a bridge");
@@ -2820,7 +2835,9 @@ export function recommend(state: GameState): ScoredMove[] {
         for (let rk = top + (selfOk ? 2 : 1); rk < focus.rank; rk++) {
           const id: CardId = { suit: focus.suit, rank: rk as Rank };
           const viaClued = state.hands.some((h, q) => q !== me && q !== t && h.some((o) => state.knowledge[o]!.clued && sameId(state.cards[o]!, id)));
-          if (!viaClued) blind++;
+          // A card already due to be blind-played (an earlier clue called it) isn't a new play.
+          const called = !OFF.has('called') && state.hands.some((h, q) => q !== me && h.some((o) => COMMITTED.has(o) && sameId(state.cards[o]!, id)));
+          if (!viaClued && !called) blind++;
         }
         // A self-bridge plays on the receiver's very next turn, like a direct play.
         score += 12 * blind + (selfOk ? 10 : blind > 0 ? 0 : -4);
@@ -3229,6 +3246,20 @@ export function recommend(state: GameState): ScoredMove[] {
       if (!state.knowledge[o]!.clued) return false;
       const c = cardCandidates(state, o, t, notes, [t, me]);
       if (c.length === 1 && CHAIN_FOCUS.has(o) && !sameId(c[0]!.id, state.cards[o]!) && c[0]!.id.rank <= (state.stacks[c[0]!.id.suit] ?? 0) + 2 && !isTrash(state, c[0]!.id)) return true;
+      // Or they're sure it's a card one away, and it isn't: they'll play it as soon as the card
+      // below lands (g4 turn 8: P3 reads its yellow 4 as the yellow 2, with the yellow 1 coming).
+      if (!OFF.has('fixnext') && c.length === 1 && !sameId(c[0]!.id, state.cards[o]!) && c[0]!.id.rank === (state.stacks[c[0]!.id.suit] ?? 0) + 2 &&
+          !isTrash(state, c[0]!.id) && !isPlayable(state, state.cards[o]!)) {
+        // ...as they see it from their own seat, and with the card below it visibly coming.
+        const below: CardId = { suit: c[0]!.id.suit, rank: (c[0]!.id.rank - 1) as Rank };
+        const coming = state.hands.some((h, q) => q !== t && h.some((x) => state.knowledge[x]!.clued && sameId(state.cards[x]!, below)));
+        const prevV = VIEWER, prevC = COMMITTED;
+        try {
+          ownNotes ??= analyzeGame(state, t);
+          const own = cardCandidates(state, o, t, ownNotes, [t]);
+          if (coming && own.length === 1 && sameId(own[0]!.id, c[0]!.id)) return true;
+        } finally { VIEWER = prevV; COMMITTED = prevC; }
+      }
       // Or they're sure it's playable and it isn't: most often a duplicate whose other copy was
       // just played (4p seed 204: P2's clued 1 is the purple 1 it clued in P3's hand).
       if (OFF.has('fixall') || isPlayable(state, state.cards[o]!)) return false;
@@ -3264,12 +3295,21 @@ export function recommend(state: GameState): ScoredMove[] {
         // with the clue I'd save (g1 table, move 46: P1 discards, P2 gives the fix).
         const between = (t - me + n) % n - 1;
         const later = !OFF.has('defer') && between === 1 && !CHAIN_FOCUS.has(fixed) && state.clueTokens >= 1;
-        m.score = later ? Math.max(m.score, 54) : 84;
+        // A fix that also touches a duplicate leaves a card to clean up later: a cleaner fix wins ties.
+        const dupe = m.kind === 'duplicate-clue';
+        m.score = (later ? Math.max(m.score, 54) : 84) - (dupe ? 2 : 0);
+        if (dupe || m.kind === 'fill-in-clue') m.reason = dupe ? `${clueName(m.action.clue)} to ${playerName(t)} also touches a copy of a card they already hold clued.` : '';
         m.kind = 'play-clue';
-        m.reason += ` It fixes ${playerName(t)}'s read of their ${cardName(state.cards[fixed]!)}: they think it's the ${cardName(was)} and would play it too early.` +
+        m.reason = (m.reason ? m.reason + ' ' : '') + `${m.reason ? 'It' : `${clueName(m.action.clue)} to ${playerName(t)}`} fixes ${playerName(t)}'s read of their ${cardName(state.cards[fixed]!)}: they think it's the ${cardName(was)} and would play it too early.` +
           (later ? ` Someone before them can give the fix too, so it can wait if you have something better.` : '');
       }
     }
+  }
+  // A bridge I owe can't wait: if I take a turn without it, the waiting player reads their card as
+  // the direct play and strikes (g4 playout turn 26: a trash clue instead of the red 1 for P3's red 2).
+  if (!OFF.has('bridgefirst')) {
+    const owed = moves.find((m) => m.kind === 'bridge' && m.score >= 95);
+    if (owed) for (const m of moves) if (m !== owed && m.score >= owed.score) m.score = owed.score - 1;
   }
   return moves.sort((x, y) => y.score - x.score);
 }
