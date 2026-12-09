@@ -213,6 +213,11 @@ export function knowledgeCandidates(state: GameState, order: number, hidden: num
 const OFF = new Set(((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.WR_OFF ?? '').split(','));
 /** Which inference decided the last cardCandidates call (diagnostics only). */
 export const CAND_TAG = { v: '' };
+/** Was this card already played by history entry `at`? */
+function trashAt(state: GameState, id: CardId, at: number): boolean {
+  const played = state.history.slice(0, Math.max(0, at)).filter((e) => e.type === 'play' && e.success && e.card.suit === id.suit).length;
+  return id.rank <= played;
+}
 export function cardCandidates(
   state: GameState,
   order: number,
@@ -232,6 +237,20 @@ export function cardCandidates(
       const giver = state.history[mine]!.player;
       const taken = state.hands.flatMap((h, q) => q === owner0 || q === giver || hidden.includes(q) ? [] :
         h.filter((o) => state.knowledge[o]!.clued && firstClue(o) >= 0 && firstClue(o) < mine).map((o) => state.cards[o]!));
+      // Copies clued first that have since been played or discarded still count (g4: after
+      // P2 plays its yellow 1, P3's focus yellow still isn't the yellow 1). Focus only: a clue can't
+      // avoid touching a dead copy on its other cards.
+      for (const h of state.history) {
+        if (OFF.has('gtplay') || !notes.has(order) || notes.get(order)!.sameAs !== undefined || h.type !== 'play' || h.player === owner0 || h.player === giver) continue;
+        if ((state.stacks[h.card.suit] ?? 0) < h.card.rank) continue;
+        const fc = firstClue(h.card.order);
+        if (fc < 0 || fc >= mine) continue;
+        // Only when the clue would otherwise read as nothing but that dead card: a giver can be
+        // wrong, and a played copy's identity is safe to keep in mind as trash.
+        const allowed = notes.get(order)!.allowed;
+        const narrowed = base.filter((c) => allowed.some((a) => sameId(a, c.id)));
+        if (narrowed.length > 0 && narrowed.every((c) => sameId(c.id, h.card))) taken.push(h.card);
+      }
       if (taken.length > 0) {
         const kept = base.filter((c) => !taken.some((x) => sameId(x, c.id)));
         if (kept.length > 0) base = kept;
@@ -291,6 +310,45 @@ export function cardCandidates(
         knowledgeCandidates(state, x, hidden).some((c) => sameId(c.id, id)));
       if (others.length === 1 && others[0] === order && base.some((c) => sameId(c.id, id))) CAND_TAG.v = 'promise';
       if (others.length === 1 && others[0] === order && base.some((c) => sameId(c.id, id))) return base.filter((c) => sameId(c.id, id));
+    }
+  }
+  // Seen from the side: a play clue I can see lands on a card that needs one more card first,
+  // and no one I can see holds it clued. Prompts come before finesses, so my own clued card is
+  // that card (g4: P1's yellow on P3's yellow 4 while P3 also holds the 2 and 3 → P2's 1 is the
+  // yellow 1).
+  if (!OFF.has('obsprompt') && owner >= 0 && (owner === viewer || hidden.includes(owner)) && state.knowledge[order]!.clued && base.length > 1 && notes.get(order)?.sameAs === undefined &&
+      // Its clue's focus, so good touch holds: dead now is fine if it wasn't dead when clued.
+      (!base.some((c) => isTrash(state, c.id)) || (notes.has(order) && !base.some((c) => trashAt(state, c.id,
+        state.history.findIndex((e) => e.type === 'clue' && e.touched.includes(order))))))) {
+    const myFirst = state.history.findIndex((h) => h.type === 'clue' && h.touched.includes(order));
+    for (const [focus, note] of notes) {
+      const h = state.history[note.historyIndex];
+      if (!h || h.type !== 'clue' || note.meaning !== 'play' || h.player === owner || note.target === owner || hidden.includes(note.target)) continue;
+      if (note.historyIndex < myFirst || !state.hands[note.target]?.includes(focus)) continue;
+      const id = state.cards[focus]!;
+      const top = state.stacks[id.suit] ?? 0;
+      if (id.rank <= top + 1) continue;
+      const missing: number[] = [];
+      for (let r = top + 1; r < id.rank; r++) {
+        const held = state.hands.some((hd, q) => q !== owner && !hidden.includes(q) &&
+          hd.some((x) => (state.knowledge[x]!.clued || h.touched.includes(x)) && sameId(state.cards[x]!, { suit: id.suit, rank: r as Rank })));
+        if (!held) missing.push(r);
+      }
+      if (missing.length !== 1 || missing[0] !== top + 1) continue;
+      // A finesse could fill it instead: every seat between giver and receiver (but me) must
+      // have had a turn since and not blind-played (4p seed 201: P0 was finessed for the yellow 2).
+      const n = state.hands.length;
+      let finessable = false;
+      for (let q = (h.player + 1) % n; q !== note.target; q = (q + 1) % n) {
+        if (q === owner) continue;
+        const acts = state.history.slice(note.historyIndex + 1).filter((e) => e.player === q);
+        if (acts.length === 0 || acts.some((e) => e.type === 'play' && !state.knowledge[e.card.order]!.clued)) finessable = true;
+      }
+      if (finessable) continue;
+      const need = { suit: id.suit, rank: missing[0] as Rank };
+      if (!base.some((c) => sameId(c.id, need))) continue;
+      const mine = state.hands[owner]!.filter((x) => state.knowledge[x]!.clued && knowledgeCandidates(state, x, hidden).some((c) => sameId(c.id, need)));
+      if (mine.length === 1 && mine[0] === order) { CAND_TAG.v = 'obsprompt'; return [{ id: need, weight: 1 }]; }
     }
   }
   // A clued chain: a color clue whose every reading is a card already clued elsewhere (or now

@@ -593,6 +593,13 @@ test('g4 table: a long chain that the receiver finishes, and good touch against 
   // P3's newest yellow (yellow clue, move 2) can't be the yellow 1: P2's 1 was clued first.
   const p3 = cardCandidates(g, 15, 3, analyzeGame(g, 3), [3]).map((x) => `${x.id.suit} ${x.id.rank}`);
   assert.ok(!p3.includes('yellow 1'), p3.join(','));
+  // P2 sees P3's yellows need only the yellow 1, and its 1 is the only clued card that could
+  // be it (prompts before finesses): it's the yellow 1.
+  assert.deepEqual(cardCandidates(g, 9, 2, analyzeGame(g, 2), [2]).map((x) => `${x.id.suit} ${x.id.rank}`), ['yellow 1']);
+  // Once it's played, P3's focus yellow still isn't the (now dead) yellow 1.
+  const after = applyAction(applyAction(g, { type: 'play', cardOrder: 4 }), { type: 'play', cardOrder: 9 });
+  const p3b = cardCandidates(after, 15, 3, analyzeGame(after, 3), [3]).map((x) => `${x.id.suit} ${x.id.rank}`);
+  assert.ok(!p3b.includes('yellow 1'), p3b.join(','));
   // Played forward: P1's green 2, then its newest green 3, then P0 self-bridges the green 4.
   let s = applyAction(g, { type: 'play', cardOrder: 4 });
   for (let k = 0; k < 8; k++) s = applyAction(s, recommend(s)[0]!.action);
