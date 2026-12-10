@@ -10,7 +10,7 @@ const TINT = {red:'#ffe1df',yellow:'#fff1c9',green:'#d9f4e2',blue:'#dbe8ff',purp
 const INK = {red:'#a7262b',yellow:'#9a6a00',green:'#22713f',blue:'#1d4fb8',purple:'#6a2fa8',rainbow:'#6b4fb3'};
 const SPOTS = {1:[[25,36]],2:[[19,25],[31,47]],3:[[17,21],[25,36],[33,51]],4:[[17,24],[33,24],[17,48],[33,48]],5:[[17,21],[33,21],[25,36],[17,51],[33,51]]};
 const SIZE = {1:31,2:22,3:18,4:18,5:16};
-const CAT = {'play':'Known play','play-clue':'Play clue','save':'Save','bridge':'Bridge or bluff','bluff-clue':'Bluff','discard-chop':'Discard','discard-trash':'Discard trash','bomb':'Bomb trash','stall':'Stall','trash-clue':'Trash clue','gentleman':"Gentleman's discard",'positional':'Positional discard'};
+const CAT = {'play':'Known play','play-clue':'Play clue','save':'Save','bridge':'Bridge or bluff','bluff-clue':'Bluff','discard-chop':'Discard','discard-trash':'Discard trash','bomb':'Bomb trash','stall':'Stall','trash-clue':'Trash clue','gentleman':"Gentleman's discard",'positional':'Positional discard','sarcastic':'Sarcastic discard','scream':'Scream discard'};
 const STAT_CATS = ['play','discard-chop','discard-trash','play-clue','save','bridge','bluff-clue'];
 const VERDICT = {correct:'Correct',good:'Playable, not best',weak:'Weak',mistake:'Mistake'};
 
@@ -83,7 +83,10 @@ const GUIDE = [
     test:P => P.category === 'gentleman' || /Gentleman/i.test(bestReasons(P))},
   {id:'delay', name:'Delay message', text:['If a teammate held the card just below one reading of your clued card, knew it was playable, and took a turn without playing it, that reading is wrong.','When a clue promised exactly one card and the delay rules out its focus, the promise moves to the other card the same clue touched.'],
     test:P => /delay/i.test(bestReasons(P))},
-  {id:'duplicate', name:'Duplicate discard', text:['Discarding a clued card that’s still needed (not playable, not trash) says you see its other copy.','If you see no other copy anywhere, it’s your own newest unclued card from that moment: keep it.']},
+  {id:'duplicate', name:'Sarcastic discard', text:['Discarding a clued card that’s still needed (not playable, not trash) says you see its other copy.','If you see no other copy anywhere, it’s your own newest unclued card from that moment: keep it.'],
+    test:P => P.category === 'sarcastic' || /Sarcastic discard/.test(bestReasons(P))},
+  {id:'scream', name:'Scream discard', text:['With no clues left, discarding a card that isn’t your chop tells the next player their chop is worth keeping.','They treat it as saved and discard their next oldest card instead. Near the end of the deck the same discard is positional instead.'],
+    test:P => P.category === 'scream' || /scream discard/i.test(bestReasons(P))},
   {id:'fix', name:'Let it bomb', text:['When a teammate is about to misplay a trash card, a strike can cost less than the clue it takes to fix it.','With all clue tokens in the bank you can’t discard, so bombing known trash clears it.'],
     test:P => P.category === 'bomb'},
   {id:'positional', name:'Positional discard', text:['Near the end of the deck, discarding a card that isn’t your chop (or the known trash you’d throw first) points at the same slot in a teammate’s hand: the one card there that will play, now or once the clued cards before it are played, gets played.','The signal follows the card: if it shifts slots after its holder draws, it still plays. If you can see that card in someone else’s hand, it isn’t yours.'],

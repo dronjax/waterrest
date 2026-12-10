@@ -23,7 +23,7 @@ const RULE_OF = {
 /** The rules behind each kind of move. */
 export const RULES_FOR = {
     play: [3], 'too-early': [3], gamble: [3], 'blind-play': [4], bomb: [6], bridge: [3, 4],
-    save: [1, 2], 'play-clue': [1, 2, 3, 6], 'bluff-clue': [4, 6], 'fill-in-clue': [6], stall: [1, 6], 'trash-clue': [1, 6], gentleman: [4, 6], positional: [4, 6], 'duplicate-clue': [6],
+    save: [1, 2], 'play-clue': [1, 2, 3, 6], 'bluff-clue': [4, 6], 'fill-in-clue': [6], stall: [1, 6], 'trash-clue': [1, 6], gentleman: [4, 6], positional: [4, 6], sarcastic: [4, 6], scream: [1, 6], 'duplicate-clue': [6],
     'bad-clue': [5], 'discard-chop': [6], 'discard-trash': [4, 6], 'bad-discard': [6],
 };
 // ---------------------------------------------------------------- helpers
@@ -934,6 +934,92 @@ function gentlemanCards(state) {
  * Was player p's current chop protected by a trash clue: one that touched only trash, given
  * while this card was already their chop, which they then discarded? They know it matters.
  */
+/** Clue tokens in the bank just before history entry i. */
+function cluesBefore(state, i) {
+    let t = state.config.maxClueTokens;
+    for (const e of state.history.slice(0, i)) {
+        if (e.type === 'clue')
+            t--;
+        else if (e.type === 'discard')
+            t = Math.min(state.config.maxClueTokens, t + 1);
+        else if (e.success && e.card.rank === 5)
+            t = Math.min(state.config.maxClueTokens, t + 1);
+    }
+    return t;
+}
+/**
+ * Scream discard: with no clue in the bank, a player throws away a card that isn't their natural
+ * discard (their chop, or known trash ahead of a chop that could be useful), and not a gentleman's,
+ * sarcastic or endgame positional discard. It tells the next player their chop is worth keeping:
+ * they chop-move it (treat it as saved and discard their next oldest card instead).
+ */
+export function isScream(state, i) {
+    const h = state.history[i];
+    if (!h || h.type !== 'discard' || OFF.has('scream') || state.config.numPlayers <= 2)
+        return false;
+    if (cluesBefore(state, i) !== 0)
+        return false;
+    const deckBefore = state.drawPile.length + state.history.slice(i).filter((e) => e.type !== 'clue' && e.drew !== null).length;
+    if (deckBefore <= positionalDeck(state))
+        return false; // the endgame reads it as positional
+    const o = h.card.order;
+    let chop = chopAt(state, i, h.player);
+    if (chop === null || chop === o)
+        return false;
+    // A chop already moved (a trash clue or an earlier scream protected it): the natural discard is
+    // the next oldest unclued card.
+    if (chopMovedAt(state, i, h.player, chop)) {
+        const cluedThen = new Set(state.history.slice(0, i).flatMap((e) => (e.type === 'clue' ? e.touched : [])));
+        const next = handAt(state, i, h.player).filter((x) => x !== chop && !cluedThen.has(x)).at(-1) ?? null;
+        if (next === null || next === o)
+            return false;
+        chop = next;
+    }
+    const k = state.knowledge[o];
+    const deadThen = (x) => {
+        const kx = state.knowledge[x];
+        return kx.possibleSuits.every((suit) => kx.possibleRanks.every((rank) => trashAt(state, { suit, rank }, i)));
+    };
+    if (k.clued) {
+        // A clued card: only a known play thrown away (that isn't a gentleman's discard) screams.
+        if (gentlemanTold(state, i) !== null || k.possibleSuits.length !== 1 || k.possibleRanks.length !== 1)
+            return false;
+        const stacksThen = {};
+        for (const e of state.history.slice(0, i))
+            if (e.type === 'play' && e.success)
+                stacksThen[e.card.suit] = Math.max(stacksThen[e.card.suit] ?? 0, e.card.rank);
+        return k.possibleRanks[0] === (stacksThen[k.possibleSuits[0]] ?? 0) + 1;
+    }
+    return !(deadThen(o) && !deadThen(chop));
+}
+/** Was player p's chop (as of history entry i) protected by then: a trash clue they answered, or a scream? */
+function chopMovedAt(state, i, p, chop) {
+    const n = state.config.numPlayers;
+    return state.history.slice(0, i).some((h, j) => {
+        if (chopAt(state, j, p) !== chop)
+            return false;
+        if (h.type === 'discard')
+            return h.player === (p - 1 + n) % n && isScream(state, j);
+        if (h.type !== 'clue' || h.target !== p || h.touched.includes(chop))
+            return false;
+        const stacksThen = {};
+        for (const e of state.history.slice(0, j))
+            if (e.type === 'play' && e.success)
+                stacksThen[e.card.suit] = Math.max(stacksThen[e.card.suit] ?? 0, e.card.rank);
+        if (!h.touched.every((x) => state.cards[x].rank <= (stacksThen[state.cards[x].suit] ?? 0)))
+            return false;
+        const answer = state.history.slice(j + 1, i).find((e) => e.player === p);
+        return !!answer && answer.type === 'discard' && h.touched.includes(answer.card.order);
+    });
+}
+/** The card a scream discard asked the next player to keep, if it's still their chop. */
+function screamedChop(state, p) {
+    const chop = chopOf(state, p);
+    if (chop === null)
+        return false;
+    const n = state.config.numPlayers;
+    return state.history.some((h, i) => h.type === 'discard' && h.player === (p - 1 + n) % n && chopAt(state, i, p) === chop && isScream(state, i));
+}
 export function chopIsProtected(state, p) {
     const chop = chopOf(state, p);
     if (chop === null || state.config.numPlayers <= 2)
@@ -1999,7 +2085,7 @@ export function recommend(state) {
     const myChop = chopOf(state, me);
     // Was my current chop protected by a trash clue (all touched cards trash, given while this
     // card was already my chop, and I then discarded the trash)?
-    const chopProtected = myChop !== null && chopIsProtected(state, me);
+    const chopProtected = myChop !== null && (chopIsProtected(state, me) || screamedChop(state, me));
     const nextChop = chopProtected
         ? [...state.hands[me]].reverse().find((o) => o !== myChop && !state.knowledge[o].clued) ?? null
         : null;
@@ -2306,6 +2392,34 @@ export function recommend(state) {
                     }
                 }
             }
+            // Scream discard: with no clue to save the next player's last-copy chop, throw away another
+            // card instead of mine to tell them to keep it. A discard that would scream by accident
+            // (nothing there to save) misleads them, so the natural discard wins.
+            if (!OFF.has('scream') && state.clueTokens === 0 && LOOKAHEAD_DEPTH === 0 && n > 2) {
+                const after = applyAction(state, a);
+                if (isScream(after, after.history.length - 1)) {
+                    const nx = (me + 1) % n;
+                    const c = chopOf(state, nx);
+                    const needed = c !== null && !chopIsProtected(state, nx) && !screamedChop(state, nx) && isCritical(state, state.cards[c]) && !isTrash(state, state.cards[c]) &&
+                        !hasKnownPlay(nx) && !state.hands[nx].some((o) => { const k = cardCandidates(state, o, nx, notes, [nx, me]); return k.length > 0 && k.every((x) => isTrash(state, x.id)); });
+                    if (!needed) {
+                        return { action: a, kind: 'bad-discard', score: 2,
+                            reason: `With no clues, a discard that isn't your chop is a scream discard: ${playerName(nx)} would keep their chop for nothing.` };
+                    }
+                    const w = info.cands.reduce((t, x) => t + x.weight, 0);
+                    const pUseful = w > 0 ? info.cands.filter((x) => !isTrash(state, x.id)).reduce((t, x) => t + x.weight, 0) / w : 0;
+                    const pCrit = w > 0 ? info.cands.filter((x) => !isTrash(state, x.id) && isCritical(state, x.id)).reduce((t, x) => t + x.weight, 0) / w : 0;
+                    // Discarding my chop already gives them a clue to spend instead of discarding, so a scream
+                    // only earns its keep when my chop is worth more than the card I'd throw (benchmarks: an
+                    // eager scream loses about half a point in 4-player rainbow).
+                    const chopInfo = myChop !== null ? mine.get(myChop) : undefined;
+                    const cw = chopInfo ? chopInfo.cands.reduce((t, x) => t + x.weight, 0) : 0;
+                    const chopCrit = chopInfo && cw > 0 ? chopInfo.cands.filter((x) => !isTrash(state, x.id) && isCritical(state, x.id)).reduce((t, x) => t + x.weight, 0) / cw : 0;
+                    return { action: a, kind: 'scream', score: 60 + Math.round(40 * chopCrit) - Math.round(25 * pUseful + 60 * pCrit),
+                        reason: `Scream discard: there's no clue to save the ${cardName(state.cards[c])} on ${playerName(nx)}'s chop, the last copy. ` +
+                            `Throwing away your slot ${info.slot + 1} card instead of your chop tells them to keep it, and gives them a clue back.` };
+                }
+            }
             if (info.allTrash) {
                 // Above a chop discard at the same value: known trash always goes first.
                 return { action: a, kind: 'discard-trash', score: 55, reason: 'Known trash: it can no longer be played.' };
@@ -2313,7 +2427,9 @@ export function recommend(state) {
             // A trash clue to me earlier, while this same card was my chop, was given to keep me off
             // it: it's worth keeping. Discard the next oldest unclued card instead (the chop moves).
             if (a.cardOrder === myChop && chopProtected) {
-                return { action: a, kind: 'bad-discard', score: 5, reason: `A trash clue earlier told you this chop card matters: don't discard it.` };
+                return { action: a, kind: 'bad-discard', score: 5, reason: screamedChop(state, me)
+                        ? `${playerName((me - 1 + n) % n)}'s scream discard told you this chop card matters: keep it and discard your next oldest card.`
+                        : `A trash clue earlier told you this chop card matters: don't discard it.` };
             }
             if (chopProtected && a.cardOrder === nextChop) {
                 const missing = state.config.maxClueTokens - state.clueTokens;
@@ -2321,7 +2437,7 @@ export function recommend(state) {
                     action: a,
                     kind: 'discard-chop',
                     score: 25 + 5 * missing,
-                    reason: `Your chop was protected by the earlier trash clue, so the chop moves: discard your next oldest unclued card (${state.clueTokens} left).`,
+                    reason: `Your chop was protected by ${screamedChop(state, me) ? `${playerName((me - 1 + n) % n)}'s scream discard` : 'the earlier trash clue'}, so the chop moves: discard your next oldest unclued card (${state.clueTokens} left).`,
                 };
             }
             if (a.cardOrder === myChop) {
@@ -2354,6 +2470,34 @@ export function recommend(state) {
                         score: state.clueTokens <= 3 ? 82 : 70,
                         reason: `Gentleman's discard: ${playerName(only.q)} has the other ${cardName(gid)} as their newest card. Discard yours to get a clue back (${state.clueTokens} left); they'll blind-play theirs.`,
                     };
+                }
+            }
+            // Sarcastic (duplicate) discard: my clued card is a still-needed card that a teammate holds
+            // unclued as their newest card. Throwing mine away tells them theirs is it (they keep it),
+            // and gets a clue back without risking my chop.
+            if (state.knowledge[a.cardOrder].clued && !OFF.has('sarcgive') && state.clueTokens < state.config.maxClueTokens &&
+                info.cands.length === 1 && LOOKAHEAD_DEPTH === 0) {
+                const id = info.cands[0].id;
+                if (!isPlayable(state, id) && !isTrash(state, id)) {
+                    const after = applyAction(state, a);
+                    const reads = [];
+                    for (let q = 0; q < n; q++) {
+                        if (q === me)
+                            continue;
+                        const x = newestUnclued(after, q);
+                        if (x === null)
+                            continue;
+                        const told = duplicateTold(after, q, x, [q]);
+                        if (told && sameId(told, id))
+                            reads.push({ q, x, right: sameId(after.cards[x], id) });
+                    }
+                    const wrong = reads.find((r) => !r.right);
+                    const right = reads.filter((r) => r.right);
+                    if (!wrong && right.length === 1) {
+                        const missing = state.config.maxClueTokens - state.clueTokens;
+                        return { action: a, kind: 'sarcastic', score: Math.min(70, 40 + 5 * missing + (isCritical(after, id) ? 5 : 0)),
+                            reason: `Sarcastic discard: ${playerName(right[0].q)} holds the other ${cardName(id)} as their newest card. Throwing your clued copy away tells them theirs is it, so they keep it, and you get a clue back (${state.clueTokens} left) without touching your chop.` };
+                    }
                 }
             }
             if (state.knowledge[a.cardOrder].clued) {
@@ -2797,7 +2941,7 @@ export function recommend(state) {
             const bluffNw = afterT === me ? null : newestUnclued(state, afterT);
             const tCanBluff = state.clueTokens >= 1 && bluffNw !== null && isPlayable(state, state.cards[bluffNw]) &&
                 !COMMITTED.has(bluffNw) && !state.hands.some((h) => h.some((x) => state.knowledge[x].clued && sameId(state.cards[x], state.cards[bluffNw])));
-            const willDiscard = !wontDiscard(t) && !playsUnlessIBridge(t) && !knownTrash && !tCanBluff && !chopIsProtected(state, t);
+            const willDiscard = !wontDiscard(t) && !playsUnlessIBridge(t) && !knownTrash && !tCanBluff && !chopIsProtected(state, t) && !screamedChop(state, t);
             const urgent = distance === 1 && willDiscard;
             // On the last clue, waiting is a gamble: if anyone before them spends it, nobody can save it
             // and they have to discard (g4 turn 34: the rainbow 2 on P0's chop).
@@ -3229,7 +3373,9 @@ export function recommend(state) {
         }
         else if (nc !== null && !hasKnownPlay(np) && !playsUnlessIBridge(np) && isCritical(state, state.cards[nc]) && !isTrash(state, state.cards[nc])) {
             for (const m of moves) {
-                if (m.action.type !== 'discard' || m.kind === 'bad-discard' || m.score < 0)
+                // A scream already weighs this (it tells them to keep their chop) and a discard that
+                // would scream by accident is graded on its own.
+                if (m.action.type !== 'discard' || m.kind === 'bad-discard' || m.kind === 'scream' || m.score < 0)
                     continue;
                 // Weigh what each discard could cost: losing a last copy loses it and every card above it
                 // in its suit. Only trade if my discard is expected to cost less than theirs would.

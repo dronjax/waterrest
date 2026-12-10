@@ -696,3 +696,33 @@ test('g4 bot playout from turn 10: an owed bridge beats a trash clue', () => {
   while (g.history.length < 26) g = applyAction(g, recommend(g)[0]!.action);
   assert.equal(recommend(g)[0]!.kind, 'bridge');
 });
+
+const botTo = (seed: number, turn: number) => {
+  let g = createGame({ numPlayers: 4, seed, config: RAINBOW_VARIANT });
+  while (g.history.length < turn) g = applyAction(g, recommend(g)[0]!.action);
+  return g;
+};
+
+test('sarcastic discard: throw a clued copy away so the teammate keeps their newest copy', () => {
+  const g = botTo(202, 14);
+  const best = recommend(g)[0]!;
+  assert.equal(best.kind, 'sarcastic');
+  assert.match(best.reason, /player 3 holds the other purple 2 as their newest card/);
+  // P3 then reads their newest card from that moment as the purple 2.
+  const after = applyAction(g, best.action);
+  const x = after.hands[3]!.find((o) => after.cards[o]!.suit === 'purple' && after.cards[o]!.rank === 2 && !after.knowledge[o]!.clued)!;
+  assert.deepEqual(cardCandidates(after, x, 3, analyzeGame(after, 3), [3]).map((c) => cardName(c.id)), ['purple 2']);
+});
+
+test('scream discard: with no clues, a non-chop discard tells the next player to keep their chop', () => {
+  const g = botTo(249, 35);
+  const best = recommend(g)[0]!;
+  assert.equal(best.kind, 'scream');
+  assert.match(best.reason, /red 5 on player 0's chop/);
+  // P0 reads it: their chop is kept, the next oldest card is the discard.
+  const after = applyAction(g, best.action);
+  const chop = after.hands[0]!.filter((o) => !after.knowledge[o]!.clued).at(-1)!;
+  const d = recommend(after).find((m) => m.action.type === 'discard' && m.action.cardOrder === chop)!;
+  assert.equal(d.kind, 'bad-discard');
+  assert.match(d.reason, /scream discard told you/);
+});
