@@ -747,3 +747,11 @@ test('g3 move 52: a play clue on a chop that was never in danger is not called a
   assert.match(four.reason, /protected too/);
   assert.doesNotMatch(four.reason, /saves/);
 });
+
+test('a clued 1 is dead once every 1 it could be is played, even if it might be the rainbow 1 by clues alone', () => {
+  const t = JSON.parse(readFileSync(new URL('../games/g2.json', import.meta.url), 'utf8'));
+  const g = replay({ numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT }, t.moves.slice(0, 27).map((m: { action: Action }) => m.action));
+  // g2 move 28: P0 throws away its clued purple 1, as the table did.
+  const d = recommend(g).find((x) => actionKey(x.action) === actionKey(t.moves[27].action))!;
+  assert.equal(d.kind, 'discard-trash');
+});
