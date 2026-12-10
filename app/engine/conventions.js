@@ -1800,6 +1800,25 @@ export function analyzeGame(state, viewer = state.currentPlayer) {
                 }
             }
         }
+        // A self-bridge blind play shows which chain the clue meant: the card that played connects to
+        // the clued card (g1 move 9: P0's newest was the green 2, not the yellow 2, so the 3 is green).
+        if (!OFF.has('selfshow') && h.type === 'play' && h.success) {
+            const shown = { suit: h.card.suit, rank: (h.card.rank + 1) };
+            for (const [o, note] of notes) {
+                if (note.target !== h.player || note.unclear || note.sameAs !== undefined || note.historyIndex >= historyIndex)
+                    continue;
+                if (note.newestAtClue[h.player] !== h.card.order || !next.hands[h.player].includes(o) || h.card.rank >= 5)
+                    continue;
+                if (note.allowed.some((a) => sameId(a, shown)) || note.allowed.some((a) => a.suit === h.card.suit))
+                    continue;
+                // Only a reading that needed my own newest: it must now be the suit that played.
+                if (!note.allowed.every((a) => a.rank === shown.rank && a.rank > (g.stacks[a.suit] ?? 0) + 1))
+                    continue;
+                if (!knowledgeCandidates(next, o, [h.player]).some((c) => sameId(c.id, shown)))
+                    continue;
+                notes.set(o, { ...note, allowed: [shown], selfBridge: false });
+            }
+        }
         g = next;
     });
     COMMITTED = committedCards(state, notes);

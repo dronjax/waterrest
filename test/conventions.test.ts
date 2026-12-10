@@ -797,3 +797,11 @@ test('good touch still holds after a sibling plays: a later-playable card off th
   const g = replay({ numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT }, acts.slice(0, 50));
   assert.equal(actionKey(recommend(g)[0]!.action), actionKey(acts[50]));
 });
+
+test('a self-bridge blind play shows which chain the clue meant (g1 move 17)', () => {
+  const t = JSON.parse(readFileSync(new URL('../games/g1.json', import.meta.url), 'utf8'));
+  const acts = t.moves.map((m: { action: Action }) => m.action);
+  // P0's 3 could be the yellow 3 or the green 3; its blind play was the green 2, so it's the green 3.
+  const g = replay({ numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT }, acts.slice(0, 16));
+  assert.equal(actionKey(recommend(g)[0]!.action), actionKey(acts[16]));
+});
