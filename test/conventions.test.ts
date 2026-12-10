@@ -739,3 +739,11 @@ test('g3 move 34: a layer that a later clue marks in hand is played from there, 
   assert.equal(top.action.type, 'play');
   assert.equal(cardName(g.cards[(top.action as { cardOrder: number }).cardOrder]!), 'red 3');
 });
+
+test('g3 move 52: a play clue on a chop that was never in danger is not called a save', () => {
+  const t = JSON.parse(readFileSync(new URL('../games/g3.json', import.meta.url), 'utf8'));
+  const g = replay({ numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT }, t.moves.slice(0, 51).map((m: { action: Action }) => m.action));
+  const four = recommend(g).find((x) => actionKey(x.action) === actionKey({ type: 'clue', target: 4, clue: { kind: 'rank', rank: 4 } }))!;
+  assert.match(four.reason, /protected too/);
+  assert.doesNotMatch(four.reason, /saves/);
+});

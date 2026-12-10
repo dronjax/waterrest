@@ -3196,9 +3196,16 @@ export function recommend(state: GameState): ScoredMove[] {
       const busyT = hasKnownPlay(t) || Array.from({ length: distance - 1 }, (_, i) => (me + 1 + i) % n)
         .some((q) => state.hands[q]!.some((x) => COMMITTED.has(x)));
       if (r.focus === chopOf(state, t) && isCritical(state, focus)) {
-        // Less pressing when they're busy anyway: the save could wait a round.
-        score += busyT ? 0 : 10;
-        why.push('it also saves a critical chop card');
+        // Only a save if the chop was in danger: not when they're busy, or have known trash to
+        // throw first (g3 move 52: P4's dead red 4 goes before the rainbow 4).
+        const tTrash = !OFF.has('chopsafe') && state.hands[t]!.some((x) => {
+          if (x === r.focus) return false;
+          const k = cardCandidates(state, x, t, notes, [t, me]);
+          return k.length > 0 && k.every((c) => isTrash(state, c.id));
+        });
+        const safe = busyT || tTrash;
+        score += safe ? 0 : 10;
+        why.push(safe ? "it's on their chop, so it's protected too" : 'it also saves a critical chop card');
       }
       // Urgent: above your own plays and an ordinary save, keeping this clue's own value as the tie-break.
       if (urgentRescue) score = 93 + score / 100;
