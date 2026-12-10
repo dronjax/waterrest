@@ -805,3 +805,13 @@ test('a self-bridge blind play shows which chain the clue meant (g1 move 17)', (
   const g = replay({ numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT }, acts.slice(0, 16));
   assert.equal(actionKey(recommend(g)[0]!.action), actionKey(acts[16]));
 });
+
+test('a self-bridge clue matches the suit of the bridge, not a separately clued play (g1 move 7)', () => {
+  const t = JSON.parse(readFileSync(new URL('../games/g1.json', import.meta.url), 'utf8'));
+  const acts = t.moves.map((m: { action: Action }) => m.action);
+  // 3 to P0 at green 1, yellow 0: the green 3 after P0's own green 2, not the yellow 3 after
+  // P3's clued yellow 1 (an independent play) and then P0's newest.
+  const g = replay({ numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT }, acts.slice(0, 7));
+  const notes = analyzeGame(g, 0);
+  assert.deepEqual(notes.get(2)!.allowed.map((a) => `${a.suit} ${a.rank}`), ['green 3']);
+});

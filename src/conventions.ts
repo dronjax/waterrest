@@ -1622,8 +1622,12 @@ function readClueFrom(
         explanations: live.map((id) => ({ id, kind: 'ladder' as const, rule: RULE_OF.ladder })), ladder: seats };
     }
   }
-  // A long chain that others start and the receiver's own newest card finishes.
-  const tail = cands.filter((id) => !isTrash(after, id) && isTailSelfBridgeable(after, id, giver, target));
+  // A long chain that others start and the receiver's own newest card finishes. Not when the
+  // receiver's newest can simply be the next card: the clued card's suit matches that bridge, and
+  // someone's separately clued play isn't part of it (g1 move 7: 3 to P0 is the green 3 after its
+  // green 2, not the yellow 3 after P3's clued yellow 1).
+  const plain = OFF.has('tailafter') || bridgeSlot(after, target) === null ? [] : cands.filter((id) => !isTrash(after, id) && isSelfBridgeable(after, id, [giver, target]) && id.rank === (after.stacks[id.suit] ?? 0) + 2);
+  const tail = plain.length > 0 ? [] : cands.filter((id) => !isTrash(after, id) && isTailSelfBridgeable(after, id, giver, target));
   if (tail.length > 0) {
     const ex = tail.map((id) => ({ id, kind: 'self-bridge' as const, rule: RULE_OF['self-bridge'] }));
     return { ...base, allowed: tail, unclear: false, bluffOnly: [], selfBridge: true, explanations: ex, tailSelf: true };
