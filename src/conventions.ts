@@ -2303,6 +2303,8 @@ export function recommend(state: GameState): ScoredMove[] {
           const reads: Array<{ q: number; o: number; good: boolean }> = [];
           for (let q = 0; q < n; q++) {
             if (q === me) continue;
+            // In the final round, someone with no turn left can't act on it, right or wrong.
+            if (after.turnsLeft !== null && (q - me + n) % n > after.turnsLeft) continue;
             const o = positionalTarget(after, i, q, [q]);
             if (o !== null && after.hands[q]!.includes(o)) reads.push({ q, o, good: playsSoon(st, after.cards[o]!, after) });
           }
