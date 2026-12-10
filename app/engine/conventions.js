@@ -3656,6 +3656,15 @@ export function recommend(state) {
         });
         if (wrong.length === 0)
             continue;
+        // Let a trash card bomb: the strike throws away nothing, and the clue is worth more when clues are
+        // short and no strike has been spent yet (g2 move 40: P1's dead yellow 3, read as the green 3).
+        if (!OFF.has('letbomb') && LOOKAHEAD_DEPTH === 0 && state.strikes === 0 && state.clueTokens <= 1 && state.drawPile.length > 2 * n &&
+            wrong.every((o) => isTrash(state, state.cards[o]))) {
+            const best = moves.filter((m) => !(m.action.type === 'clue' && m.action.target === t)).sort((a, b) => b.score - a.score)[0];
+            if (best)
+                best.reason += ` ${playerName(t)} will play their ${cardName(state.cards[wrong[0]])} as a different card and strike, but it's trash: with no strikes yet and clues short, that's cheaper than a fix clue.`;
+            continue;
+        }
         // No fix if they won't get to the misplay: play it forward without one. If their next turn goes
         // to something more urgent and the card is playable by the turn after, the clue is wasted (g2
         // move 48: P0 reads its green 5 as the purple 5, but must save P1's last green 3 first, and

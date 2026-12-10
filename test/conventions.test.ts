@@ -780,3 +780,11 @@ test('no fix for a misread the receiver never reaches: busy first, playable by t
   const g15 = replay({ numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT }, acts.slice(0, 14));
   assert.match(recommend(g15)[0]!.reason, /fixes player 1's read/);
 });
+
+test('a trash card may bomb instead of a fix when no strike is spent and clues are short (g2 move 40)', () => {
+  const t = JSON.parse(readFileSync(new URL('../games/g2.json', import.meta.url), 'utf8'));
+  const g = replay({ numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT }, t.moves.slice(0, 39).map((m: { action: Action }) => m.action));
+  const recs = recommend(g);
+  assert.ok(!recs.some((m) => /fixes player 1's read/.test(m.reason)));
+  assert.match(recs[0]!.reason, /cheaper than a fix clue/);
+});
