@@ -1915,7 +1915,14 @@ export function bridgeDuty(state, notes) {
             const then = state.hands[me].filter((x) => x < drawnBy && !state.knowledge[x].clued);
             if (then.length === 0)
                 continue;
-            return { needed: { suit: c.suit, rank: (top + 1) }, cardOrder: Math.max(...then), waitingCard: o, waitingHolder: note.target, maybeBluff: false, layer: true };
+            // If a clue since has shown me the next layer in my hand, I play that one, not a blind card
+            // (g3 move 34: after the red 2, a 3 clue marks the red 3; the blue 2 isn't a layer).
+            const needed = { suit: c.suit, rank: (top + 1) };
+            if (!OFF.has('layerclued') && state.hands[me].some((x) => x < drawnBy && state.knowledge[x].clued &&
+                state.history.slice(note.historyIndex + 1).some((e) => e.type === 'clue' && e.touched.includes(x)) &&
+                cardCandidates(state, x, me, notes, [me]).some((k) => sameId(k.id, needed))))
+                continue;
+            return { needed, cardOrder: Math.max(...then), waitingCard: o, waitingHolder: note.target, maybeBluff: false, layer: true };
         }
     }
     // Ladder (experimental): my turn to blind-play, if everyone before me in it did, successfully.

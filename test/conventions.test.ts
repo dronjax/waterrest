@@ -726,3 +726,16 @@ test('scream discard: with no clues, a non-chop discard tells the next player to
   assert.equal(d.kind, 'bad-discard');
   assert.match(d.reason, /scream discard told you/);
 });
+
+test('g3 move 34: a layer that a later clue marks in hand is played from there, not blind', () => {
+  const t = JSON.parse(readFileSync(new URL('../games/g3.json', import.meta.url), 'utf8'));
+  const acts = t.moves.map((m: { action: Action }) => m.action) as Action[];
+  const setup = { numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT };
+  let g = replay(setup, acts.slice(0, 34));
+  // Bot line after the table's 4 to P2: P1 blind-plays the red 2, then P4 clues 3 on P1's red 3.
+  for (let k = 0; k < 7; k++) g = applyAction(g, recommend(g)[0]!.action);
+  const top = recommend(g)[0]!;
+  assert.equal(g.currentPlayer, 1);
+  assert.equal(top.action.type, 'play');
+  assert.equal(cardName(g.cards[(top.action as { cardOrder: number }).cardOrder]!), 'red 3');
+});
