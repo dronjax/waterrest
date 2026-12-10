@@ -238,7 +238,12 @@ export function cardCandidates(
   out = withPositional(state, order, hidden, out);
   // Off the focus, dropping dead readings must not end in a known play the clue never promised
   // (3p seed 8203: a red clue's dead red 1 beside its focus isn't a red 2 to play).
-  if (out.length > 0 && !notes.has(order) && state.knowledge[order]!.clued && out.every((c) => isPlayable(state, c.id))) {
+  // Only a play the clue itself would have promised: playable when it was given. One that became
+  // playable later, as the stack climbed, is just good touch (g4 move 51: P2's other purple from a
+  // purple clue at purple 2 isn't the dead 1, so with purple on 4 it's the 5).
+  const touchedAt = state.history.findIndex((h) => h.type === 'clue' && h.touched.includes(order));
+  const promised = (id: CardId) => OFF.has('gtlate') || trashAt(state, { suit: id.suit, rank: (id.rank - 1) as Rank }, touchedAt) || id.rank === 1;
+  if (out.length > 0 && !notes.has(order) && state.knowledge[order]!.clued && out.every((c) => isPlayable(state, c.id)) && out.some((c) => promised(c.id))) {
     GT_TRASH_OFF.v = true;
     try { out = withPositional(state, order, hidden, withSiblings(state, order, notes, hidden, cardCandidatesInner(state, order, viewer, notes, hidden))); } finally { GT_TRASH_OFF.v = false; }
   }

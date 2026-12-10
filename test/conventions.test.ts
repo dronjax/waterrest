@@ -788,3 +788,12 @@ test('a trash card may bomb instead of a fix when no strike is spent and clues a
   assert.ok(!recs.some((m) => /fixes player 1's read/.test(m.reason)));
   assert.match(recs[0]!.reason, /cheaper than a fix clue/);
 });
+
+test('good touch still holds after a sibling plays: a later-playable card off the focus (g4 move 51)', () => {
+  const t = JSON.parse(readFileSync(new URL('../games/g4.json', import.meta.url), 'utf8'));
+  const acts = t.moves.map((m: { action: Action }) => m.action);
+  // A purple clue at purple 2 touched P2's purple 4 and purple 5. With the 4 played, the other is
+  // the 5 (not the dead 1): it only became playable as the stack climbed.
+  const g = replay({ numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT }, acts.slice(0, 50));
+  assert.equal(actionKey(recommend(g)[0]!.action), actionKey(acts[50]));
+});
