@@ -2083,6 +2083,42 @@ export function bridgeDuty(state, notes) {
  * Scores every legal move for the current player, best first. Scores are
  * relative: they rank moves within one position, nothing more.
  */
+/** Played forward without a fix: does teammate t never play any of its misread cards before they
+ *  become playable? Their next turn goes elsewhere, and by the turn after, every one is safe. */
+function safeWithoutFix(state, first, t, wrong) {
+    LOOKAHEAD_DEPTH++;
+    const prevV = VIEWER, prevC = COMMITTED;
+    try {
+        let sim = applyAction(state, first.action);
+        let seen = 0;
+        for (let k = 0; k < 2 * state.config.numPlayers + 1 && sim.status === 'ongoing'; k++) {
+            const p = sim.currentPlayer;
+            // Nobody gives the fix along the way: the question is whether it's ever needed.
+            const recs = recommend(sim);
+            const others = recs.filter((m) => !(m.action.type === 'clue' && m.action.target === t));
+            // On a near tie, a sure play: it's the progress that makes their card safe (g2 move 51: the green 4).
+            const top = p === t ? recs[0] : others.find((m) => m.action.type === 'play' && m.kind === 'play' && others[0].score - m.score <= 1) ?? others[0];
+            if (!top)
+                return false;
+            const misplays = p === t && top.action.type === 'play' && wrong.includes(top.action.cardOrder) && !isPlayable(sim, sim.cards[top.action.cardOrder]);
+            if (misplays)
+                return false;
+            // Their turn after next: safe only if the card has become playable by then (or was played).
+            if (p === t && seen++ === 1)
+                return wrong.every((o) => !sim.hands[t].includes(o) || isPlayable(sim, sim.cards[o]));
+            const strikes = sim.strikes;
+            sim = applyAction(sim, top.action);
+            if (sim.strikes > strikes)
+                return false;
+        }
+        return false;
+    }
+    finally {
+        LOOKAHEAD_DEPTH--;
+        VIEWER = prevV;
+        COMMITTED = prevC;
+    }
+}
 export function recommend(state) {
     if (LOOKAHEAD_DEPTH === 0)
         CHAIN_FOCUS.clear();
@@ -3620,6 +3656,26 @@ export function recommend(state) {
         });
         if (wrong.length === 0)
             continue;
+        // No fix if they won't get to the misplay: play it forward without one. If their next turn goes
+        // to something more urgent and the card is playable by the turn after, the clue is wasted (g2
+        // move 48: P0 reads its green 5 as the purple 5, but must save P1's last green 3 first, and
+        // green reaches 4 before P0 moves again).
+        if (!OFF.has('fixbusy') && LOOKAHEAD_DEPTH === 0) {
+            const tried = moves.filter((m) => m.score >= 40 && m.score < 95 && !(m.action.type === 'clue' && m.action.target === t))
+                .sort((a, b) => b.score - a.score).slice(0, 4);
+            const safe = tried.filter((m) => safeWithoutFix(state, m, t, wrong));
+            if (safe.length > 0) {
+                // The safe line wins over the ones that end in their misplay.
+                const best = safe[0];
+                for (const m of tried)
+                    if (!safe.includes(m) && m.score >= best.score) {
+                        m.score = best.score - 1;
+                        m.reason += ` But then ${playerName(t)} plays their misread ${cardName(state.cards[wrong[0]])} too early.`;
+                    }
+                best.reason += ` ${playerName(t)} misreads their ${cardName(state.cards[wrong[0]])}, but they have something more urgent first, and the card is playable by the time they get back to it: no fix needed.`;
+                continue;
+            }
+        }
         for (const m of moves) {
             // Not a clue the rules already reject: a fix that misleads someone else costs more than it saves.
             if (m.action.type !== 'clue' || m.action.target !== t || m.score >= 84 || m.kind === 'bad-clue' || m.score < 0)

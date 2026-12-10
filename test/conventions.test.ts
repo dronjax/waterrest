@@ -766,3 +766,17 @@ test('g4 move 2: a two-clue plan on a run in the wrong order, and the fix comes 
   // P0 fixes P3's read before P3 can play the yellow 4 as the 2.
   assert.equal(actionKey(recommend(s)[0]!.action), actionKey({ type: 'clue', target: 3, clue: { kind: 'rank', rank: 2 } }));
 });
+
+test('no fix for a misread the receiver never reaches: busy first, playable by their next turn (g2 move 48)', () => {
+  const t = JSON.parse(readFileSync(new URL('../games/g2.json', import.meta.url), 'utf8'));
+  const acts = t.moves.map((m: { action: Action }) => m.action);
+  // P0 reads its green 5 as the purple 5, but must save P1's last green 3 first, and green reaches 4
+  // before P0 moves again: P2 discards, as the table did.
+  const g = replay({ numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT }, acts.slice(0, 47));
+  const top = recommend(g)[0]!;
+  assert.equal(actionKey(top.action), actionKey(acts[47]));
+  assert.match(top.reason, /no fix needed/);
+  // A real fix is still given when the card never becomes playable in time (g2 move 15).
+  const g15 = replay({ numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT }, acts.slice(0, 14));
+  assert.match(recommend(g15)[0]!.reason, /fixes player 1's read/);
+});
