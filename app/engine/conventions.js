@@ -109,8 +109,6 @@ export function knowledgeCandidates(state, order, hidden) {
  * can see, and any convention note on the card.
  */
 /** Experiment switches: WR_OFF=1,3 turns those fixes off (benchmarking only). */
-/** Runs (an unordered in-hand chain from one color clue) are off until the table confirms the convention. */
-const RUN_ON = globalThis.process?.env?.WR_RUN === '1';
 const OFF = new Set((globalThis.process?.env?.WR_OFF ?? '').split(','));
 /** Which inference decided the last cardCandidates call (diagnostics only). */
 export const CAND_TAG = { v: '' };
@@ -1537,50 +1535,6 @@ export function isEarlyGame(state) {
  * and `after` the state right after it. `hidden` lists extra players whose
  * hands the reader cannot see (the receiver's own hand is always hidden).
  */
-/** The run a color clue marks (see readClueFrom), or null. */
-function runOf(before, after, target, clue, newlyTouched, viewHidden) {
-    if (clue.kind !== 'suit' || clue.suit === 'rainbow' || newlyTouched.length < 2)
-        return null;
-    const k0 = after.knowledge[newlyTouched[0]];
-    const same = (o) => {
-        const k = after.knowledge[o];
-        return k.possibleSuits.join() === k0.possibleSuits.join() && k.possibleRanks.join() === k0.possibleRanks.join();
-    };
-    if (!newlyTouched.every(same))
-        return null;
-    const suit = clue.suit;
-    // The suit climbs through clued cards the receiver can see (or holds, known exactly).
-    let top = after.stacks[suit] ?? 0;
-    const top0 = top;
-    for (let grew = true; grew;) {
-        grew = false;
-        for (const [q, hand] of after.hands.entries())
-            for (const o of hand) {
-                if (!before.knowledge[o].clued || newlyTouched.includes(o))
-                    continue;
-                const k = after.knowledge[o];
-                const id = viewHidden.includes(q)
-                    ? (k.possibleSuits.length === 1 && k.possibleRanks.length === 1 ? { suit: k.possibleSuits[0], rank: k.possibleRanks[0] } : null)
-                    : after.cards[o];
-                if (id && id.suit === suit && id.rank === top + 1) {
-                    top++;
-                    grew = true;
-                }
-            }
-    }
-    if (top === top0)
-        return null; // the first card would play now: nothing waits for a fix
-    const run = [];
-    for (let r = top + 1; r <= top + newlyTouched.length; r++) {
-        if (r > 5)
-            return null;
-        const id = { suit, rank: r };
-        if (!knowledgeCandidates(after, newlyTouched[0], viewHidden).some((c) => sameId(c.id, id)))
-            return null;
-        run.push(id);
-    }
-    return run;
-}
 export function readClue(before, after, target, clue, hidden = []) {
     // The first hidden player (other than the receiver) is whose point of view this is.
     const prev = VIEWER;
@@ -1707,15 +1661,6 @@ function readClueFrom(before, after, target, clue, hidden) {
             explanations.push({ id, kind, rule: RULE_OF[kind] });
     }
     const base = { touched, newlyTouched, focus, meaning, focusMargin, bluffSeat };
-    // Run (in-hand chain): a color clue on several new cards the receiver can't tell apart, while
-    // the suit waits on a clued card elsewhere. They're the next cards of that suit, one each, in
-    // an order a later clue fixes; none can play before then (g4 move 2: yellow on P3's 4, 3, 2
-    // while P2's clued yellow 1 is still to play).
-    const run = !RUN_ON ? null : runOf(before, after, target, clue, newlyTouched, viewHidden);
-    if (run) {
-        return { ...base, meaning: 'play', allowed: run, unclear: false, bluffOnly: [], selfBridge: false,
-            explanations: run.map((id) => ({ id, kind: 'own-clued', rule: RULE_OF['own-clued'] })), run };
-    }
     // A color clue on the chop, given while the receiver had no known play (so they'd discard
     // next), is a save when it can be one: a playable card there could wait (g2 move 42).
     if (meaning === 'play-or-save' && clue.kind === 'suit' &&
@@ -1814,16 +1759,7 @@ export function analyzeGame(state, viewer = state.currentPlayer) {
                     ...(r.tailSelf ? { tailSelf: true } : {}),
                     ownClued: g.hands[h.target].filter((o) => g.knowledge[o].clued),
                     ...(r.ladder ? { ladder: r.ladder } : {}),
-                    ...(r.run ? { run: r.run } : {}),
                 });
-                // A run marks every card it touches the same way: one of the run each, order still open.
-                if (r.run) {
-                    for (const o of r.newlyTouched)
-                        if (o !== r.focus)
-                            notes.set(o, { ...notes.get(r.focus), allowed: r.run });
-                    for (const o of r.newlyTouched)
-                        notes.set(o, { ...notes.get(o), run: r.run });
-                }
                 // In the opening, a 1 clue promises every 1 it newly touches is playable, not just the focus.
                 if (h.clue.kind === 'rank' && h.clue.rank === 1 && isEarlyGame(g)) {
                     for (const o of r.newlyTouched) {
@@ -2602,37 +2538,6 @@ export function recommend(state) {
         const who = playerName(t);
         const label = `${clueName(a.clue)} to ${who}`;
         const distance = (t - me + n) % n; // 1 = next player
-        // Fixing a run's order: a clue that tells them which card of the run is which.
-        if (!!RUN_ON && LOOKAHEAD_DEPTH === 0) {
-            const open = state.hands[t].filter((o) => notes.get(o)?.run && cardCandidates(state, o, t, notes, [t, me]).length > 1);
-            if (open.length > 0) {
-                const prevV = VIEWER, prevC = COMMITTED;
-                let na;
-                try {
-                    na = analyzeGame(after, t);
-                }
-                finally {
-                    VIEWER = prevV;
-                    COMMITTED = prevC;
-                }
-                const pinned = open.filter((o) => { const c = cardCandidates(after, o, t, na, [t, me]); return c.length === 1; });
-                const wrong = pinned.find((o) => !sameId(cardCandidates(after, o, t, na, [t, me])[0].id, state.cards[o]));
-                if (wrong !== undefined) {
-                    return { action: a, kind: 'bad-clue', score: -40,
-                        reason: `${label} would make ${who} read their ${cardName(state.cards[wrong])} as the wrong card of the run.` };
-                }
-                if (pinned.length > 0) {
-                    const run = notes.get(open[0]).run;
-                    const nextUp = pinned.some((o) => sameId(state.cards[o], run[0]));
-                    // A new card it touches is good touch unless it copies a card in the same hand.
-                    const dupes = r.newlyTouched.filter((o) => state.hands[t].some((x) => x !== o && sameId(state.cards[x], state.cards[o]))).length;
-                    const score = 58 + 6 * pinned.length + (nextUp ? 8 : 0) + 4 * (r.newlyTouched.length - dupes) - 6 * dupes;
-                    return { action: a, kind: 'play-clue', score,
-                        reason: `${label} fixes the order of the ${run.map(cardName).join(', ')} they hold: it shows them the ${pinned.map((o) => cardName(state.cards[o])).join(' and ')}` +
-                            (nextUp ? ', the one that plays first.' : '.') };
-                }
-            }
-        }
         if (r.focus === null) {
             // A fill-in that turns a clued card into a known play is worth a play clue
             // (game 3 move 38: purple to P3 for the saved purple 5).
@@ -3014,6 +2919,38 @@ export function recommend(state) {
                 : { action: a, kind: 'bad-clue', score: -60,
                     reason: `Ladder: ${label} would make each player from your left through ${who} blind-play their newest card, and one of them isn't playable.` };
         }
+        // Two-clue plan: one color clue on the next few cards of a suit whose newest isn't the first of
+        // them. They'd read the newest as the next card (the clue's focus), so it needs a fix clue, but no
+        // single clue marks them all correctly. Fine when someone gets a turn, with a clue to give,
+        // before the receiver could act on it (g4 move 2: yellow on P3's 4, 3, 2; P2 moves before P3).
+        if (!OFF.has('twoclue') && a.clue.kind === 'suit' && r.newlyTouched.length >= 2 && distance >= 2 && after.clueTokens >= 1) {
+            const suit = a.clue.suit;
+            let top = state.stacks[suit] ?? 0;
+            for (let grew = true; grew;) {
+                grew = false;
+                for (const [q, hand] of state.hands.entries())
+                    for (const o of hand) {
+                        if (q === me || q === t || !state.knowledge[o].clued)
+                            continue;
+                        const c = state.cards[o];
+                        if (c.suit === suit && c.rank === top + 1) {
+                            top++;
+                            grew = true;
+                        }
+                    }
+            }
+            const actual = r.newlyTouched.map((o) => state.cards[o]);
+            const ranks = actual.map((c) => c.rank).sort((x, y) => x - y);
+            const isRun = actual.every((c) => c.suit === suit) && ranks.every((rk, i) => rk === top + 1 + i);
+            const first = { suit, rank: (top + 1) };
+            if (isRun && !sameId(focus, first)) {
+                const chopToo = r.newlyTouched.includes(chopOf(state, t) ?? -1);
+                const runName = [...actual].sort((x, y) => x.rank - y.rank).map(cardName).join(', ');
+                return { action: a, kind: 'play-clue', score: 40 + 6 * actual.length - 6 + (chopToo ? 4 : 0),
+                    reason: `${label} marks the ${runName}, the next cards of the suit, but ${who} will read their newest (the ${focusName}) as the ${cardName(first)}: ` +
+                        `a two-clue plan, since no single clue marks them all in order. Someone moves before ${who} and can give the fix.` };
+            }
+        }
         if (r.unclear || !r.allowed.some((x) => sameId(x, focus))) {
             return {
                 action: a,
@@ -3024,20 +2961,6 @@ export function recommend(state) {
         }
         if (isTrash(state, focus)) {
             return { action: a, kind: 'bad-clue', score: -25, reason: `${label} focuses a ${focusName}, which is trash.` };
-        }
-        if (r.run) {
-            // A run: the touched cards must be exactly the next cards of the suit, one each.
-            const actual = r.newlyTouched.map((o) => state.cards[o]);
-            const runName = r.run.map(cardName).join(', ');
-            if (!r.run.every((id) => actual.filter((c) => sameId(c, id)).length === 1)) {
-                return { action: a, kind: 'bad-clue', score: -30,
-                    reason: `${label} reads as the next ${r.run.length} ${a.clue.kind === 'suit' ? a.clue.suit : ''} cards (${runName}), and they aren't.` };
-            }
-            const chopToo = r.newlyTouched.includes(chopOf(state, t) ?? -1);
-            const score = 40 + 6 * r.run.length + (chopToo ? 4 : 0);
-            return { action: a, kind: 'play-clue', score,
-                reason: `${label} marks the ${runName} in ${who}'s hand: the next cards of the suit, in an order a later clue fixes. ` +
-                    `None plays until the card before them lands, so there's time for that fix` + (chopToo ? ', and it protects their chop.' : '.') };
         }
         // After the opening, other 1s touched with the focus are read as copies of it, so they get
         // thrown away once it plays. Don't touch a different useful 1 that way.

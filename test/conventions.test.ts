@@ -755,3 +755,14 @@ test('a clued 1 is dead once every 1 it could be is played, even if it might be 
   const d = recommend(g).find((x) => actionKey(x.action) === actionKey(t.moves[27].action))!;
   assert.equal(d.kind, 'discard-trash');
 });
+
+test('g4 move 2: a two-clue plan on a run in the wrong order, and the fix comes before P3 acts', () => {
+  const g = g4At(1);
+  const yellow = recommend(g).find((x) => actionKey(x.action) === actionKey(g4.actions[1]!))!;
+  assert.equal(yellow.kind, 'play-clue');
+  assert.match(yellow.reason, /two-clue plan/);
+  let s = applyAction(g, g4.actions[1]!);
+  for (let k = 0; k < 2; k++) s = applyAction(s, recommend(s)[0]!.action);
+  // P0 fixes P3's read before P3 can play the yellow 4 as the 2.
+  assert.equal(actionKey(recommend(s)[0]!.action), actionKey({ type: 'clue', target: 3, clue: { kind: 'rank', rank: 2 } }));
+});
