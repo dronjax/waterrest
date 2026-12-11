@@ -2892,11 +2892,23 @@ export function recommend(state: GameState): ScoredMove[] {
         const runName = [...actual].sort((x, y) => x.rank - y.rank).map(cardName).join(', ');
         let score = 40 + 6 * actual.length - 6 + (chopToo ? 4 : 0);
         let extra = '';
+        // The fix can be free: the holder of the card below the run knows it's playable and moves
+        // before them; holding it a turn tells them their leading card isn't next (g2 move 32:
+        // P2 holds the purple 2 between P1 and P0).
+        const belowId: CardId = { suit, rank: top as Rank };
+        // (Only when it also saves their chop: otherwise a plain clue can wait for a cleaner moment.)
+        const delayer = OFF.has('delaygive') || top < 1 || !r.newlyTouched.includes(chopOf(state, t) ?? -1) ? -1 : state.hands.findIndex((h, q) => q !== me && q !== t &&
+          ((q - me + n) % n) < distance && (state.stacks[suit] ?? 0) === top - 1 &&
+          h.some((o) => state.knowledge[o]!.clued && state.knowledge[o]!.possibleSuits.length === 1 && sameId(state.cards[o]!, belowId)));
+        if (delayer >= 0) {
+          score = 62 + 6 * actual.length + (chopToo ? 4 : 0);
+          extra = ` No fix clue needed: ${playerName(delayer)} holds the ${cardName(belowId)} a turn, and that delay tells ${who} their leading card isn't next.`;
+        }
         // It also saves their chop, which they're about to discard, and no single clue could: then
         // it's a save that happens to take two clues (g2 move 12: P1's yellow 3; a 3 clue would
         // make P1 play the green 3, and yellow touches the 4 too).
         const chop = chopOf(state, t);
-        if (!OFF.has('twosave') && chopToo && chop !== null && after.clueTokens >= 2 && !IN_TWOSAVE && !isTrash(state, state.cards[chop]!) && !wontDiscard(t) && !chopIsProtected(state, t)) {
+        if (delayer < 0 && !OFF.has('twosave') && chopToo && chop !== null && after.clueTokens >= 2 && !IN_TWOSAVE && !isTrash(state, state.cards[chop]!) && !wontDiscard(t) && !chopIsProtected(state, t)) {
           const cc = state.cards[chop]!;
           const alts: Clue[] = [{ kind: 'rank', rank: cc.rank } as Clue,
             ...clueableSuits(state.config).map((x) => ({ kind: 'suit', suit: x }) as Clue)]
@@ -2911,7 +2923,7 @@ export function recommend(state: GameState): ScoredMove[] {
         }
         return { action: a, kind: 'play-clue', score,
           reason: `${label} marks the ${runName}, the next cards of the suit, but ${who} will read their newest (the ${focusName}) as the ${cardName(first)}: ` +
-            `a two-clue plan, since no single clue marks them all in order. Someone moves before ${who} and can give the fix.` + extra };
+            (delayer >= 0 ? 'no single clue marks them all in order.' : `a two-clue plan, since no single clue marks them all in order. Someone moves before ${who} and can give the fix.`) + extra };
       }
     }
     if (r.unclear || !r.allowed.some((x) => sameId(x, focus))) {
@@ -3527,6 +3539,34 @@ export function recommend(state: GameState): ScoredMove[] {
       } finally { VIEWER = prevV; COMMITTED = prevC; }
     });
     if (wrong.length === 0) continue;
+    // A delay is a free fix: they read their card as one above my clued card, so holding mine a
+    // turn tells them it isn't (the delay message; g2 move 33: P2 holds its purple 2, so P0's
+    // leading purple isn't the 3). Their misplay can't come before my card plays.
+    if (!OFF.has('delayfix')) {
+      const held: number[] = [];
+      const covered = wrong.every((o) => {
+        const c = cardCandidates(state, o, t, notes, [t, me]);
+        const guess = c.find((x) => !sameId(x.id, state.cards[o]!) && x.id.rank === (state.stacks[x.id.suit] ?? 0) + 2);
+        if (!guess) return false;
+        const below: CardId = { suit: guess.id.suit, rank: (guess.id.rank - 1) as Rank };
+        const x = state.hands[me]!.find((y) => state.knowledge[y]!.clued && state.knowledge[y]!.possibleSuits.length === 1 &&
+          mine.get(y)!.cands.length > 0 && mine.get(y)!.cands.every((k) => sameId(k.id, below)));
+        if (x === undefined) return false;
+        held.push(x);
+        return true;
+      });
+      // (Not another play: only a clue or a discard reads as holding it back.)
+      const other = moves.filter((m) => m.action.type !== 'play' && !(m.action.type === 'clue' && m.action.target === t))
+        .sort((a, b) => b.score - a.score)[0];
+      if (covered && held.length > 0 && other && other.score >= 20) {
+        for (const m of moves) if (m.action.type === 'play' && m.score >= other.score) {
+          m.score = other.score - 1;
+          m.reason += ` But hold it a turn: ${playerName(t)} reads their ${cardName(state.cards[wrong[0]!]!)} as the next card after it, and your delay tells them it isn't.`;
+        }
+        other.reason += ` (Holding your known play a turn also fixes ${playerName(t)}'s read for free.)`;
+        continue;
+      }
+    }
     // Let a trash card bomb: the strike throws away nothing, and the clue is worth more when clues are
     // short and no strike has been spent yet (g2 move 40: P1's dead yellow 3, read as the green 3).
     if (!OFF.has('letbomb') && LOOKAHEAD_DEPTH === 0 && state.strikes === 0 && state.clueTokens <= 1 && state.drawPile.length > 2 * n &&

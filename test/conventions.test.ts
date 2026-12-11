@@ -826,3 +826,18 @@ test('a two-clue plan that also saves a chop no single clue can save beats a kno
   assert.equal(actionKey(top.action), actionKey(acts[11]));
   assert.match(top.reason, /saves the yellow 3/);
 });
+
+test('a delay is a free fix: the run clue that also saves the chop, and the holder waits a turn (g2 moves 32-33)', () => {
+  const t = JSON.parse(readFileSync(new URL('../games/g2.json', import.meta.url), 'utf8'));
+  const acts = t.moves.map((m: { action: Action }) => m.action);
+  // P1 clues purple to P0: saves the purple 3 on chop and marks the purple 4, read in the wrong
+  // order; P2 holds its known purple 2 a turn, which tells P0 the leading purple isn't the 3.
+  const g = replay({ numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT }, acts.slice(0, 31));
+  const top = recommend(g)[0]!;
+  assert.equal(actionKey(top.action), actionKey(acts[31]));
+  assert.match(top.reason, /No fix clue needed/);
+  const g2 = replay({ numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT }, acts.slice(0, 32));
+  const recs = recommend(g2);
+  assert.ok(recs[0]!.action.type !== 'play');
+  assert.ok(!recs.some((m) => /fixes player 0's read/.test(m.reason) && m.score > recs[0]!.score - 1));
+});
