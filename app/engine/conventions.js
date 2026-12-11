@@ -15,7 +15,7 @@
 //
 // Every function here reasons only from what the acting player can know:
 // their own cards through clues and conventions, everyone else's by sight.
-import { applyAction, copiesOf, clueableSuits, createGame, isPlayable, isRainbow, legalActions, } from './engine.js';
+import { applyAction, copiesOf, clueableSuits, clueTouches, createGame, isPlayable, isRainbow, legalActions, } from './engine.js';
 import { isCritical, isTrash } from './analysis.js';
 const RULE_OF = {
     direct: '3', save: '1', 'own-clued': '3', bridge: '3', bluff: '4', 'trash-bluff': '4', 'self-bridge': '3', ladder: '4',
@@ -2147,6 +2147,7 @@ function safeWithoutFix(state, first, t, wrong) {
         COMMITTED = prevC;
     }
 }
+let IN_TWOSAVE = false;
 export function recommend(state) {
     if (LOOKAHEAD_DEPTH === 0)
         CHAIN_FOCUS.clear();
@@ -3010,9 +3011,33 @@ export function recommend(state) {
             if (isRun && !sameId(focus, first)) {
                 const chopToo = r.newlyTouched.includes(chopOf(state, t) ?? -1);
                 const runName = [...actual].sort((x, y) => x.rank - y.rank).map(cardName).join(', ');
-                return { action: a, kind: 'play-clue', score: 40 + 6 * actual.length - 6 + (chopToo ? 4 : 0),
+                let score = 40 + 6 * actual.length - 6 + (chopToo ? 4 : 0);
+                let extra = '';
+                // It also saves their chop, which they're about to discard, and no single clue could: then
+                // it's a save that happens to take two clues (g2 move 12: P1's yellow 3; a 3 clue would
+                // make P1 play the green 3, and yellow touches the 4 too).
+                const chop = chopOf(state, t);
+                if (!OFF.has('twosave') && chopToo && chop !== null && after.clueTokens >= 2 && !IN_TWOSAVE && !isTrash(state, state.cards[chop]) && !wontDiscard(t) && !chopIsProtected(state, t)) {
+                    const cc = state.cards[chop];
+                    const alts = [{ kind: 'rank', rank: cc.rank },
+                        ...clueableSuits(state.config).map((x) => ({ kind: 'suit', suit: x }))]
+                        .filter((c) => actionKey({ type: 'clue', target: t, clue: c }) !== actionKey(a) && clueTouches(state, t, c).includes(chop));
+                    IN_TWOSAVE = true;
+                    let clean = false;
+                    try {
+                        clean = alts.some((c) => scoreAction({ type: 'clue', target: t, clue: c }).score >= 40);
+                    }
+                    finally {
+                        IN_TWOSAVE = false;
+                    }
+                    if (!clean) {
+                        score = 76 + 3 * actual.length;
+                        extra = ` It also saves the ${cardName(cc)} on ${who}'s chop before they discard it, and no single clue could.`;
+                    }
+                }
+                return { action: a, kind: 'play-clue', score,
                     reason: `${label} marks the ${runName}, the next cards of the suit, but ${who} will read their newest (the ${focusName}) as the ${cardName(first)}: ` +
-                        `a two-clue plan, since no single clue marks them all in order. Someone moves before ${who} and can give the fix.` };
+                        `a two-clue plan, since no single clue marks them all in order. Someone moves before ${who} and can give the fix.` + extra };
             }
         }
         if (r.unclear || !r.allowed.some((x) => sameId(x, focus))) {
@@ -3647,16 +3672,19 @@ export function recommend(state) {
                 return true;
             // Or they're sure it's a card one away, and it isn't: they'll play it as soon as the card
             // below lands (g4 turn 8: P3 reads its yellow 4 as the yellow 2, with the yellow 1 coming).
-            if (!OFF.has('fixnext') && c.length === 1 && !sameId(c[0].id, state.cards[o]) && c[0].id.rank === (state.stacks[c[0].id.suit] ?? 0) + 2 &&
-                !isTrash(state, c[0].id) && !isPlayable(state, state.cards[o])) {
+            // (My view of their read can keep an option open that only my own hidden cards allow: 4p
+            // seed 297, P1 is sure its newest blue is the 2, I see "blue 2 or 5". Their seat decides.)
+            const oneAway = (id) => !sameId(id, state.cards[o]) && id.rank === (state.stacks[id.suit] ?? 0) + 2 && !isTrash(state, id);
+            const guess = c.length === 1 ? c[0] : (OFF.has('fixseat') ? undefined : c.find((x) => oneAway(x.id)));
+            if (!OFF.has('fixnext') && guess && oneAway(guess.id) && !isPlayable(state, state.cards[o])) {
                 // ...as they see it from their own seat, and with the card below it visibly coming.
-                const below = { suit: c[0].id.suit, rank: (c[0].id.rank - 1) };
+                const below = { suit: guess.id.suit, rank: (guess.id.rank - 1) };
                 const coming = state.hands.some((h, q) => q !== t && h.some((x) => state.knowledge[x].clued && sameId(state.cards[x], below)));
                 const prevV = VIEWER, prevC = COMMITTED;
                 try {
                     ownNotes ??= analyzeGame(state, t);
                     const own = cardCandidates(state, o, t, ownNotes, [t]);
-                    if (coming && own.length === 1 && sameId(own[0].id, c[0].id))
+                    if (coming && own.length === 1 && sameId(own[0].id, guess.id))
                         return true;
                 }
                 finally {

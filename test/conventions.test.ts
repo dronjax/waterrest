@@ -815,3 +815,14 @@ test('a self-bridge clue matches the suit of the bridge, not a separately clued 
   const notes = analyzeGame(g, 0);
   assert.deepEqual(notes.get(2)!.allowed.map((a) => `${a.suit} ${a.rank}`), ['green 3']);
 });
+
+test('a two-clue plan that also saves a chop no single clue can save beats a known play (g2 move 12)', () => {
+  const t = JSON.parse(readFileSync(new URL('../games/g2.json', import.meta.url), 'utf8'));
+  const acts = t.moves.map((m: { action: Action }) => m.action);
+  // P1's chop is the yellow 3 and P1 would discard it next; a 3 clue would make P1 play the green 3,
+  // and yellow touches the 4 too (in the wrong order). Yellow anyway: the fix comes later.
+  const g = replay({ numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT }, acts.slice(0, 11));
+  const top = recommend(g)[0]!;
+  assert.equal(actionKey(top.action), actionKey(acts[11]));
+  assert.match(top.reason, /saves the yellow 3/);
+});
