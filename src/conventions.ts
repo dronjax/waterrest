@@ -738,6 +738,9 @@ function duplicateTold(state: GameState, owner: number, order: number, hidden: n
     for (const e of state.history.slice(0, i)) if (e.type === 'play' && e.success) stacksThen[e.card.suit] = Math.max(stacksThen[e.card.suit] ?? 0, e.card.rank);
     if (id.rank <= (stacksThen[id.suit] ?? 0) + 1) continue; // trash or playable (gentleman's)
     if (isTrash(state, id) || newestUncluedAt(state, i, owner) !== order) continue;
+    // A forced discard says nothing: with every card clued, they had no chop to throw instead
+    // (5p rainbow seed 252: P3's blue 3, read by P0 as "your newest is the blue 3").
+    if (!OFF.has('forcedsarc') && handAt(state, i, h.player).every((o) => state.history.slice(0, i).some((e) => e.type === 'clue' && e.touched.includes(o)))) continue;
     const seen = state.hands.some((hd, q) => q !== owner && !hidden.includes(q) && hd.some((o) => sameId(state.cards[o]!, id)));
     if (seen) continue;
     return id;
@@ -1956,6 +1959,11 @@ export function bridgeDuty(state: GameState, notes: Map<number, ClueNote>): Brid
           ),
       );
       if (someoneElse) continue;
+      // The same clue touched the missing card in their own hand, and it's been lost since: the
+      // clue never asked anyone to blind-play (4p rainbow seed 237: P3's yellow clue marked the
+      // yellow 3 and 4; after P3 threw the 3, P2 blind-played for it and struck).
+      const ch = state.history[note.historyIndex];
+      if (!OFF.has('ownlost') && ch?.type === 'clue' && ch.touched.some((x) => x !== o && sameId(state.cards[x]!, needed) && !state.hands[p]!.includes(x))) continue;
       // A repeat clue's giver couldn't see their own hand: if they hold the missing card, it's
       // theirs, and the rest of us clue it rather than blind-play (g3 moves 57-58: P3 holds the
       // rainbow 3, P1 discards and P2 clues rainbow to P3).
@@ -2494,10 +2502,21 @@ export function recommend(state: GameState): ScoredMove[] {
       }
       if (state.knowledge[a.cardOrder]!.clued) {
         if (myChop === null && info.pPlay < 1) {
-          // Every card is clued: lose the least useful one.
-          const oldest = [...state.hands[me]!].reverse().find((o) => mine.get(o)!.pPlay < 1);
-          if (a.cardOrder === oldest) {
-            return { action: a, kind: 'discard-chop', score: 10, reason: 'Every card is clued; discard the oldest one that is not known playable.' };
+          // Every card is clued: lose the least useful one. Not just the oldest: a card I know is
+          // needed soon costs more than one that may be a far-off duplicate (4p rainbow seed 237:
+          // P3 threw its yellow 3, two plays away, over a red 1/2 and a blue 2/3/4).
+          const cost = (o: number) => {
+            const cs = mine.get(o)!.cands; const w = cs.reduce((t, c) => t + c.weight, 0) || 1;
+            const part = (f: (id: CardId) => boolean) => cs.filter((c) => f(c.id)).reduce((t, c) => t + c.weight, 0) / w;
+            const useful = part((id) => !isTrash(state, id));
+            const crit = part((id) => !isTrash(state, id) && isCritical(state, id));
+            const soon = part((id) => !isTrash(state, id) && id.rank - (state.stacks[id.suit] ?? 0) <= 2);
+            return 3 * crit + useful + soon;
+          };
+          const cands = [...state.hands[me]!].reverse().filter((o) => mine.get(o)!.pPlay < 1);
+          const pick = OFF.has('cheapdisc') ? cands[0] : cands.reduce<number | undefined>((b, o) => (b === undefined || cost(o) < cost(b) - 1e-9 ? o : b), undefined);
+          if (a.cardOrder === pick) {
+            return { action: a, kind: 'discard-chop', score: 10, reason: 'Every card is clued; discard the one least likely to be needed soon.' };
           }
         }
         return { action: a, kind: 'bad-discard', score: -30, reason: 'Throws away a clued card.' };
@@ -3558,7 +3577,12 @@ export function recommend(state: GameState): ScoredMove[] {
       // (Not another play: only a clue or a discard reads as holding it back.)
       const other = moves.filter((m) => m.action.type !== 'play' && !(m.action.type === 'clue' && m.action.target === t))
         .sort((a, b) => b.score - a.score)[0];
-      if (covered && held.length > 0 && other && other.score >= 20) {
+      // Only when it's cheap: someone can't fix in between, clues are short, or I have a useful
+      // clue or save to give anyway (g2 move 33: P2's rainbow save). Otherwise I play, and the
+      // next player fixes it with a clue.
+      const between = Array.from({ length: (t - me + n) % n - 1 }, (_, k) => (me + 1 + k) % n);
+      const cheap = OFF.has('delaycheap') || between.length === 0 || state.clueTokens <= 1 || (other !== undefined && other.action.type === 'clue' && other.score >= 50);
+      if (covered && held.length > 0 && other && other.score >= 20 && cheap) {
         for (const m of moves) if (m.action.type === 'play' && m.score >= other.score) {
           m.score = other.score - 1;
           m.reason += ` But hold it a turn: ${playerName(t)} reads their ${cardName(state.cards[wrong[0]!]!)} as the next card after it, and your delay tells them it isn't.`;
