@@ -51,6 +51,16 @@ for (const p of out) {
   if (e && p.answers[0] && e.answer === actionKey(p.answers[0]) && e.alsoGood.length) p.alsoGood = e.alsoGood;
 }
 writeFileSync('app/archive.json', JSON.stringify(archive));
+// Why each move was made (scripts/add-why.ts), for the deals in the app.
+{
+  const why: Record<string, unknown> = (() => { try { return JSON.parse(readFileSync('archive/why.json', 'utf8')); } catch { return {}; } })();
+  const deals = new Set(out.map((p) => /^\d+p-[a-z]+-s\d+/.exec(p.id)?.[0]).filter(Boolean) as string[]);
+  // The table's notes, without our asides about the bot (they date quickly).
+  const clean = (t: string) => t.replace(/\s*\((?:disputed|bot)[^)]*\)/gi, '')
+    .split(/(?<=[.!?])\s+/).filter((x) => !/\b(bot|bots)\b/i.test(x)).join(' ').trim();
+  writeFileSync('app/why.json', JSON.stringify(Object.fromEntries(Object.entries(why).filter(([d]) => deals.has(d))
+    .map(([d, w]) => [d, (w as [string, string][]).map(([t, r]) => [clean(t), r])]))));
+}
 writeFileSync('app/puzzles.json', JSON.stringify(out));
 
 const pwa = `<link rel="manifest" href="manifest.webmanifest">

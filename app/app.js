@@ -150,6 +150,69 @@ function saveProgress(){
   clearTimeout(writeTimer);
   writeTimer = setTimeout(() => backend.saveProgress(prog).catch(() => {}), 1200);
 }
+// ------------------------------------------------------------------ puzzle notes
+// Your own notes on puzzles, kept in this browser, and the last move you chose on each, so a set
+// of them can be exported in one go (to send as feedback).
+const NOTES_KEY = 'waterrest-notes', TRIES_KEY = 'waterrest-attempts';
+const loadJSON = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { return {}; } };
+let notes = loadJSON(NOTES_KEY), tries = loadJSON(TRIES_KEY);
+const noteOf = id => notes[id]?.text?.trim() ? notes[id] : null;
+const noteCount = () => Object.values(notes).filter(n => n.text?.trim()).length;
+function setNote(P, text){
+  if (text.trim()) notes[P.id] = {text, code: P.code, at: Date.now()};
+  else delete notes[P.id];
+  try { localStorage.setItem(NOTES_KEY, JSON.stringify(notes)); } catch {}
+}
+function recordTry(P, S, action, verdict){
+  const card = action.type === 'clue' ? '' : ` (the ${H.cardName(S.cards[action.cardOrder])})`;
+  tries[P.id] = {move: plainHz(P.viewer)(H.describeAction(S, action)) + card, verdict, at: Date.now()};
+  try { localStorage.setItem(TRIES_KEY, JSON.stringify(tries)); } catch {}
+}
+/** Like humanizer, for plain text (exports): "player 2" -> P2, and "you" for the solver. */
+const plainHz = viewer => t => String(t).replace(/\bplayer (\d)\b/g, (_, d) => +d === viewer ? 'you' : `P${d}`);
+/** Every noted puzzle, with its answer and your last move, ready to export. */
+function notesEntries(){
+  return Object.entries(notes).filter(([, n]) => n.text?.trim()).sort((a, b) => a[1].at - b[1].at).map(([id, n]) => {
+    const P = all.find(p => p.id === id) || minePuzzles().find(p => p.id === id);
+    const t = tries[id];
+    let answer = null, S = null;
+    try { if (P) { S = H.loadPuzzle(P); answer = P.answers.map(a => plainHz(P.viewer)(H.describeAction(S, a))).join(' / '); } } catch {}
+    return {code: P?.code || n.code, id, players: P?.setup.numPlayers ?? null, category: P ? CAT[P.category] : null, difficulty: P?.difficulty ?? null,
+      fromTable: P ? /^From a table game/.test(P.verified || '') : null, answer, myMove: t?.move ?? null,
+      result: t ? (t.verdict === 'correct' ? 'right' : t.verdict) : 'not answered', note: n.text.trim(), updated: new Date(n.at).toISOString()};
+  });
+}
+function notesMarkdown(){
+  const list = notesEntries();
+  return [`# WaterRest puzzle notes (${list.length}), exported ${today()}`, '',
+    ...list.flatMap(e => [`## ${e.code} · ${e.id}`,
+      `- ${[e.players && `${e.players} players`, e.category, e.difficulty && `difficulty ${e.difficulty}/5`, e.fromTable === null ? null : e.fromTable ? 'from a table game' : 'from bot self-play'].filter(Boolean).join(' · ')}`,
+      e.answer ? `- Answer: ${e.answer}` : null,
+      `- My move: ${e.myMove ? `${e.myMove} (${e.result})` : 'not answered'}`,
+      `- Note: ${e.note.replace(/\n+/g, ' / ')}`, ''].filter(x => x !== null))].join('\n');
+}
+function download(name, text, type){
+  const url = URL.createObjectURL(new Blob([text], {type}));
+  const a = Object.assign(document.createElement('a'), {href: url, download: name});
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+/** The notes box on a puzzle: saved as you type. */
+function notesBoxHTML(P){
+  const n = noteOf(P.id), count = noteCount();
+  return `<details class="notes" ${n ? 'open' : ''}><summary>My notes${n ? ' ✎' : ''}</summary>
+    <textarea id="noteText" rows="3" placeholder="Your thoughts on this puzzle: was the answer right, was it unclear, what did the history show?">${esc(n?.text ?? '')}</textarea>
+    <p class="muted small"><span id="noteSaved">${n ? 'Saved in this browser.' : 'Saved in this browser as you type.'}</span> <a href="#progress" class="link" data-notes>All notes (<span id="noteCount">${count}</span>) · export</a></p></details>`;
+}
+let scrollToNotes = false;
+function wireNotes(P){
+  document.querySelectorAll('[data-notes]').forEach(a => a.onclick = () => { scrollToNotes = true; });
+  const t = $('noteText'); if (!t) return;
+  let timer = null;
+  t.oninput = () => { clearTimeout(timer); timer = setTimeout(() => { setNote(P, t.value); $('noteSaved').textContent = t.value.trim() ? 'Saved.' : 'Note removed.'; $('noteCount').textContent = noteCount(); }, 300); };
+  t.onblur = () => { clearTimeout(timer); setNote(P, t.value); };
+}
+
 const solvedCount = () => Object.values(prog.done).filter(v => v === 'correct').length;
 const ratingOf = P => puzzleRatings.get(P.id) ?? {r: H.baseRating(P.difficulty), n: 0};
 
@@ -394,12 +457,31 @@ function filtered(){
   const base = filter === 'mine' ? minePuzzles() : filter === 'review' ? dueForReview() : all;
   const byPlayers = players === 'all' ? base : base.filter(p => String(p.setup.numPlayers) === players);
   const list = filter === 'all' || filter === 'mine' || filter === 'review' ? byPlayers
+    : filter === 'open' ? byPlayers.filter(p => prog.done[p.id] !== 'correct')
+    : filter === 'noted' ? byPlayers.filter(p => noteOf(p.id))
     : filter === 'rainbow' ? byPlayers.filter(isRainbowGame)
     : filter.startsWith('tag:') ? byPlayers.filter(p => guideById(filter.slice(4))?.test?.(p))
     : byPlayers.filter(p => filter.split(',').includes(p.category));
   if (list.length) return list;
   const anyPlayers = players === 'all' ? all : all.filter(p => String(p.setup.numPlayers) === players);
   return anyPlayers.length ? anyPlayers : all; // never an empty set
+}
+/** A random puzzle from the list, preferring ones not solved yet. */
+function randomIndex(list){
+  const idx = list.map((_, i) => i), open = idx.filter(i => prog.done[list[i].id] !== 'correct');
+  const pool = open.length ? open : idx;
+  return pool[Math.floor(Math.random() * pool.length)] ?? 0;
+}
+/** Finds a puzzle by code (WR-…, MY-…), id, or its number in the current list. */
+function findPuzzle(q){
+  q = q.trim();
+  if (!q) return false;
+  const up = q.toUpperCase().replace(/^#/, '');
+  if (/^(WR|MY)-?[A-Z0-9]{5,6}$/.test(up)) { location.hash = up.includes('-') ? up : up.slice(0, 2) + '-' + up.slice(2); return true; }
+  if (/^\d+$/.test(up)) { const list = filtered(), n = +up; if (n >= 1 && n <= list.length) { openPuzzle(list, n - 1, {kind:'browse'}); return true; } return false; }
+  const low = q.toLowerCase(), hit = all.find(p => p.id === low) || all.find(p => p.id.includes(low));
+  if (hit) { filter = 'all'; openPuzzle(all, all.indexOf(hit), {kind:'browse'}); return true; }
+  return false;
 }
 function openPuzzle(list, idx, ctx){
   idx = (idx + list.length) % list.length;
@@ -483,6 +565,30 @@ const phone = () => innerWidth < 600;
 const activeTL = () => (mode === 'play' ? game?.tl : (ps && (mode === 'puzzles' || ps.ctx.kind === mode) ? ps.tl : null)) || null;
 const toAction = h => h.type === 'clue' ? {type:'clue', target:h.target, clue:h.clue} : {type:h.type, cardOrder:h.card.order};
 
+// Why each move was made, per deal (built by scripts/add-why.ts): [table note, bot's reason] per move.
+let whyData = null, whyLoading = null;
+const dealOf = id => /^\d+p-[a-z]+-s\d+/.exec(id || '')?.[0] ?? null;
+function loadWhy(){
+  if (whyData || whyLoading) return whyLoading;
+  whyLoading = fetch('why.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => { whyData = d; whyLoading = null; if (activeTL()) render(); });
+  return whyLoading;
+}
+let tlPrefs = (() => { try { return {why: false, minds: false, ...JSON.parse(localStorage.getItem('waterrest-tlprefs') || '{}')}; } catch { return {why: false, minds: false}; } })();
+function setTlPref(k){ tlPrefs[k] = !tlPrefs[k]; try { localStorage.setItem('waterrest-tlprefs', JSON.stringify(tlPrefs)); } catch {} if (tlPrefs.why) loadWhy(); }
+/** The reasons for move i (0-based) of a timeline, as HTML, or ''. */
+function whyHTML(T, i){
+  if (!tlPrefs.why || !T.deal || !whyData) return '';
+  const w = whyData[T.deal]?.[i]; if (!w) return '';
+  const hz = humanizer(T.viewer), [table, bot] = w, who = T.states[i]?.currentPlayer;
+  const seat = who === T.viewer ? 'your seat' : `P${who}’s seat`;
+  return `<span class="tlwhy">${table ? `<b>Table:</b> ${hz(table)}` : ''}${table && bot ? '<br>' : ''}${bot ? `<b>Rules, from ${seat}:</b> ${hz(bot)}` : ''}</span>`;
+}
+function tlTogglesHTML(){
+  return `<div class="tltoggles"><button class="link" data-tg="why" aria-pressed="${tlPrefs.why}">${tlPrefs.why ? 'Hide' : 'Show'} why each move was made</button><button class="link" data-tg="minds" aria-pressed="${tlPrefs.minds}">${tlPrefs.minds ? 'Hide' : 'Show'} what each player thinks</button></div>`;
+}
+function wireTlToggles(root){
+  root.querySelectorAll('[data-tg]').forEach(b => b.onclick = () => { setTlPref(b.dataset.tg); render(); });
+}
 function buildTL(setup, moves, extra){
   let g = H.createGame({...setup});
   const states = [g], lines = [];
@@ -493,7 +599,8 @@ function buildTL(setup, moves, extra){
 function openTimeline(k, autoplay){
   const P = ps.P;
   ps.tl = buildTL(P.setup, ps.result ? [...P.actions, ...P.future] : [...P.actions],
-    {kind: 'puzzle', start: P.actions.length, viewer: P.viewer, reveal: !!ps.result, verified: ps.result ? P.verified : null});
+    {kind: 'puzzle', start: P.actions.length, viewer: P.viewer, reveal: !!ps.result, verified: ps.result ? P.verified : null, deal: P.mine ? null : dealOf(P.id)});
+  if (tlPrefs.why) loadWhy();
   ps.tl.k = k ?? ps.tl.start;
   ps.sel = null;
   render();
@@ -521,10 +628,12 @@ function timelineStage(){
   if (k > 0) {
     const h = T.states[k].history.at(-1);
     if (h.type === 'clue') h.touched.forEach(o => marks.hit.add(o));
-    caption = `${hz(T.lines[k - 1])}<small>${tlNotes(T).join(' · ')}</small>`;
+    caption = `${hz(T.lines[k - 1])}<small>${tlNotes(T).join(' · ')}</small>${whyHTML(T, k - 1)}`;
   }
   const phase = T.kind === 'game' ? (k === T.start ? 'Now' : 'Earlier') : k < T.start ? 'Earlier' : k === T.start ? 'Puzzle position' : 'After the answer';
-  $('stage').innerHTML = tableHTML(T.states[k], T.viewer, {marks, reveal: T.reveal, labels: T.labels, badge: `Timeline · ${phase}`, caption});
+  // Your own cards' readings stay hidden until you've answered: they'd give the puzzle away.
+  const minds = tlPrefs.minds ? mindsOf(T.states[k], T.viewer, !T.reveal) : null;
+  $('stage').innerHTML = tableHTML(T.states[k], T.viewer, {marks, reveal: T.reveal, labels: T.labels, badge: `Timeline · ${phase}`, caption, minds});
 }
 function tlNotes(T){
   const N = T.states.length - 1, notes = [`Move ${T.k} of ${N}`];
@@ -545,7 +654,7 @@ function timelineBar(){
   $('coach').innerHTML = `<div class="tlbar">
       <div class="tlnav">
         <button class="ib big" data-t="prev" aria-label="Previous move" ${T.k === 0 ? 'disabled' : ''}>‹</button>
-        <div class="tltext"><b>${text}</b><small>${tlNotes(T).join(' · ')}</small></div>
+        <div class="tltext"><b>${text}</b><small>${tlNotes(T).join(' · ')}</small>${T.k > 0 ? whyHTML(T, T.k - 1) : ''}</div>
         <button class="ib big" data-t="next" aria-label="Next move" ${T.k === N ? 'disabled' : ''}>›</button>
       </div>
       <input type="range" id="tlRange" min="0" max="${N}" step="1" value="${T.k}" aria-label="Move number">
@@ -554,8 +663,9 @@ function timelineBar(){
         <button class="ib" data-t="start" aria-label="${jump}">⤓</button>
         <button class="ib" data-t="list" aria-label="All moves and the discard pile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4" cy="6" r="1.4" fill="currentColor"/><circle cx="4" cy="12" r="1.4" fill="currentColor"/><circle cx="4" cy="18" r="1.4" fill="currentColor"/></svg></button>
         <button class="ib" data-t="close" aria-label="Close the timeline">×</button>
-      </div></div>`;
+      </div>${tlTogglesHTML()}</div>`;
   const c = $('coach');
+  wireTlToggles(c);
   c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => b.dataset.t === 'list' ? openHistory() : timelineControl(b.dataset.t));
   $('tlRange').oninput = e => timelineControl('seek', +e.target.value);
 }
@@ -563,7 +673,7 @@ function timelineBar(){
 function timelineCoach(head){
   const T = activeTL(), N = T.states.length - 1, hz = humanizer(T.viewer);
   const markText = T.kind === 'puzzle' ? 'Your puzzle starts here' : 'Now';
-  const items = T.lines.map((l, i) => `${i === T.start && T.kind === 'puzzle' ? `<li class="mark">${markText}</li>` : ''}<li><button class="tlmove" data-k="${i + 1}">${i + 1}. ${hz(l)}</button></li>`).join('')
+  const items = T.lines.map((l, i) => `${i === T.start && T.kind === 'puzzle' ? `<li class="mark">${markText}</li>` : ''}<li><button class="tlmove" data-k="${i + 1}">${i + 1}. ${hz(l)}${whyHTML(T, i)}</button></li>`).join('')
     + (T.start === T.lines.length && T.kind === 'puzzle' ? `<li class="mark">${markText}</li>` : '');
   const closeText = T.kind === 'game' ? 'Back to the game' : ps.result ? 'Back to the answer' : 'Back to the puzzle';
   $('coach').innerHTML = `${head}<h2>Timeline</h2>
@@ -571,10 +681,11 @@ function timelineCoach(head){
       <div class="tlnav"><button class="ib big" data-t="prev" aria-label="Previous move">‹</button><div class="tltext"><b id="tlMove"></b><small id="tlText"></small></div><button class="ib big" data-t="next" aria-label="Next move">›</button></div>
       <input type="range" id="tlRange" min="0" max="${N}" step="1" aria-label="Move number">
       <div class="tlbtns"><button class="ib main" data-t="auto" aria-label="Play">▶</button><button class="ib" data-t="start" aria-label="${T.kind === 'puzzle' ? 'Jump to the puzzle position' : 'Jump to now'}">⤓</button></div>
-    </div>
+    </div>${tlTogglesHTML()}
     <ol class="log tl"><li><button class="tlmove" data-k="0">0. The deal</button></li>${items}</ol>
     <div class="go"><button class="alt" data-t="close">${closeText}</button></div>`;
   const c = $('coach');
+  wireTlToggles(c);
   c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => timelineControl(b.dataset.t));
   c.querySelectorAll('[data-k]').forEach(b => b.onclick = () => timelineControl('seek', +b.dataset.k));
   $('tlRange').oninput = e => timelineControl('seek', +e.target.value);
@@ -805,7 +916,7 @@ function renderPuzzle(){
   const c = $('coach');
 
   if (ps.tl) return renderTimeline(head);
-  $('stage').innerHTML = tableHTML(S, P.viewer, {marks: marksFor(), canAct: !result, badge: result ? CAT[P.category] : 'Your move', minds: result && ps.minds ? mindsOf(S, P.viewer) : null});
+  $('stage').innerHTML = tableHTML(S, P.viewer, {marks: marksFor(), canAct: !result, badge: result ? CAT[P.category] : 'Your move', minds: ps.minds ? mindsOf(S, P.viewer, !result) : null});
   wireTable(t => { if (!ps.result) { ps.sel = {type:'clue', target:t, clue:null}; ps.report = null; sheetMin = false; render(); } },
             o => { if (!ps.result) { ps.sel = {type:'card', order:o}; ps.report = null; sheetMin = false; render(); } });
   sheet(!!(sel || result || ps.report));
@@ -836,6 +947,7 @@ function renderPuzzle(){
       ${whatIfHTML(verdict === 'correct' && !result.also)}
       ${deepHTML()}
       <p class="muted"><button class="link" data-x="minds" aria-pressed="${!!ps.minds}">${ps.minds ? 'Hide what each player thinks' : 'Show what each player thinks'}</button></p>
+      ${notesBoxHTML(P)}
       <details class="more"><summary>More: what happened, other moves</summary>
         <p class="muted">What happened in the game: ${hz(P.verified)}${/[.!?]$/.test(P.verified) ? '' : '.'}</p>
         ${alsoRight.map(m => `<div class="move best"><b>Also right: ${hz(H.describeAction(S, m.action))}</b>${hz(m.reason)}${ruleChips(m)}</div>`).join('')}
@@ -848,7 +960,7 @@ function renderPuzzle(){
         <button class="alt" data-x="timeline">Timeline</button>
       </div>`;
     c.querySelectorAll('[data-x]').forEach(b => b.onclick = () => resultAction(b.dataset.x));
-    wirePid();
+    wirePid(); wireNotes(P);
     return;
   }
   if (sel) {
@@ -862,9 +974,10 @@ function renderPuzzle(){
     <p class="muted">Tap one of your cards to play or discard it, or tap a teammate’s hand to give a clue.</p>
     <p class="muted">${P.mine ? 'Your own position, from a game against the bots. Graded by today’s rules · not rated' : P.retired ? 'Retired puzzle: the moves so far were played by an older version of the bots, so they may include mistakes it no longer makes. Your move is graded by today’s rules · not rated' : `Puzzle rating ${ratingOf(P).r}${prog.done[P.id] === undefined ? ` · you’re ${prog.rating.r}` : ' · already attempted, so not rated'}`}</p>
     <div class="go"><button class="alt" data-x="timeline">Replay the game so far</button></div>
-    ${lessonRule}${contextHTML(S, P.viewer, ps.log, true)}`;
+    <p class="muted"><button class="link" data-x="minds" aria-pressed="${!!ps.minds}">${ps.minds ? 'Hide what teammates think' : 'Show what teammates think'}</button></p>
+    ${lessonRule}${contextHTML(S, P.viewer, ps.log, true)}${notesBoxHTML(P)}`;
   c.querySelectorAll('[data-x]').forEach(b => b.onclick = () => resultAction(b.dataset.x));
-  wirePid();
+  wirePid(); wireNotes(P);
 }
 
 function answer(action){
@@ -872,6 +985,7 @@ function answer(action){
   // Partial credit: played out ahead of time, this move does as well as the answer. It counts as right.
   if (ps.result.verdict !== 'correct' && ps.P.alsoGood?.includes(H.actionKey(action))) ps.result = {...ps.result, verdict: 'correct', also: true};
   ps.rated = record(ps.P, ps.result.verdict);
+  recordTry(ps.P, ps.S, action, ps.result.also ? 'also good' : ps.result.verdict);
   if (ps.ctx.kind === 'daily' && prog.daily) { prog.daily.res[ps.P.id] ??= ps.result.verdict; finishDailyIfDone(); saveProgress(); }
   render();
   if (innerWidth < 900) {
@@ -976,9 +1090,10 @@ async function runDeep(){
 // ------------------------------------------------------------------ minds
 // What each seat believes about its own cards, by the bots' reads: up to three candidates, or
 // "?" when the clues haven't narrowed it. A read that misses the real card is marked.
-function mindsOf(S, viewer){
+function mindsOf(S, viewer, hideOwn = false){
   const out = new Map();
   for (let p = 0; p < S.config.numPlayers; p++) {
+    if (hideOwn && p === viewer) continue;
     const notes = H.analyzeGame(S, p);
     for (const o of S.hands[p]) {
       const all = H.cardCandidates(S, o, p, notes).sort((a, b) => b.weight - a.weight);
@@ -1239,7 +1354,7 @@ function renderProgress(){
     <div class="bars">${rows}</div>
     ${badgesHTML()}`;
   const c = $('coach');
-  c.innerHTML = `<h2>Leaderboard</h2>${leaderboardHTML()}
+  c.innerHTML = `${notesSectionHTML()}<h2 style="margin-top:18px">Leaderboard</h2>${leaderboardHTML()}
     <h2 style="margin-top:18px">Your account</h2><p class="muted">${esc(backend.label())}</p>
     ${backend.canSignIn ? '<div class="go"><button data-acc="signin">Sign in with Google</button></div>' : ''}
     ${backend.canRename ? `<label for="boardName" class="muted">Name on the leaderboard</label><div class="go"><input id="boardName" maxlength="24" value="${esc((board || []).find(r => r.me)?.name || '')}" style="flex:1;min-height:44px;border-radius:12px;border:1px solid var(--edge);background:var(--bg);padding:0 12px;font-size:16px"><button class="alt" data-acc="rename">Save</button></div>` : ''}
@@ -1256,12 +1371,34 @@ function renderProgress(){
       board = null; render(); loadBoard();
     } catch { b.disabled = false; b.textContent = 'Didn’t work, try again'; }
   });
+  wireNotesSection();
+  if (scrollToNotes) { scrollToNotes = false; $('notesSection')?.scrollIntoView({block: 'start'}); }
   const r = c.querySelector('[data-reset]');
   r.onclick = () => {
     if (r.dataset.armed) { prog = emptyProgress(); saveProgress(); backend.savePlayer({rating: prog.rating.r, n: 0, solved: 0}).catch(() => {}); render(); return; }
     r.dataset.armed = '1'; r.textContent = 'Tap again to reset'; $('resetNote').textContent = 'This clears solved puzzles, stats, your rating and your streak.';
   };
   if (board === null && backend.shared && !loadBoard.busy) loadBoard();
+}
+function notesSectionHTML(){
+  const list = notesEntries();
+  const items = list.map(e => `<li><a href="#${esc(e.code)}" class="code-link">${esc(e.code)}</a> <span class="muted">${esc([e.players && `${e.players}p`, e.category, e.result].filter(Boolean).join(' · '))}</span><p>${esc(e.note)}</p></li>`).join('');
+  return `<h2 id="notesSection">Puzzle notes</h2>
+    <p class="muted">${list.length ? `${list.length} note${list.length === 1 ? '' : 's'}, kept in this browser. Export them to send as feedback: each comes with the puzzle code, the answer and the move you chose.` : 'No notes yet. Open any puzzle and write in “My notes” under it; they collect here for export.'}</p>
+    ${list.length ? `<div class="go"><button data-nx="copy">Copy all for feedback</button><button class="alt" data-nx="md">Download .md</button><button class="alt" data-nx="json">Download .json</button><button class="alt" data-nx="clear">Clear notes</button></div>
+    <p class="muted" id="notesMsg"></p><ol class="notelist">${items}</ol>` : ''}`;
+}
+function wireNotesSection(){
+  document.querySelectorAll('[data-nx]').forEach(b => b.onclick = async () => {
+    const x = b.dataset.nx, msg = $('notesMsg');
+    if (x === 'copy') { const ok = await copyText(notesMarkdown()); msg.textContent = ok ? 'Copied. Paste it into the chat.' : 'Your browser blocked copying: use Download .md instead.'; }
+    if (x === 'md') download(`waterrest-notes-${today()}.md`, notesMarkdown(), 'text/markdown');
+    if (x === 'json') download(`waterrest-notes-${today()}.json`, JSON.stringify(notesEntries(), null, 1), 'application/json');
+    if (x === 'clear') {
+      if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to clear'; msg.textContent = 'This deletes every note in this browser. Export them first if you need them.'; return; }
+      notes = {}; try { localStorage.setItem(NOTES_KEY, '{}'); } catch {} render();
+    }
+  });
 }
 async function loadBoard(){
   loadBoard.busy = true;
@@ -1379,16 +1516,19 @@ function renderNav(){
   if (mode !== 'puzzles') { nav.innerHTML = ''; return; }
   nav.innerHTML = `<label for="filter" class="muted">Show</label>
     <select id="filter">
-      ${opts([['all','All puzzles'],['play-clue','Play clues'],['save','Saves'],['bridge,bluff-clue','Bridges and bluffs'],['discard-chop,discard-trash','Discards'],['play','Known plays'],['rainbow','Rainbow games']], filter)}
+      ${opts([['all','All puzzles'],['open','Not solved yet'],['noted',`With my notes (${noteCount()})`],['play-clue','Play clues'],['save','Saves'],['bridge,bluff-clue','Bridges and bluffs'],['discard-chop,discard-trash','Discards'],['play','Known plays'],['rainbow','Rainbow games']], filter)}
       <optgroup label="Practise a convention">${opts(GUIDE.filter(g => g.test && all.some(g.test)).map(g => [`tag:${g.id}`, `${g.name} (${all.filter(g.test).length})`]), filter)}</optgroup>
       <optgroup label="Yours">${opts([['review', `Due for review (${dueForReview().length})`], ['mine', `My puzzles (${minePuzzles().length})`]], filter)}</optgroup>
     </select>
     <select id="players" aria-label="Number of players">
       ${opts([['all','Any players'],['2','2 players'],['3','3 players'],['4','4 players'],['5','5 players']], players)}
     </select>
-    <button id="prev" aria-label="Previous puzzle">‹</button><button id="next" aria-label="Next puzzle">›</button>`;
+    <button id="prev" aria-label="Previous puzzle">‹</button><button id="next" aria-label="Next puzzle">›</button>
+    <button id="rand" aria-label="Random puzzle not solved yet" title="Random puzzle"><svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="9" r="1.6" fill="currentColor"/><circle cx="15" cy="15" r="1.6" fill="currentColor"/><circle cx="15" cy="9" r="1.6" fill="currentColor"/><circle cx="9" cy="15" r="1.6" fill="currentColor"/></svg></button>
+    <form id="findForm" class="find" role="search"><input id="find" type="search" inputmode="search" autocomplete="off" placeholder="Go to WR-code, id or #" aria-label="Go to a puzzle by code, id or number"></form>`;
   $('filter').onchange = e => {
     filter = e.target.value;
+    if (filter === 'noted' && !noteCount()) { toast('No notes yet. Open a puzzle and write in “My notes”.'); filter = 'all'; }
     if ((filter === 'review' && !dueForReview().length) || (filter === 'mine' && !minePuzzles().length)) {
       toast(filter === 'review' ? 'Nothing due for review. Missed puzzles come back a day later.' : 'No puzzles of your own yet. In Play, with the coach on, save a position where it disagreed with you.');
       filter = 'all';
@@ -1402,6 +1542,13 @@ function renderNav(){
   };
   $('prev').onclick = () => openPuzzle(ps.list, ps.idx - 1, ps.ctx);
   $('next').onclick = () => openPuzzle(ps.list, ps.idx + 1, ps.ctx);
+  $('rand').onclick = () => { const list = ps?.ctx.kind === 'browse' ? ps.list : filtered(); openPuzzle(list, randomIndex(list), {kind:'browse'}); };
+  $('findForm').onsubmit = e => {
+    e.preventDefault();
+    const q = $('find').value;
+    if (findPuzzle(q)) $('find').value = '';
+    else toast(`No puzzle matches “${esc(q)}”. Try a code like WR-X36644, an id like 4p-rainbow-s7101-t33, or a number.`);
+  };
 }
 let sheetMin = false;
 function render(){
@@ -1423,14 +1570,14 @@ function renderScreen(){
   document.querySelectorAll('.tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.mode === mode ? 'page' : 'false'));
   renderNav();
   const solved = solvedCount(), rt = `Rating ${prog.rating.r}`;
-  const sub = {puzzles: ps ? `Puzzle ${ps.idx + 1} of ${ps.list.length} · ${ps.P.setup.numPlayers} players · ${rt}` : rt, learn: `Learn the conventions · ${rt}`, daily: `Daily 10 · ${rt}`, play: 'Play against convention bots', progress: `${rt} · ${solved} solved`};
+  const sub = {puzzles: ps ? `Puzzle ${ps.idx + 1} of ${ps.list.length} · ${ps.P.setup.numPlayers} players${prog.done[ps.P.id] === 'correct' ? ' · ✓ solved' : prog.done[ps.P.id] !== undefined ? ' · tried' : ''} · ${rt}` : rt, learn: `Learn the conventions · ${rt}`, daily: `Daily 10 · ${rt}`, play: 'Play against convention bots', progress: `${rt} · ${solved} solved`};
   $('sub').textContent = sub[mode];
   if (ps && (mode === 'puzzles' || ps.ctx.kind === mode)) return renderPuzzle();
   if (mode === 'learn') return renderLearn();
   if (mode === 'daily') return renderDaily();
   if (mode === 'play') return renderPlay();
   if (mode === 'progress') return renderProgress();
-  openPuzzle(filtered(), Object.keys(prog.done).length % filtered().length, {kind:'browse'});
+  openPuzzle(filtered(), randomIndex(filtered()), {kind:'browse'});
 }
 function route(){
   const h = location.hash.slice(1);

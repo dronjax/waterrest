@@ -37,6 +37,24 @@ button{cursor:pointer}
 .go.actbar{flex-wrap:nowrap;gap:6px}.go.actbar button{flex:1 1 auto;min-width:0;padding:0 10px;font-size:15px;min-height:44px;white-space:nowrap}.go.actbar button:first-child{flex:1.4 1 auto}
 #players{flex:0 1 auto}@media(max-width:600px){.nav #filter{flex:1 1 0}.nav #players{flex:0 1 118px;padding:0 8px}}
 </style>
+<style>
+/* Search, notes, reasons in the timeline */
+.nav .find{flex:1 1 200px;display:flex;min-width:0}
+.nav .find input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1px solid var(--edge);background:var(--deep);padding:0 12px;font-size:16px}
+.nav #rand{display:grid;place-items:center}
+@media(max-width:600px){body .nav{flex-wrap:wrap;row-gap:6px}body .nav #filter,body .nav #players{flex:1 1 calc(50% - 4px);min-width:0;padding:0 8px}body .nav .find{flex:1 1 120px}}
+@media(min-width:601px) and (max-width:900px){.nav .find{flex:1 1 100%}}
+.muted.small,.small{font-size:13px}
+details.notes{margin-top:14px;border-top:1px solid #ffffff14;padding-top:6px}
+details.notes textarea{margin-top:6px;min-height:72px}
+.notelist{margin:10px 0 0;padding-left:22px}.notelist li{padding:8px 0;border-bottom:1px solid #ffffff12}.notelist p{margin:4px 0 0;white-space:pre-wrap}
+.code-link{font-weight:800;letter-spacing:.04em;color:var(--moon)}
+.tlwhy{display:block;margin-top:3px;font-size:13px;font-weight:500;color:var(--dim)}
+.tlwhy b{color:var(--moon);font-weight:700}
+.tl .tlmove .tlwhy{margin-left:1.4em;text-align:left}.tl .tlmove.cur .tlwhy{color:#24485a}.tl .tlmove.cur .tlwhy b{color:#0b2230}
+.tltoggles{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 2px}
+.tltoggles .link[aria-pressed=true]{color:var(--moon)}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
