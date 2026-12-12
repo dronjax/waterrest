@@ -3444,7 +3444,8 @@ export function recommend(state: GameState): ScoredMove[] {
           usesClue = top !== undefined && (top.action.type === 'clue' || top.action.type === 'play');
         } finally { LOOKAHEAD_DEPTH--; VIEWER = prevV; COMMITTED = prevC; }
         if (!usesClue) continue;
-        m.score = Math.max(m.score, 85);
+        // Known trash first: it gives the same clue back for nothing (seed 5001 move 41).
+        m.score = Math.max(m.score, m.kind === 'discard-trash' && !OFF.has('trashfirst') ? 86 : 85);
         m.reason += ` With no clues, ${playerName(np)} would otherwise have to discard the ${cardName(state.cards[nc]!)} on their chop, the last copy; this gives them a clue to use instead.`;
       }
     }
@@ -3680,6 +3681,38 @@ export function recommend(state: GameState): ScoredMove[] {
   if (!OFF.has('bridgefirst')) {
     const owed = moves.find((m) => m.kind === 'bridge' && m.score >= 95);
     if (owed) for (const m of moves) if (m !== owed && m.score >= owed.score) m.score = owed.score - 1;
+  }
+  // Spending the last clue: play the next turn forward. If the next player is then left with
+  // nothing better than throwing away a last copy, a save beats the clue I was going to give
+  // (benchmarks: most lost last copies go this way, e.g. standard 3p seed 5015 move 17).
+  if (!OFF.has('lastcheck') && LOOKAHEAD_DEPTH === 0 && state.clueTokens === 1) {
+    const nx = (me + 1) % n;
+    moves.sort((x, y) => y.score - x.score);
+    const loses = (m: ScoredMove): number | null => {
+      LOOKAHEAD_DEPTH++;
+      const prevV = VIEWER, prevC = COMMITTED;
+      try {
+        const after = applyAction(state, m.action);
+        if (after.status !== 'ongoing') return null;
+        const r = recommend(after)[0];
+        if (!r || r.action.type !== 'discard') return null;
+        const card = after.cards[r.action.cardOrder]!;
+        return isCritical(after, card) && !isTrash(after, card) ? r.action.cardOrder : null;
+      } finally { LOOKAHEAD_DEPTH--; VIEWER = prevV; COMMITTED = prevC; }
+    };
+    for (let i = 0; i < Math.min(3, moves.length); i++) {
+      const m = moves[i]!;
+      if (m.action.type !== 'clue' || m.kind === 'save') break;
+      const lost = loses(m);
+      if (lost === null) break;
+      // The best move that doesn't leave them that discard: a save, or a clue that also covers it
+      // (seed 5001 move 40: the purple clue plays the purple 5 off their chop).
+      const save = moves.slice(i + 1, i + 6).find((x) => x.score > 40 && (x.action.type === 'clue' || x.action.type === 'play') && loses(x) === null);
+      if (!save) break;
+      if (save.score <= m.score) save.score = m.score + 1;
+      save.reason += ` ${m.action.type === 'clue' ? `It's the last clue: ${clueName(m.action.clue)} to ${playerName(m.action.target)} instead` : 'The alternative'} leaves ${playerName(nx)} nothing better than discarding the ${cardName(state.cards[lost]!)}.`;
+      break;
+    }
   }
   return moves.sort((x, y) => y.score - x.score);
 }
