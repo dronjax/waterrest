@@ -20,9 +20,12 @@ for (const name of games) {
   const t = JSON.parse(readFileSync(`games/${name}.json`, 'utf8'));
   const setup = { numPlayers: t.players, seed: t.seed, config: t.rainbow ? RAINBOW_VARIANT : undefined };
   let g = replay(setup, []);
-  let same = 0, top3 = 0, strong = 0;
+  let same = 0, top3 = 0, strong = 0, n = 0;
   const notes: string[] = [];
-  t.moves.forEach((m: { action: Parameters<typeof applyAction>[1] }, i: number) => {
+  t.moves.forEach((m: { action: Parameters<typeof applyAction>[1]; note?: string }, i: number) => {
+    // Moves the bot filled in (marked "(bot)" in the note) aren't the table's choices: skip them.
+    if (/\(bot\)/.test(m.note ?? '')) { g = applyAction(g, m.action); return; }
+    n++;
     const rs = recommend(g);
     const mine = describeAction(g, m.action);
     const at = rs.findIndex((r) => describeAction(g, r.action) === mine);
@@ -34,7 +37,6 @@ for (const name of games) {
     }
     g = applyAction(g, m.action);
   });
-  const n = t.moves.length;
   allN += n; allSame += same;
   console.log(`${name}: ${n} moves, bot agrees ${same} (${Math.round((100 * same) / n)}%), our move in its top 3 ${top3}, strong disagreements ${strong}`);
   if (verbose) console.log(notes.join('\n'));
