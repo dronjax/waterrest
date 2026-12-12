@@ -101,21 +101,19 @@ test('each puzzle carries the real continuation, starting with an answer', () =>
   }
 });
 
-test('shipped puzzles: every history move is what the current bot would play (generated sets)', async () => {
+test('shipped puzzles: the current bot still finds every answer', async () => {
   const { readFileSync } = await import('node:fs');
   const { recommend } = await import('../src/conventions.ts');
   const { actionKey } = await import('../src/conventions.ts');
-  const { createGame, applyAction } = await import('../src/engine.ts');
+  const { replay } = await import('../src/engine.ts');
   const all = JSON.parse(readFileSync(new URL('../app/puzzles.json', import.meta.url), 'utf8'));
-  // A spread of puzzles keeps this quick; regenerate the set when it fails.
-  // Table games are played by people move by move: their history is what was played, and only
-  // the puzzle's own position has to match the bot (checked when the set is extracted).
-  for (const p of all.filter((x: { verified?: string }, i: number) => i % 13 === 0 && !/table game/.test(x.verified ?? ''))) {
-    let g = createGame({ ...p.setup });
-    for (const a of p.actions) {
-      assert.equal(actionKey(recommend(g)[0]!.action), actionKey(a), `${p.id}: history is stale, regenerate puzzles`);
-      g = applyAction(g, a);
-    }
+  // A puzzle's history is the game as it was played (by people, or by the bot of the day), so it
+  // stays fixed and codes and progress survive bot changes; the answer at the position is what
+  // has to stay right. A spread keeps this quick; scripts in /tmp/audit.ts check them all.
+  for (const p of all.filter((_: unknown, i: number) => i % 13 === 0)) {
+    const top = actionKey(recommend(replay(p.setup, p.actions))[0]!.action);
+    const ok = [...p.answers, ...(p.alsoGood ?? [])].map((a: unknown) => typeof a === 'string' ? a : actionKey(a as never));
+    assert.ok(ok.includes(top), `${p.id}: the bot now plays ${top}, not the stored answer`);
   }
 });
 

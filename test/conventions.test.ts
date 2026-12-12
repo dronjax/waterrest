@@ -715,13 +715,13 @@ test('sarcastic discard: throw a clued copy away so the teammate keeps their new
 });
 
 test('scream discard: with no clues, a non-chop discard tells the next player to keep their chop', () => {
-  const g = botTo(249, 35);
+  const g = botTo(354, 56);
   const best = recommend(g)[0]!;
   assert.equal(best.kind, 'scream');
-  assert.match(best.reason, /red 5 on player 0's chop/);
-  // P0 reads it: their chop is kept, the next oldest card is the discard.
+  assert.match(best.reason, /blue 3 on player 1's chop/);
+  // P1 reads it: their chop is kept, the next oldest card is the discard.
   const after = applyAction(g, best.action);
-  const chop = after.hands[0]!.filter((o) => !after.knowledge[o]!.clued).at(-1)!;
+  const chop = after.hands[1]!.filter((o) => !after.knowledge[o]!.clued).at(-1)!;
   const d = recommend(after).find((m) => m.action.type === 'discard' && m.action.cardOrder === chop)!;
   assert.equal(d.kind, 'bad-discard');
   assert.match(d.reason, /scream discard told you/);

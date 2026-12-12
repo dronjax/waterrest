@@ -2265,7 +2265,11 @@ export function recommend(state) {
     (p !== me && state.hands[p].some((o) => COMMITTED.has(o))) ||
         withPins(() => state.hands[p].some((o) => {
             const cands = cardCandidates(state, o, p, notes, [p, me]);
-            return cands.length > 0 && cands.every((c) => isPlayable(state, c.id));
+            return cands.length > 0 && cands.every((c) => isPlayable(state, c.id)) &&
+                // They see another clued copy of it in a teammate's hand: by good touch they'll doubt
+                // theirs is that card, so it isn't a play they're sure of (benchmark s5003: P1's yellow 2).
+                (OFF.has('dupdoubt') || !cands.some((c) => state.hands.some((h, q) => q !== p && q !== me &&
+                    h.some((x) => state.knowledge[x].clued && sameId(state.cards[x], c.id)))));
         }));
     /** Does q already read card o as a play? */
     const hasKnownPlayCard = (q, o) => {
@@ -2511,7 +2515,10 @@ export function recommend(state) {
             }
             if (info.allTrash) {
                 // Above a chop discard at the same value: known trash always goes first.
-                return { action: a, kind: 'discard-trash', score: 55, reason: 'Known trash: it can no longer be played.' };
+                // Low on clues a chop discard scores up to 65, so trash has to beat that too (benchmark s5002:
+                // P2 threw a blue 5 off the chop while holding three known trash cards).
+                const trashScore = OFF.has('trashfirst') ? 55 : Math.max(55, 26 + 5 * (state.config.maxClueTokens - state.clueTokens));
+                return { action: a, kind: 'discard-trash', score: trashScore, reason: 'Known trash: it can no longer be played.' };
             }
             // A trash clue to me earlier, while this same card was my chop, was given to keep me off
             // it: it's worth keeping. Discard the next oldest unclued card instead (the chop moves).
@@ -3108,7 +3115,8 @@ export function recommend(state) {
             // shows a playable newest card that nothing promises.
             const afterT = (t + 1) % n;
             const bluffNw = afterT === me ? null : newestUnclued(state, afterT);
-            const tCanBluff = state.clueTokens >= 1 && bluffNw !== null && isPlayable(state, state.cards[bluffNw]) &&
+            // A clue I spend elsewhere would leave them none, so they need two now (benchmark s5003).
+            const tCanBluff = state.clueTokens >= (OFF.has('bluff2') ? 1 : 2) && bluffNw !== null && isPlayable(state, state.cards[bluffNw]) &&
                 !COMMITTED.has(bluffNw) && !state.hands.some((h) => h.some((x) => state.knowledge[x].clued && sameId(state.cards[x], state.cards[bluffNw])));
             const willDiscard = !wontDiscard(t) && !playsUnlessIBridge(t) && !knownTrash && !tCanBluff && !chopIsProtected(state, t) && !screamedChop(state, t);
             const urgent = distance === 1 && willDiscard;

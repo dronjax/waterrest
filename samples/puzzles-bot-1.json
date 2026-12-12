@@ -5184,7 +5184,7 @@
   "future": [
    {
     "type": "discard",
-    "cardOrder": 43
+    "cardOrder": 36
    }
   ],
   "log": [
@@ -5246,34 +5246,26 @@
    "turn": 53
   },
   "viewer": 1,
-  "category": "discard-chop",
+  "category": "discard-trash",
   "difficulty": 2,
   "answers": [
    {
     "type": "discard",
-    "cardOrder": 43
+    "cardOrder": 36
+   },
+   {
+    "type": "discard",
+    "cardOrder": 6
    }
   ],
   "ranking": [
    {
     "action": {
      "type": "discard",
-     "cardOrder": 43
-    },
-    "kind": "discard-chop",
-    "score": 65,
-    "reason": "Your chop was protected by the earlier trash clue, so the chop moves: discard your next oldest unclued card (0 left).",
-    "rules": [
-     6
-    ]
-   },
-   {
-    "action": {
-     "type": "discard",
      "cardOrder": 36
     },
     "kind": "discard-trash",
-    "score": 55,
+    "score": 66,
     "reason": "Known trash: it can no longer be played.",
     "rules": [
      4,
@@ -5286,10 +5278,22 @@
      "cardOrder": 6
     },
     "kind": "discard-trash",
-    "score": 55,
+    "score": 66,
     "reason": "Known trash: it can no longer be played.",
     "rules": [
      4,
+     6
+    ]
+   },
+   {
+    "action": {
+     "type": "discard",
+     "cardOrder": 43
+    },
+    "kind": "discard-chop",
+    "score": 65,
+    "reason": "Your chop was protected by the earlier trash clue, so the chop moves: discard your next oldest unclued card (0 left).",
+    "rules": [
      6
     ]
    },
@@ -5378,7 +5382,7 @@
     ]
    }
   ],
-  "verified": "the discarded purple 1 was safe to lose. Played out over the next 6 turns: the answer averages 2.5 points, the best other move 1.7."
+  "verified": "Bot self-play, answer updated after the known-trash-first fix."
  },
  {
   "id": "5p-rainbow-s1005-t15",
