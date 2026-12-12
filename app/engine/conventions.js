@@ -3159,7 +3159,13 @@ export function recommend(state) {
             };
         }
         const holder = alreadyClued(focus, r.focus);
-        if (holder >= 0) {
+        // Endgame: a second copy redistributes the play. Its clued holder has another play to make
+        // first, so giving the other copy to someone else gets both played in time (g1 move 56: red to
+        // P2's red 4 while P1, holding the clued red 4, plays its rainbow 5).
+        const spread = !OFF.has('spread') && holder >= 0 && holder !== t && state.drawPile.length <= n &&
+            !isTrash(state, focus) && hasKnownPlay(holder) &&
+            !state.hands[holder].some((o) => state.knowledge[o].clued && sameId(state.cards[o], focus) && hasKnownPlayCard(holder, o));
+        if (holder >= 0 && !spread) {
             return {
                 action: a,
                 kind: 'duplicate-clue',
@@ -3320,6 +3326,10 @@ export function recommend(state) {
                         : `someone must bridge the ${cardName({ suit: focus.suit, rank: (top + 1) })} first` + (blind > 0 ? `: ${chain}` : ''));
                 if (sameTouchUsed)
                     why.push('but they will need one more clue to tell which touched card is which');
+            }
+            if (spread) {
+                score += 6;
+                why.push(`it's a second copy of ${playerName(holder)}'s clued ${focusName}, on purpose: they have another play first, so this spreads the plays and both get made before the game ends`);
             }
             const extra = r.newlyTouched.filter((o) => o !== r.focus && isPlayable(state, state.cards[o])).length;
             const junk = r.newlyTouched.filter((o) => o !== r.focus && isTrash(state, state.cards[o])).length;

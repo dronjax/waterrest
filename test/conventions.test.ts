@@ -850,3 +850,13 @@ test('a giver sees every card of a long chain in place: a play clue the receiver
   const m = recommend(g).find((x) => actionKey(x.action) === actionKey(acts[6]))!;
   assert.ok(m.score >= 80, `${m.score} ${m.reason}`);
 });
+
+test('endgame: a second copy redistributes the play when the clued holder has another play first (g1 move 56)', () => {
+  const t = JSON.parse(readFileSync(new URL('../games/g1.json', import.meta.url), 'utf8'));
+  const acts = t.moves.map((m: { action: Action }) => m.action);
+  // Red to P2's red 4 while P1 (clued red 4) plays its rainbow 5 first; P0's newest red 3 bridges.
+  const g = replay({ numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT }, acts.slice(0, 55));
+  const top = recommend(g)[0]!;
+  assert.equal(actionKey(top.action), actionKey(acts[55]));
+  assert.match(top.reason, /spreads the plays/);
+});
