@@ -587,8 +587,10 @@ function whyHTML(T, i){
   const seat = who === T.viewer ? 'your seat' : `P${who}’s seat`;
   return `<span class="tlwhy">${table ? `<b>Table:</b> ${hz(table)}` : ''}${table && bot ? '<br>' : ''}${bot ? `<b>Rules, from ${seat}:</b> ${hz(bot)}` : ''}</span>`;
 }
-function tlTogglesHTML(){
-  return `<div class="tltoggles"><button class="link" data-tg="why" aria-pressed="${tlPrefs.why}">${tlPrefs.why ? 'Hide' : 'Show'} why each move was made</button><button class="link" data-tg="minds" aria-pressed="${tlPrefs.minds}">${tlPrefs.minds ? 'Hide' : 'Show'} what each player thinks</button></div>`;
+function tlTogglesHTML(short){
+  return short
+    ? `<div class="tltoggles"><button class="chip" data-tg="why" aria-pressed="${tlPrefs.why}">Why: ${tlPrefs.why ? 'on' : 'off'}</button><button class="chip" data-tg="minds" aria-pressed="${tlPrefs.minds}">What they think: ${tlPrefs.minds ? 'on' : 'off'}</button></div>`
+    : `<div class="tltoggles"><button class="link" data-tg="why" aria-pressed="${tlPrefs.why}">${tlPrefs.why ? 'Hide' : 'Show'} why each move was made</button><button class="link" data-tg="minds" aria-pressed="${tlPrefs.minds}">${tlPrefs.minds ? 'Hide' : 'Show'} what each player thinks</button></div>`;
 }
 function wireTlToggles(root){
   root.querySelectorAll('[data-tg]').forEach(b => b.onclick = () => { setTlPref(b.dataset.tg); render(); });
@@ -614,6 +616,20 @@ function histStripHTML(){
       <div class="htext"><small>History · move ${N} of ${N}<span class="hint"> · ‹ steps back</span></small><b>${hz(T.lines[N - 1])}</b>${whyHTML(T, N - 1)}</div>
       <button class="ib" data-h="watch" aria-label="Watch the game from the deal" title="Watch from the deal">▶</button>
     </div>`;
+}
+/** On phones the history strip is pinned to the bottom of the screen, next to the table: no scrolling. */
+function updateHbar(){
+  let bar = $('hbar');
+  const show = innerWidth < 900 && !!ps && (mode === 'puzzles' || ps.ctx.kind === mode) && atPuzzle() && !ps.sel && !ps.report;
+  document.body.classList.toggle('hbar', !!show);
+  if (!show) { if (bar) bar.hidden = true; return; }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'hbar'; bar.setAttribute('role', 'navigation'); bar.setAttribute('aria-label', 'Game history'); document.body.append(bar); }
+  const T = ps.tl, N = T.lines.length, hz = humanizer(T.viewer);
+  bar.hidden = false;
+  bar.innerHTML = `<button class="ib big" data-h="prev" aria-label="Step back through the moves">‹</button>
+    <button class="htext" data-h="prev" aria-label="Step back"><small>Move ${N} of ${N} · last move</small><b>${hz(T.lines[N - 1])}</b></button>
+    <button class="ib" data-h="watch" aria-label="Watch the game from the deal">▶</button>`;
+  wireStrip(bar);
 }
 function wireStrip(root){
   root.querySelectorAll('[data-h=prev],[data-h=watch]').forEach(b => b.onclick = () => b.dataset.h === 'prev' ? timelineControl('prev') : openTimeline(0, true));
@@ -688,9 +704,11 @@ function timelineBar(){
         <button class="ib" data-t="start" aria-label="${jump}">⤓</button>
         <button class="ib" data-t="list" aria-label="All moves and the discard pile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4" cy="6" r="1.4" fill="currentColor"/><circle cx="4" cy="12" r="1.4" fill="currentColor"/><circle cx="4" cy="18" r="1.4" fill="currentColor"/></svg></button>
         <button class="ib" data-t="close" aria-label="Close the timeline">×</button>
-      </div>${tlTogglesHTML()}</div>`;
+      </div>${tlTogglesHTML(true)}</div>`;
   const c = $('coach');
   wireTlToggles(c);
+  // The reason is clamped to two lines on a phone; tap it to read it all.
+  c.querySelectorAll('.tlwhy').forEach(w => w.onclick = () => w.classList.toggle('full'));
   c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => b.dataset.t === 'list' ? openHistory() : timelineControl(b.dataset.t));
   $('tlRange').oninput = e => timelineControl('seek', +e.target.value);
 }
@@ -1596,6 +1614,7 @@ function render(){
   renderScreen();
   addHandle();
   updateFab();
+  updateHbar();
 }
 /** On phones an open panel gets a handle to shrink it out of the way, and to bring it back. */
 function addHandle(){
@@ -1670,7 +1689,7 @@ $('stage').addEventListener('touchend', e => {
   if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) timelineControl(dx < 0 ? 'next' : 'prev');
 }, {passive: true});
 $('pop').onclick = e => { if (e.target === $('pop')) closeHistory(); };
-addEventListener('resize', updateFab);
+addEventListener('resize', () => { updateFab(); updateHbar(); });
 addEventListener('keydown', e => {
   if (e.target.closest('textarea,input,select')) return;
   if (mode === 'puzzles' && ps && !ps.sel && !ps.tl && !activeTL()) { if (e.key === 'ArrowRight') openPuzzle(ps.list, ps.idx + 1, ps.ctx); if (e.key === 'ArrowLeft') openPuzzle(ps.list, ps.idx - 1, ps.ctx); }
