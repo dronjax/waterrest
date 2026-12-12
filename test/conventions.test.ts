@@ -841,3 +841,12 @@ test('a delay is a free fix: the run clue that also saves the chop, and the hold
   assert.ok(recs[0]!.action.type !== 'play');
   assert.ok(!recs.some((m) => /fixes player 0's read/.test(m.reason) && m.score > recs[0]!.score - 1));
 });
+
+test('a giver sees every card of a long chain in place: a play clue the receiver finishes with its newest (g4 move 7)', () => {
+  const t = JSON.parse(readFileSync(new URL('../games/g4.json', import.meta.url), 'utf8'));
+  const acts = t.moves.map((m: { action: Action }) => m.action);
+  // 5 to P0's green 5: green 1 P3's owed newest, 2 P1's clued, 3 P1's newest, 4 P0's own newest.
+  const g = replay({ numPlayers: t.players, seed: t.seed, config: RAINBOW_VARIANT }, acts.slice(0, 6));
+  const m = recommend(g).find((x) => actionKey(x.action) === actionKey(acts[6]))!;
+  assert.ok(m.score >= 80, `${m.score} ${m.reason}`);
+});

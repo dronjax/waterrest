@@ -3177,7 +3177,13 @@ export function recommend(state) {
             selfNewest !== null &&
             sameId(state.cards[selfNewest], { suit: focus.suit, rank: ((state.stacks[focus.suit] ?? 0) + 1) }) &&
             isSelfBridgeable(state, focus, [me, t]);
-        if (r.selfBridge && !selfOk) {
+        // A long chain the receiver's newest finishes: every earlier card sits where its holder will
+        // play it (a clued card, an owed bridge, a newest card next to it), so nobody in between thinks
+        // it's theirs (g4 move 7: green 1 P3's owed newest, 2 P1's clued, 3 P1's newest, 4 P0's own).
+        const tailOk = !OFF.has('tailgive') && r.selfBridge && !selfOk && selfNewest !== null &&
+            sameId(state.cards[selfNewest], { suit: focus.suit, rank: (focus.rank - 1) }) &&
+            isTailSelfBridgeable(after, focus, me, t);
+        if (r.selfBridge && !selfOk && !tailOk) {
             return {
                 action: a,
                 kind: 'bad-clue',
@@ -3194,7 +3200,7 @@ export function recommend(state) {
         const chainOk = !playable && !selfOk && !ownOk && !OFF.has('gchain') && !isBridgeable(state, focus, [me, t]) &&
             (isChainBridgeable(after, focus, me, t, r.newlyTouched, a.clue.kind === 'suit', r.focus, true) ||
                 ((a.clue.kind === 'suit' || !OFF.has('rlay')) && isLayeredBridgeable(after, focus, [me, t])));
-        if (playable || selfOk || ownOk || chainOk || isBridgeable(state, focus, [me, t])) {
+        if (playable || selfOk || tailOk || ownOk || chainOk || isBridgeable(state, focus, [me, t])) {
             let score = 60;
             const why = [];
             // Not sure at once, but once the players before them pass without bridging they know: play
@@ -3309,7 +3315,9 @@ export function recommend(state) {
                 const chain = `${focus.rank - top} plays from one clue`;
                 why.push(selfOk
                     ? `nobody else can start the bridge, so they blind-play their newest card (the ${cardName(state.cards[selfNewest])}) first: ${chain}`
-                    : `someone must bridge the ${cardName({ suit: focus.suit, rank: (top + 1) })} first` + (blind > 0 ? `: ${chain}` : ''));
+                    : tailOk
+                        ? `every card up to the ${cardName(state.cards[selfNewest])} is where its holder will play it, and that last one is their own newest card: ${chain}`
+                        : `someone must bridge the ${cardName({ suit: focus.suit, rank: (top + 1) })} first` + (blind > 0 ? `: ${chain}` : ''));
                 if (sameTouchUsed)
                     why.push('but they will need one more clue to tell which touched card is which');
             }
