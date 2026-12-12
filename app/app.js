@@ -364,8 +364,10 @@ function tableHTML(S, viewer, opts = {}){
     const pic = r ? `<span class="card f-${s}" role="img" aria-label="${esc(s)} up to ${r}">${animals(s, r, r)}</span>` : `<span class="pool" role="img" aria-label="no ${esc(s)} played yet">${icon(s)}</span>`;
     // Complete: the stack is as high as it can ever get (5, or lower if a card it needs is gone).
     const top = H.maxReachableRank(S, s), done = r === top;
-    const note = done ? `<b class="done">${top === 5 ? '✓ done' : `✓ max ${top}`}</b>` : top < 5 ? `<b class="cap">max ${top}</b>` : '';
-    return `<div class="spot ${done ? 'complete' : ''}" data-suit="${esc(s)}">${pic}<span>${esc(s)}</span>${note}</div>`;
+    // A small badge on the card's corner, so it takes no row of its own.
+    const note = done ? `<b class="done" title="${top === 5 ? 'Done' : `Done: ${top} is as high as it can go`}" aria-label="${top === 5 ? 'done' : `done at ${top}`}">✓${top === 5 ? '' : top}</b>`
+      : top < 5 ? `<b class="cap" title="Can only reach ${top}: a card it needs is gone" aria-label="can only reach ${top}">max ${top}</b>` : '';
+    return `<div class="spot ${done ? 'complete' : ''}" data-suit="${esc(s)}"><span class="spic">${pic}${note}</span><span>${esc(s)}</span></div>`;
   };
   const disabled = opts.canAct ? '' : 'disabled';
   const mind = o => { const x = opts.minds?.get(o); return x ? `<span class="mind ${x.wrong ? 'wrong' : ''}" title="${esc(x.label)}" aria-label="${esc(x.label)}${x.wrong ? ', which is wrong' : ''}">${x.html}</span>` : ''; };
@@ -432,9 +434,10 @@ function wireTable(onTarget, onCard){
   $('stage').querySelectorAll('[data-card]').forEach(b => b.onclick = () => onCard(+b.dataset.card));
 }
 function sheet(open){ $('coach').classList.toggle('open', open); document.body.classList.toggle('sheet', open); }
-function contextHTML(S, viewer, log, openLog){
-  const hz = humanizer(viewer);
-  const items = log.slice(-8).map(l => `<li class="${new RegExp(`\\bP${viewer}\\b`).test(l) ? 'you' : ''}">${hz(l)}</li>`).join('');
+function contextHTML(S, viewer, log, openLog, jump){
+  const hz = humanizer(viewer), from = Math.max(0, log.length - 8);
+  // In a puzzle each move opens the history at that point (k = move number).
+  const items = log.slice(-8).map((l, j) => `<li class="${new RegExp(`\\bP${viewer}\\b`).test(l) ? 'you' : ''}">${jump ? `<button class="logjump" data-k="${from + j + 1}">${hz(l)}</button>` : hz(l)}</li>`).join('');
   const v = H.getPlayerView(S, viewer);
   const discards = v.discardPile.map(d => `<span style="background:${TINT[d.suit]}">${icon(d.suit)}${d.rank}</span>`).join('') || '<span class="muted">None yet</span>';
   return `<details ${openLog ? 'open' : ''}><summary>Last moves</summary><ol class="log">${items || '<li class="muted">No moves yet</li>'}</ol></details>
@@ -489,6 +492,7 @@ function openPuzzle(list, idx, ctx){
   if (ps?.tl?.timer) clearInterval(ps.tl.timer);
   sheetMin = false;
   ps = {list, idx, P, S: H.loadPuzzle(P), sel: null, result: null, tl: null, report: null, rated: null, ctx, log: puzzleLog(P)};
+  if (P.actions.length) { ps.tl = puzzleTL(); if (tlPrefs.why) loadWhy(); }
   if (ctx.kind === 'browse') history.replaceState(null, '', '#' + P.code);
   render(); scrollTo({top: 0});
 }
@@ -573,7 +577,7 @@ function loadWhy(){
   whyLoading = fetch('why.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => { whyData = d; whyLoading = null; if (activeTL()) render(); });
   return whyLoading;
 }
-let tlPrefs = (() => { try { return {why: false, minds: false, ...JSON.parse(localStorage.getItem('waterrest-tlprefs') || '{}')}; } catch { return {why: false, minds: false}; } })();
+let tlPrefs = (() => { try { return {why: true, minds: false, ...JSON.parse(localStorage.getItem('waterrest-tlprefs') || '{}')}; } catch { return {why: true, minds: false}; } })();
 function setTlPref(k){ tlPrefs[k] = !tlPrefs[k]; try { localStorage.setItem('waterrest-tlprefs', JSON.stringify(tlPrefs)); } catch {} if (tlPrefs.why) loadWhy(); }
 /** The reasons for move i (0-based) of a timeline, as HTML, or ''. */
 function whyHTML(T, i){
@@ -596,6 +600,27 @@ function buildTL(setup, moves, extra){
   return {states, lines, timer: null, ...extra};
 }
 /** A puzzle's timeline: the moves before it, and after answering, what came next. */
+function puzzleTL(){
+  const P = ps.P;
+  return buildTL(P.setup, ps.result ? [...P.actions, ...P.future] : [...P.actions],
+    {kind: 'puzzle', start: P.actions.length, viewer: P.viewer, reveal: !!ps.result, verified: ps.result ? P.verified : null, deal: P.mine ? null : dealOf(P.id), k: P.actions.length});
+}
+/** The history strip on the live puzzle: the last move, a step back, and a replay from the deal. */
+function histStripHTML(){
+  const T = ps.tl; if (!T) return '';
+  const N = T.lines.length, hz = humanizer(T.viewer);
+  return `<div class="hstrip">
+      <button class="ib big" data-h="prev" aria-label="Step back through the moves">‹</button>
+      <div class="htext"><small>History · move ${N} of ${N}<span class="hint"> · ‹ steps back</span></small><b>${hz(T.lines[N - 1])}</b>${whyHTML(T, N - 1)}</div>
+      <button class="ib" data-h="watch" aria-label="Watch the game from the deal" title="Watch from the deal">▶</button>
+    </div>`;
+}
+function wireStrip(root){
+  root.querySelectorAll('[data-h=prev],[data-h=watch]').forEach(b => b.onclick = () => b.dataset.h === 'prev' ? timelineControl('prev') : openTimeline(0, true));
+  root.querySelectorAll('.logjump').forEach(b => b.onclick = () => { ps.tl ||= puzzleTL(); timelineControl('seek', +b.dataset.k); });
+}
+/** Before answering, the history is always at hand: at the puzzle position it's the live puzzle. */
+const atPuzzle = () => ps?.tl?.kind === 'puzzle' && !ps.result && !ps.tl.whatif && ps.tl.k === ps.tl.start;
 function openTimeline(k, autoplay){
   const P = ps.P;
   ps.tl = buildTL(P.setup, ps.result ? [...P.actions, ...P.future] : [...P.actions],
@@ -715,7 +740,9 @@ function timelineControl(t, value){
   if (t === 'start') { stop(); T.k = T.start; }
   if (t === 'close') {
     stop();
-    if (T.kind === 'game') { game.tl = null; render(); botTurn(); } else { ps.tl = null; render(); }
+    if (T.kind === 'game') { game.tl = null; render(); botTurn(); }
+    else if (!ps.result && !T.whatif && ps.P.actions.length) { T.k = T.start; render(); }
+    else { ps.tl = null; render(); }
     return;
   }
   if (t === 'auto') {
@@ -729,9 +756,12 @@ function timelineControl(t, value){
       }, 1500);
     }
   }
+  // The live puzzle and the timeline are different screens: crossing the puzzle position redraws fully.
+  if (T.kind === 'puzzle' && ps && !ps.result && !T.whatif && (from === T.start) !== (T.k === T.start)) { if (T.k === T.start) stopTL(T); render(); return; }
   // Only single steps animate; jumps and slider drags just redraw.
   timelineRefresh(t === 'prev' || t === 'next' ? from : null);
 }
+function stopTL(T){ clearInterval(T.timer); T.timer = null; }
 function timelineRefresh(from){
   const T = activeTL(), rects = cardRects();
   timelineStage();
@@ -915,7 +945,7 @@ function renderPuzzle(){
     : ctx.kind === 'daily' ? `<p class="muted">Daily 10 · puzzle ${ps.idx + 1}</p>${dailyDots()}` : '') + pidHTML(P);
   const c = $('coach');
 
-  if (ps.tl) return renderTimeline(head);
+  if (ps.tl && !atPuzzle()) return renderTimeline(head);
   $('stage').innerHTML = tableHTML(S, P.viewer, {marks: marksFor(), canAct: !result, badge: result ? CAT[P.category] : 'Your move', minds: ps.minds ? mindsOf(S, P.viewer, !result) : null});
   wireTable(t => { if (!ps.result) { ps.sel = {type:'clue', target:t, clue:null}; ps.report = null; sheetMin = false; render(); } },
             o => { if (!ps.result) { ps.sel = {type:'card', order:o}; ps.report = null; sheetMin = false; render(); } });
@@ -930,7 +960,7 @@ function renderPuzzle(){
     const yours = result.chosen, verdict = result.verdict;
     const best = P.answers.map(a => P.ranking.find(m => H.actionKey(m.action) === H.actionKey(a)));
     const others = P.ranking.filter(m => !P.answers.some(a => H.actionKey(a) === H.actionKey(m.action)) && H.actionKey(m.action) !== H.actionKey(yours.action) && m.kind !== 'fill-in-clue').slice(0, 3);
-    const nextLabel = ctx.kind === 'learn' ? (ps.idx + 1 < ps.list.length ? 'Next practice' : 'Finish lesson') : ctx.kind === 'daily' ? (ps.idx + 1 < ps.list.length ? 'Next puzzle' : 'See results') : 'Next puzzle';
+    const nextLabel = ctx.kind === 'learn' ? (ps.idx + 1 < ps.list.length ? 'Next practice' : 'Finish lesson') : ctx.kind === 'daily' ? (ps.idx + 1 < ps.list.length ? 'Next puzzle' : 'See results') : 'Next unsolved';
     // Compact on phones: the verdict and the key move up top, extras folded away, and the
     // buttons pinned to the bottom of the sheet so they're always in reach.
     const [main, ...alsoRight] = best;
@@ -939,7 +969,7 @@ function renderPuzzle(){
       : `<span class="muted">${P.retired ? 'not rated' : 'already attempted'}</span>`;
     const tags = tagsOf(P);
     c.innerHTML = `${head}
-      <div class="vrow"><span class="verdict v-${result.also ? 'good' : verdict}">${result.also ? 'Also good' : VERDICT[verdict]}</span><span class="vmeta">${esc(CAT[P.category])} · ${P.difficulty}/5 · ${rate}</span></div>
+      <div class="vrow"><span class="verdict v-${result.also ? 'good' : verdict}">${result.also ? 'Also good' : VERDICT[verdict]}</span>${ps.rated && verdict === 'correct' && prog.run.cur >= 2 ? `<span class="streak" title="First tries right in a row">🔥 ${prog.run.cur} in a row</span>` : ''}<span class="vmeta">${esc(CAT[P.category])} · ${P.difficulty}/5 · ${rate}</span></div>
       ${tags.length ? `<p class="tagrow">${tags.map(g => `<a class="tagchip" href="#guide-${g.id}">${esc(g.name)}</a>`).join('')}</p>` : ''}
       ${result.also ? `<div class="move best"><b>You: ${hz(H.describeAction(S, yours.action))}</b>Played out over the next rounds, your move does as well as the rules’ pick, so it counts as right.<br>${hz(yours.reason)}${ruleChips(yours)}</div>` : ''}
       ${main ? `<div class="move ${result.also ? '' : 'best'}"><b>${result.also ? 'The rules’ pick: ' : verdict === 'correct' && H.actionKey(main.action) === H.actionKey(yours.action) ? 'Your move: ' : 'Best: '}${hz(H.describeAction(S, main.action))}</b>${hz(main.reason)}${ruleChips(main)}</div>` : ''}
@@ -973,14 +1003,18 @@ function renderPuzzle(){
   c.innerHTML = `${head}<h2>What’s your move?</h2>
     <p class="muted">Tap one of your cards to play or discard it, or tap a teammate’s hand to give a clue.</p>
     <p class="muted">${P.mine ? 'Your own position, from a game against the bots. Graded by today’s rules · not rated' : P.retired ? 'Retired puzzle: the moves so far were played by an older version of the bots, so they may include mistakes it no longer makes. Your move is graded by today’s rules · not rated' : `Puzzle rating ${ratingOf(P).r}${prog.done[P.id] === undefined ? ` · you’re ${prog.rating.r}` : ' · already attempted, so not rated'}`}</p>
-    <div class="go"><button class="alt" data-x="timeline">Replay the game so far</button></div>
-    <p class="muted"><button class="link" data-x="minds" aria-pressed="${!!ps.minds}">${ps.minds ? 'Hide what teammates think' : 'Show what teammates think'}</button></p>
-    ${lessonRule}${contextHTML(S, P.viewer, ps.log, true)}${notesBoxHTML(P)}`;
+    ${P.actions.length ? histStripHTML() : '<p class="muted">The first move of the game: no history yet.</p>'}
+    <p class="muted inl"><button class="link" data-x="minds" aria-pressed="${!!ps.minds}">${ps.minds ? 'Hide what teammates think' : 'Show what teammates think'}</button>${P.actions.length ? `<button class="link" data-h="why">${tlPrefs.why ? 'Hide' : 'Show'} why moves were made</button>` : ''}</p>
+    ${lessonRule}${contextHTML(S, P.viewer, ps.log, true, true)}${notesBoxHTML(P)}`;
   c.querySelectorAll('[data-x]').forEach(b => b.onclick = () => resultAction(b.dataset.x));
+  const w = c.querySelector('[data-h="why"]'); if (w) w.onclick = () => { setTlPref('why'); render(); };
+  wireStrip(c);
   wirePid(); wireNotes(P);
 }
 
 function answer(action){
+  if (ps.tl?.timer) clearInterval(ps.tl.timer);
+  ps.tl = null;
   ps.result = H.checkAnswer(ps.P, action); ps.sel = null; ps.report = null; ps.whatif = null; ps.deep = null; sheetMin = false;
   // Partial credit: played out ahead of time, this move does as well as the answer. It counts as right.
   if (ps.result.verdict !== 'correct' && ps.P.alsoGood?.includes(H.actionKey(action))) ps.result = {...ps.result, verdict: 'correct', also: true};
@@ -1005,6 +1039,11 @@ function resultAction(x){
   if (x === 'next') {
     if (ps.ctx.kind === 'learn' && ps.idx + 1 >= ps.list.length) { lesson.intro = 'done'; ps = null; return render(); }
     if (ps.ctx.kind === 'daily' && ps.idx + 1 >= ps.list.length) { ps = null; return render(); }
+    if (ps.ctx.kind === 'browse') {
+      // Next one you haven't solved, in list order (or simply the next one if all are solved).
+      const L = ps.list, k = Array.from({length: L.length - 1}, (_, j) => (ps.idx + 1 + j) % L.length).find(i => prog.done[L[i].id] !== 'correct');
+      return openPuzzle(L, k ?? ps.idx + 1, ps.ctx);
+    }
     openPuzzle(ps.list, ps.idx + 1, ps.ctx);
   }
 }
@@ -1570,7 +1609,7 @@ function renderScreen(){
   document.querySelectorAll('.tabs a').forEach(a => a.setAttribute('aria-current', a.dataset.mode === mode ? 'page' : 'false'));
   renderNav();
   const solved = solvedCount(), rt = `Rating ${prog.rating.r}`;
-  const sub = {puzzles: ps ? `Puzzle ${ps.idx + 1} of ${ps.list.length} · ${ps.P.setup.numPlayers} players${prog.done[ps.P.id] === 'correct' ? ' · ✓ solved' : prog.done[ps.P.id] !== undefined ? ' · tried' : ''} · ${rt}` : rt, learn: `Learn the conventions · ${rt}`, daily: `Daily 10 · ${rt}`, play: 'Play against convention bots', progress: `${rt} · ${solved} solved`};
+  const sub = {puzzles: ps ? `Puzzle ${ps.idx + 1} of ${ps.list.length} (${ps.list.filter(p => prog.done[p.id] === 'correct').length} solved) · ${ps.P.setup.numPlayers} players${prog.done[ps.P.id] === 'correct' ? ' · ✓ solved' : prog.done[ps.P.id] !== undefined ? ' · tried' : ''} · ${rt}` : rt, learn: `Learn the conventions · ${rt}`, daily: `Daily 10 · ${rt}`, play: 'Play against convention bots', progress: `${rt} · ${solved} solved`};
   $('sub').textContent = sub[mode];
   if (ps && (mode === 'puzzles' || ps.ctx.kind === mode)) return renderPuzzle();
   if (mode === 'learn') return renderLearn();
