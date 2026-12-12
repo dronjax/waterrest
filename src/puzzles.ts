@@ -257,6 +257,11 @@ function buildCandidate(
   const firstWrong = ranking.find((m) => !answers.includes(m));
   if (firstWrong && firstWrong.score > best.score - minGap) return null;
   if (answers.some((m) => m.kind !== best.kind)) return null; // keep the lesson unambiguous
+  if (answers.length > 4) return null; // "any clue works" teaches nothing
+  // An answer whose own reason admits it breaks good touch isn't a model move.
+  if (/misread later|extra one will sit in hand/.test(best.reason)) return null;
+  // Too easy to teach anything: a known play or known trash with no real rival.
+  if ((best.kind === 'play' || best.kind === 'discard-trash') && (!firstWrong || firstWrong.score < best.score - 25)) return null;
 
   const verified = verify(state, best, future);
   if (!verified) return null;
@@ -324,8 +329,12 @@ export function generatePuzzles(opts: GenerateOptions): Puzzle[] {
       h.type === 'clue' ? { type: 'clue', target: h.target, clue: h.clue } : { type: h.type, cardOrder: h.card.order },
     );
 
+    // Only positions before anyone's first misplay: after a strike the history (and the
+    // teammates' reads shown in it) would teach a mistake.
+    const firstMiss = history.findIndex((h) => h.type === 'play' && !h.success);
+    const cutoff = firstMiss < 0 ? Infinity : firstMiss;
     const candidates = states
-      .map((s, t) => ({ t, c: t >= minRounds * numPlayers ? buildCandidate(s, rankings[t]!, history.slice(t), minGap) : null }))
+      .map((s, t) => ({ t, c: t >= minRounds * numPlayers && t < cutoff ? buildCandidate(s, rankings[t]!, history.slice(t), minGap) : null }))
       .filter((x): x is { t: number; c: NonNullable<typeof x.c> } => x.c !== null)
       // Prefer rare categories, then harder positions.
       .sort(
