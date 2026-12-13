@@ -40,6 +40,12 @@ table games and from bot self-play) served as a web app on GitHub Pages.
 ## Current state (Dec 2026)
 - Standard variant is the weak spot: ~22.5/25 average, few perfect games. Most lost points are
   last copies thrown off the chop while clues are at 0–1, then running out of turns (4p).
+- Root cause measured (standard 3p): the team sits at 0–1 clues on ~46% of turns; play clues get
+  ~1.1 cards played each (75% get exactly one), blind plays add ~0.08 per clue. Reaching 25 needs
+  roughly 1.3+ cards per clue. Tried and found neutral: last-clue save rules (kept: `lastcheck`),
+  weighting extra touched cards higher (reverted: better multi-card clues rarely exist), finesse
+  availability (the bot already takes most it sees).
+- Next idea: review lost standard games move by move with Jordan to find conventions the bot lacks.
 - g3 disagreements are parked (moves 3, 9, 12, 33, 40, 52, 53, 57).
 - Puzzle answers must stay right under the current bot (test: "the current bot still finds every
   answer"); histories are kept as played.
