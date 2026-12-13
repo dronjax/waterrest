@@ -3406,7 +3406,7 @@
     ]
    }
   ],
-  "verified": "the red 4 was played afterwards. Played out over the next 10 turns: the answer averages 3.3 points, the best other move 3.7."
+  "verified": "the red 4 was played afterwards. Played out over the next 10 turns: the answer plays a little less in that time (3.3 points against 3.7), but keeps last copies and clues that pay off later."
  },
  {
   "id": "4p-rainbow-s3004-t26",
@@ -4285,7 +4285,7 @@
     ]
    }
   ],
-  "verified": "the purple 5 was kept to the end. Played out over the next 8 turns: the answer averages 2.2 points, the best other move 2.3."
+  "verified": "the purple 5 was kept to the end. Played out over the next 8 turns: the answer plays a little less in that time (2.2 points against 2.3), but keeps last copies and clues that pay off later."
  },
  {
   "id": "4p-rainbow-s3004-t22",
@@ -5732,7 +5732,7 @@
     ]
    }
   ],
-  "verified": "the rainbow 2 was kept to the end. Played out over the next 10 turns: the answer averages 2.3 points, the best other move 3.5."
+  "verified": "the rainbow 2 was kept to the end. Played out over the next 10 turns: the answer plays a little less in that time (2.3 points against 3.5), but keeps last copies and clues that pay off later."
  },
  {
   "id": "5p-rainbow-s3005-t13",
@@ -12523,7 +12523,7 @@
     ]
    }
   ],
-  "verified": "the red 5 was saved and later played. Played out over the next 8 turns: the answer averages 1.8 points, the best other move 2.3."
+  "verified": "the red 5 was saved and later played. Played out over the next 8 turns: the answer plays a little less in that time (1.8 points against 2.3), but keeps last copies and clues that pay off later."
  },
  {
   "id": "3p-rainbow-s3012-t16",
@@ -16254,7 +16254,7 @@
     ]
    }
   ],
-  "verified": "P3 blind-played the green 1, and the purple 1 was kept. Played out over the next 8 turns: the answer averages 3.0 points, the best other move 3.2."
+  "verified": "P3 blind-played the green 1, and the purple 1 was kept. Played out over the next 8 turns: the answer plays a little less in that time (3.0 points against 3.2), but keeps last copies and clues that pay off later."
  },
  {
   "id": "4p-rainbow-s3016-t9",

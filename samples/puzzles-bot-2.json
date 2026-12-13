@@ -951,7 +951,7 @@
     ]
    }
   ],
-  "verified": "the blue 5 was kept to the end. Played out over the next 10 turns: the answer averages 3.0 points, the best other move 3.8."
+  "verified": "the blue 5 was kept to the end. Played out over the next 10 turns: the answer plays a little less in that time (3.0 points against 3.8), but keeps last copies and clues that pay off later."
  },
  {
   "id": "3p-rainbow-s2003-t15",
@@ -3380,7 +3380,7 @@
     ]
    }
   ],
-  "verified": "the purple 5 was kept to the end. Played out over the next 10 turns: the answer averages 1.8 points, the best other move 2.7."
+  "verified": "the purple 5 was kept to the end. Played out over the next 10 turns: the answer plays a little less in that time (1.8 points against 2.7), but keeps last copies and clues that pay off later."
  },
  {
   "id": "4p-rainbow-s2007-t15",
@@ -8730,7 +8730,7 @@
     ]
    }
   ],
-  "verified": "the rainbow 5 was kept to the end. Played out over the next 10 turns: the answer averages 2.0 points, the best other move 2.8."
+  "verified": "the rainbow 5 was kept to the end. Played out over the next 10 turns: the answer plays a little less in that time (2.0 points against 2.8), but keeps last copies and clues that pay off later."
  },
  {
   "id": "3p-rainbow-s2012-t14",
@@ -12234,7 +12234,7 @@
     ]
    }
   ],
-  "verified": "the red 3 was saved and later played. Played out over the next 8 turns: the answer averages 3.3 points, the best other move 3.5."
+  "verified": "the red 3 was saved and later played. Played out over the next 8 turns: the answer plays a little less in that time (3.3 points against 3.5), but keeps last copies and clues that pay off later."
  },
  {
   "id": "5p-rainbow-s2014-t24",
@@ -13911,7 +13911,7 @@
     ]
    }
   ],
-  "verified": "the red 2 was played afterwards. Played out over the next 6 turns: the answer averages 3.8 points, the best other move 4.0."
+  "verified": "the red 2 was played afterwards. Played out over the next 6 turns: the answer plays a little less in that time (3.8 points against 4.0), but keeps last copies and clues that pay off later."
  },
  {
   "id": "3p-rainbow-s2018-t17",
@@ -14707,7 +14707,7 @@
     ]
    }
   ],
-  "verified": "the rainbow 3 was saved and later played. Played out over the next 6 turns: the answer averages 1.8 points, the best other move 2.3."
+  "verified": "the rainbow 3 was saved and later played. Played out over the next 6 turns: the answer plays a little less in that time (1.8 points against 2.3), but keeps last copies and clues that pay off later."
  },
  {
   "id": "3p-rainbow-s2018-t11",

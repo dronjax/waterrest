@@ -140,9 +140,12 @@ export function confirmByPlayout(
   const bestAnswer = results.find((r) => keys.has(actionKey(r.action)))!;
   const ok = !bestWrong || bestAnswer.value >= bestWrong.value - (opts.tolerance ?? 3);
   const turns = opts.depth ?? 2 * state.config.numPlayers;
-  const text = bestWrong
-    ? `Played out over the next ${turns} turns: the answer averages ${bestAnswer.points.toFixed(1)} points, the best other move ${bestWrong.points.toFixed(1)}.`
-    : 'Played out: no other move comes close.';
+  // Points alone undersell a save: it scores later. Say so instead of printing a smaller number.
+  const text = !bestWrong
+    ? 'Played out: no other move comes close.'
+    : bestAnswer.points >= bestWrong.points
+      ? `Played out over the next ${turns} turns: the answer averages ${bestAnswer.points.toFixed(1)} points, the best other move ${bestWrong.points.toFixed(1)}.`
+      : `Played out over the next ${turns} turns: the answer plays a little less in that time (${bestAnswer.points.toFixed(1)} points against ${bestWrong.points.toFixed(1)}), but keeps last copies and clues that pay off later.`;
   return { ok, text, results };
 }
 

@@ -1092,7 +1092,7 @@ function renderPuzzle(){
     const yours = result.chosen, verdict = result.verdict;
     const best = P.answers.map(a => P.ranking.find(m => H.actionKey(m.action) === H.actionKey(a)));
     const others = P.ranking.filter(m => !P.answers.some(a => H.actionKey(a) === H.actionKey(m.action)) && H.actionKey(m.action) !== H.actionKey(yours.action) && m.kind !== 'fill-in-clue').slice(0, 3);
-    const nextLabel = ctx.kind === 'learn' ? (ps.idx + 1 < ps.list.length ? 'Next practice' : 'Finish lesson') : ctx.kind === 'daily' ? (ps.idx + 1 < ps.list.length ? 'Next puzzle' : 'See results') : innerWidth <= 600 ? 'Next' : 'Next unsolved';
+    const nextLabel = ctx.kind === 'learn' ? (ps.idx + 1 < ps.list.length ? 'Next practice' : 'Finish lesson') : ctx.kind === 'daily' ? (ps.idx + 1 < ps.list.length ? 'Next puzzle' : 'See results') : 'Next unsolved';
     // Compact on phones: the verdict and the key move up top, extras folded away, and the
     // buttons pinned to the bottom of the sheet so they're always in reach.
     const [main, ...alsoRight] = best;
@@ -1103,6 +1103,7 @@ function renderPuzzle(){
     c.innerHTML = `${head}
       <div class="vrow"><span class="verdict v-${result.also ? 'good' : verdict}">${result.also ? 'Also good' : VERDICT[verdict]}</span>${ps.rated && verdict === 'correct' && prog.run.cur >= 2 ? `<span class="streak" title="First tries right in a row">🔥 ${prog.run.cur} in a row</span>` : ''}<span class="vmeta">${esc(CAT[P.category])} · ${P.difficulty}/5 · ${rate}</span></div>
       ${tags.length ? `<p class="tagrow">${tags.map(g => `<a class="tagchip" href="#guide-${g.id}">${esc(g.name)}</a>`).join('')}</p>` : ''}
+      ${reviewStripHTML(P)}
       ${result.also ? `<div class="move best"><b>You: ${hz(H.describeAction(S, yours.action))}</b>Played out over the next rounds, your move does as well as the rules’ pick, so it counts as right.<br>${hz(yours.reason)}${ruleChips(yours)}</div>` : ''}
       ${main ? `<div class="move ${result.also ? '' : 'best'}"><b>${result.also ? 'The rules’ pick: ' : verdict === 'correct' && H.actionKey(main.action) === H.actionKey(yours.action) ? 'Your move: ' : 'Best: '}${hz(H.describeAction(S, main.action))}</b>${hz(main.reason)}${ruleChips(main)}</div>` : ''}
       ${verdict === 'correct' ? '' : `<div class="move yours"><b>You: ${hz(H.describeAction(S, yours.action))}</b>${hz(yours.reason)}${ruleChips(yours)}</div>`}
@@ -1118,10 +1119,9 @@ function renderPuzzle(){
       <div class="go actbar">
         <button data-x="next">${nextLabel}</button>
         <button class="alt" data-x="again">Try again</button>
-        <button class="alt" data-x="watch">Watch</button>
-        <button class="alt" data-x="timeline">Timeline</button>
       </div>`;
     c.querySelectorAll('[data-x]').forEach(b => b.onclick = () => resultAction(b.dataset.x));
+    wireNoteBtns(c);
     wirePid(); wireNotes(P);
     return;
   }
@@ -1160,14 +1160,26 @@ function answer(action){
     if (el) scrollTo({top: el.getBoundingClientRect().top + scrollY - innerHeight * 0.14, behavior: 'smooth'});
   }
 }
+/** After answering: the way back into the game's history, right under the verdict. */
+function reviewStripHTML(P){
+  const n = P.actions.length, total = n + (P.future?.length ?? 0);
+  if (!total) return '';
+  return `<div class="hstrip review">
+      <button class="ib big" data-x="back" aria-label="Step back from the puzzle position" ${n ? '' : 'disabled'}>‹</button>
+      <button class="htext" data-x="timeline"><small>${n} moves before · ${total - n} from your answer</small><b>Review the game</b></button>
+      <button class="ib" data-x="watch" aria-label="Watch the answer play out" title="Watch the answer play out">▶</button>${noteBtn('Note on this puzzle (N)')}
+    </div>`;
+}
 function resultAction(x){
+  if (x === 'back') openTimeline(Math.max(0, ps.P.actions.length - 1), false);
   if (x === 'again') { ps.result = null; ps.sel = null; ps.report = null; ps.rated = null; ps.tl = null; ps.whatif = null; ps.deep = null; ps.minds = false; render(); }
   if (x === 'whatif') runWhatIf();
   if (x === 'deep') runDeep();
   if (x === 'wbest' || x === 'wmine') openWhatIf(x === 'wbest' ? 'best' : 'mine');
   if (x === 'minds') { ps.minds = !ps.minds; render(); }
   if (x === 'watch') openTimeline(ps.P.actions.length, true);
-  if (x === 'timeline') openTimeline(ps.result ? 0 : ps.P.actions.length, false);
+  // At the puzzle position: › shows your answer and what followed, ‹ the moves before.
+  if (x === 'timeline') openTimeline(ps.P.actions.length, false);
   if (x === 'next') {
     if (ps.ctx.kind === 'learn' && ps.idx + 1 >= ps.list.length) { lesson.intro = 'done'; ps = null; return render(); }
     if (ps.ctx.kind === 'daily' && ps.idx + 1 >= ps.list.length) { ps = null; return render(); }

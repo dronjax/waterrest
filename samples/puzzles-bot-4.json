@@ -2228,7 +2228,7 @@
     ]
    }
   ],
-  "verified": "the discarded red 4 was safe to lose. Played out over the next 8 turns: the answer averages 2.3 points, the best other move 2.7."
+  "verified": "the discarded red 4 was safe to lose. Played out over the next 8 turns: the answer plays a little less in that time (2.3 points against 2.7), but keeps last copies and clues that pay off later."
  },
  {
   "id": "4p-rainbow-s4001-t16",
@@ -5206,7 +5206,7 @@
     ]
    }
   ],
-  "verified": "the green 3 was played afterwards. Played out over the next 6 turns: the answer averages 3.3 points, the best other move 3.5."
+  "verified": "the green 3 was played afterwards. Played out over the next 6 turns: the answer plays a little less in that time (3.3 points against 3.5), but keeps last copies and clues that pay off later."
  },
  {
   "id": "3p-rainbow-s4003-t14",
@@ -5965,7 +5965,7 @@
     ]
    }
   ],
-  "verified": "the green 4 was played afterwards. Played out over the next 6 turns: the answer averages 2.0 points, the best other move 2.2."
+  "verified": "the green 4 was played afterwards. Played out over the next 6 turns: the answer plays a little less in that time (2.0 points against 2.2), but keeps last copies and clues that pay off later."
  },
  {
   "id": "4p-rainbow-s4004-t22",
@@ -10971,7 +10971,7 @@
     ]
    }
   ],
-  "verified": "the rainbow 4 was saved and later played. Played out over the next 8 turns: the answer averages 3.3 points, the best other move 3.7."
+  "verified": "the rainbow 4 was saved and later played. Played out over the next 8 turns: the answer plays a little less in that time (3.3 points against 3.7), but keeps last copies and clues that pay off later."
  },
  {
   "id": "5p-rainbow-s4008-t16",
@@ -13478,7 +13478,7 @@
     ]
    }
   ],
-  "verified": "the rainbow 4 was kept to the end. Played out over the next 6 turns: the answer averages 1.8 points, the best other move 2.3."
+  "verified": "the rainbow 4 was kept to the end. Played out over the next 6 turns: the answer plays a little less in that time (1.8 points against 2.3), but keeps last copies and clues that pay off later."
  },
  {
   "id": "3p-rainbow-s4009-t17",
@@ -13989,7 +13989,7 @@
     ]
    }
   ],
-  "verified": "the discarded green 3 was safe to lose. Played out over the next 6 turns: the answer averages 1.2 points, the best other move 1.5."
+  "verified": "the discarded green 3 was safe to lose. Played out over the next 6 turns: the answer plays a little less in that time (1.2 points against 1.5), but keeps last copies and clues that pay off later."
  },
  {
   "id": "3p-rainbow-s4500-t11",
@@ -16128,7 +16128,7 @@
     ]
    }
   ],
-  "verified": "the rainbow 3 was saved and later played. Played out over the next 8 turns: the answer averages 2.2 points, the best other move 2.3."
+  "verified": "the rainbow 3 was saved and later played. Played out over the next 8 turns: the answer plays a little less in that time (2.2 points against 2.3), but keeps last copies and clues that pay off later."
  },
  {
   "id": "4p-rainbow-s4501-t30",
@@ -22555,7 +22555,7 @@
     ]
    }
   ],
-  "verified": "the red 5 was played afterwards. Played out over the next 10 turns: the answer averages 4.3 points, the best other move 4.7."
+  "verified": "the red 5 was played afterwards. Played out over the next 10 turns: the answer plays a little less in that time (4.3 points against 4.7), but keeps last copies and clues that pay off later."
  },
  {
   "id": "3p-rainbow-s4506-t23",
@@ -23360,7 +23360,7 @@
     ]
    }
   ],
-  "verified": "the purple 3 was saved and later played. Played out over the next 6 turns: the answer averages 1.7 points, the best other move 1.8."
+  "verified": "the purple 3 was saved and later played. Played out over the next 6 turns: the answer plays a little less in that time (1.7 points against 1.8), but keeps last copies and clues that pay off later."
  },
  {
   "id": "3p-rainbow-s4506-t15",
@@ -24709,7 +24709,7 @@
     ]
    }
   ],
-  "verified": "the purple 4 was saved and later played. Played out over the next 8 turns: the answer averages 1.8 points, the best other move 2.8."
+  "verified": "the purple 4 was saved and later played. Played out over the next 8 turns: the answer plays a little less in that time (1.8 points against 2.8), but keeps last copies and clues that pay off later."
  },
  {
   "id": "4p-rainbow-s4507-t14",
