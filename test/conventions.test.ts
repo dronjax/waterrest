@@ -704,14 +704,15 @@ const botTo = (seed: number, turn: number) => {
 };
 
 test('sarcastic discard: throw a clued copy away so the teammate keeps their newest copy', () => {
-  const g = botTo(202, 14);
+  // Self-play position: shifts when the bot changes; find a new one with a scan for kind 'sarcastic'.
+  const g = botTo(217, 15);
   const best = recommend(g)[0]!;
   assert.equal(best.kind, 'sarcastic');
-  assert.match(best.reason, /player 3 holds the other purple 2 as their newest card/);
-  // P3 then reads their newest card from that moment as the purple 2.
+  assert.match(best.reason, /player 1 holds the other purple 4 as their newest card/);
+  // P1 then reads their newest card from that moment as the purple 4.
   const after = applyAction(g, best.action);
-  const x = after.hands[3]!.find((o) => after.cards[o]!.suit === 'purple' && after.cards[o]!.rank === 2 && !after.knowledge[o]!.clued)!;
-  assert.deepEqual(cardCandidates(after, x, 3, analyzeGame(after, 3), [3]).map((c) => cardName(c.id)), ['purple 2']);
+  const x = after.hands[1]!.find((o) => after.cards[o]!.suit === 'purple' && after.cards[o]!.rank === 4 && !after.knowledge[o]!.clued)!;
+  assert.deepEqual(cardCandidates(after, x, 1, analyzeGame(after, 1), [1]).map((c) => cardName(c.id)), ['purple 4']);
 });
 
 test('scream discard: with no clues, a non-chop discard tells the next player to keep their chop', () => {
@@ -888,8 +889,16 @@ test('3p seed 5020 turn 26: no trash clue for someone who already knows they hol
 });
 
 test('3p seed 5037 turn 4: a clue that moves the next chop onto a last copy loses to one that marks it', () => {
+  // The opening as the bot used to play it (1 to P2 first), then the position at turn 4.
   let g = createGame({ numPlayers: 3, seed: 5037 });
-  while (g.history.length < 3) g = applyAction(g, recommend(g)[0]!.action);
+  for (const a of [{ type: 'clue', target: 2, clue: { kind: 'rank', rank: 1 } }, { type: 'discard', cardOrder: 5 }, { type: 'play', cardOrder: 14 }] as const) g = applyAction(g, a as never);
   const best = recommend(g)[0]!;
   assert.deepEqual(best.action, { type: 'clue', target: 1, clue: { kind: 'rank', rank: 5 } });
+});
+
+test('3p seed 5037 turn 1: keep the next player off a useful chop before a clue the others can give', () => {
+  const g = createGame({ numPlayers: 3, seed: 5037 });
+  const best = recommend(g)[0]!;
+  assert.deepEqual(best.action, { type: 'clue', target: 1, clue: { kind: 'suit', suit: 'yellow' } });
+  assert.equal(recommend(applyAction(g, best.action))[0]!.action.type, 'clue');
 });

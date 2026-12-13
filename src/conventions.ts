@@ -3761,6 +3761,21 @@ export function recommend(state: GameState): ScoredMove[] {
         now.reason += ` ${clueName(top.action.clue)} to ${playerName(top.action.target)} can wait: the players before them see it too.`;
       }
     }
+    // Same idea with a useful (not last-copy) card on their chop when they have nothing to play:
+    // with clues to spare they'd still throw it, and only I can stop that, while the clue further
+    // on keeps (Jordan, 3p seed 5037 turn 1: yellow to P1, playing the yellow 1 and keeping the
+    // yellow 2, before 1 to P2).
+    const c = chopOf(state, nx);
+    if (!OFF.has('nowchop') && top && top.action.type === 'clue' && top.action.target !== nx && top.kind === 'play-clue' && !/\bfix/.test(top.reason) &&
+        top.score <= 95 && state.clueTokens >= 5 && c !== null && !isTrash(state, state.cards[c]!) && !hasKnownPlay(nx) &&
+        !chopIsProtected(state, nx) && !state.hands.some((h, q) => q !== nx && h.some((x) => state.knowledge[x]!.clued && sameId(state.cards[x]!, state.cards[c]!)))) {
+      const now = moves.find((x) => x.action.type === 'clue' && x.action.target === nx && x.kind === 'play-clue' &&
+        x.score >= top.score - 15 && clueTouches(state, nx, x.action.clue).includes(c));
+      if (now) {
+        now.score = top.score + 1;
+        now.reason += ` It keeps the ${cardName(state.cards[c]!)} off their chop, which only I can do now; ${clueName(top.action.clue)} to ${playerName(top.action.target)} can wait: the players before them see it too.`;
+      }
+    }
   }
   // Play the next turn forward: if my move leaves the next player making a misplay I can see,
   // the best move that doesn't wins (3p seed 5010 turn 22: 5 to P1 saves the blue 5 but P1 then
