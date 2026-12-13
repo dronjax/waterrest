@@ -3794,9 +3794,12 @@ export function recommend(state: GameState): ScoredMove[] {
   // (benchmarks: most lost last copies go this way, e.g. standard 3p seed 5015 move 17).
   // Not only the last clue: with clues to spare, my move can still take away what keeps them off
   // their chop (3p seed 5021 turn 19: yellow to P2 uses the bluff P1 would have given instead).
-  const nxChop = chopOf(state, (me + 1) % n);
-  const nxAtRisk = !OFF.has('anyclue') && nxChop !== null && state.clueTokens >= 1 && isCritical(state, state.cards[nxChop]!) &&
-    !isTrash(state, state.cards[nxChop]!) && !chopIsProtected(state, (me + 1) % n) && !screamedChop(state, (me + 1) % n);
+  // Any unclued last copy in their hand counts, not just today's chop: my clue can move the chop
+  // onto it (3p seed 5037 turn 4: purple to P1 moves the chop onto the red 5, thrown next turn).
+  const nxP = (me + 1) % n;
+  const nxAtRisk = !OFF.has('anyclue') && state.clueTokens >= 1 && !screamedChop(state, nxP) &&
+    state.hands[nxP]!.some((o) => !state.knowledge[o]!.clued && isCritical(state, state.cards[o]!) && !isTrash(state, state.cards[o]!)) &&
+    (OFF.has('anycrit') ? (() => { const c = chopOf(state, nxP); return c !== null && isCritical(state, state.cards[c]!) && !chopIsProtected(state, nxP); })() : true);
   if (!OFF.has('lastcheck') && LOOKAHEAD_DEPTH === 0 && (state.clueTokens === 1 || nxAtRisk)) {
     const nx = (me + 1) % n;
     moves.sort((x, y) => y.score - x.score);
@@ -3820,7 +3823,11 @@ export function recommend(state: GameState): ScoredMove[] {
       // The best move that doesn't leave them that discard: a save, or a clue that also covers it
       // (seed 5001 move 40: the purple clue plays the purple 5 off their chop).
       // A save for them first (whatever its score: it was only low because it looked like it could wait).
+      const touchesLost = (x: ScoredMove) => x.action.type === 'clue' && x.action.target === nx &&
+        clueTouches(state, nx, (x.action as { clue: Clue }).clue).includes(lost);
       const save = moves.find((x) => x.kind === 'save' && x.action.type === 'clue' && x.action.target === nx && loses(x) === null) ??
+        // Or any clue that touches the card they'd lose (seed 5037 turn 4: 5 to P1, read as a stall, marks the red 5).
+        (OFF.has('touchlost') ? undefined : moves.find((x) => x.kind !== 'bad-clue' && touchesLost(x) && loses(x) === null)) ??
         moves.slice(i + 1, i + 6).find((x) => x.score > 40 && loses(x) === null);
       if (!save) break;
       if (save.score <= m.score) save.score = m.score + 1;

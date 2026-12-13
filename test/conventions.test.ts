@@ -886,3 +886,10 @@ test('3p seed 5020 turn 26: no trash clue for someone who already knows they hol
   while (g.history.length < 25) g = applyAction(g, recommend(g)[0]!.action);
   assert.notEqual(recommend(g)[0]!.kind, 'trash-clue');
 });
+
+test('3p seed 5037 turn 4: a clue that moves the next chop onto a last copy loses to one that marks it', () => {
+  let g = createGame({ numPlayers: 3, seed: 5037 });
+  while (g.history.length < 3) g = applyAction(g, recommend(g)[0]!.action);
+  const best = recommend(g)[0]!;
+  assert.deepEqual(best.action, { type: 'clue', target: 1, clue: { kind: 'rank', rank: 5 } });
+});
