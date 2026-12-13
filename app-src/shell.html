@@ -387,6 +387,21 @@ body:has(.coach.tlmode){padding-bottom:150px}
 
 .hstrip button.htext{all:unset;cursor:pointer;min-width:0}.hstrip button.htext small{display:block;color:var(--dim);font-size:12px}.hstrip button.htext>b{display:block;font-size:15px}
 .hstrip.review{margin:10px 0}
+
+/* The move picker pop-up */
+.ppop{position:absolute;z-index:12;padding:10px 12px 12px;border-radius:16px;background:var(--deep);border:1px solid var(--moon);box-shadow:0 12px 40px #000c}
+.ppop.docked{position:fixed;left:8px!important;right:8px;bottom:max(8px,env(safe-area-inset-bottom));top:auto!important;width:auto!important}
+.ppop::before{content:"";position:absolute;left:calc(var(--ax,50%) - 8px);width:14px;height:14px;background:var(--deep);border:1px solid var(--moon);transform:rotate(45deg)}
+.ppop.below::before{top:-8px;border-right:0;border-bottom:0}.ppop.above::before{bottom:-8px;border-left:0;border-top:0}.ppop.docked::before{display:none}
+.ppop .ppophead{display:flex;align-items:center;gap:8px}.ppop .ppophead h2{flex:1;margin:0;font-size:18px}
+.ppophead .ib.sm{width:36px;min-height:36px;flex:none}
+.coach .ppophead .ib.sm{display:none}
+.ppop p.muted{margin:6px 0}.ppop .hint{display:none}
+.ppop .chips{margin:8px 0}
+.ppop .go{margin-top:8px}.ppop .go button{flex:1}
+.ppop .chips.row .chip{min-height:44px}
+.ppop .go{display:flex}.ppop .go button{flex:1 1 0}
+.ppop .pophead button.ib.sm{flex:0 0 36px;width:36px;max-width:36px;padding:0}
 </style>
 
 <main class="wrap">

@@ -511,7 +511,7 @@ function pickerHTML(S, viewer, sel){
   if (sel?.type === 'card') {
     const slot = S.hands[viewer].indexOf(sel.order) + 1;
     const full = S.clueTokens >= S.config.maxClueTokens;
-    return `<h2>Your slot ${slot}</h2><p class="muted">${esc(knowText(S, sel.order))}</p>
+    return `<div class="pophead"><h2>Your slot ${slot}</h2><button class="ib sm" data-act="cancel" aria-label="Close">×</button></div><p class="muted">${esc(knowText(S, sel.order))}</p>
       <div class="go"><button data-act="play">Play it</button><button class="alt" data-act="discard" ${full ? 'disabled' : ''}>Discard it</button><button class="alt" data-act="cancel">Cancel</button></div>
       ${full ? '<p class="muted">You can’t discard with all 8 clues available.</p>' : ''}`;
   }
@@ -526,8 +526,8 @@ function pickerHTML(S, viewer, sel){
   const name = sel.clue ? H.clueName(sel.clue) : '';
   const rb = S.config.rainbowSuits.length ? ' Rainbow cards (jellyfish) are touched by every colour clue.'
     : S.config.suits.includes('rainbow') ? ' Rainbow (the jellyfish) is its own colour, and every rainbow card is unique.' : '';
-  return `<h2>Clue P${t}</h2>
-    <p class="muted">${none ? 'No clue tokens left.' : sel.clue ? `${esc(name[0].toUpperCase() + name.slice(1))} touches slot${touched.length > 1 ? 's' : ''} ${touched.join(', ')}.` : 'Name a colour or a number. Options that touch nothing are greyed out.' + rb}</p>
+  return `<div class="pophead"><h2>Clue P${t}</h2><button class="ib sm" data-act="cancel" aria-label="Close">×</button></div>
+    <p class="muted">${none ? 'No clue tokens left.' : sel.clue ? `${esc(name[0].toUpperCase() + name.slice(1))} touches slot${touched.length > 1 ? 's' : ''} ${touched.join(', ')}.` : `Pick a colour or a number.<span class="hint"> Options that touch nothing are greyed out.${rb}</span>`}</p>
     <div class="chips row" style="--n:${H.clueableSuits(S.config).length}">${H.clueableSuits(S.config).map(s => chip({kind:'suit', suit:s})).join('')}</div>
     <div class="chips row" style="--n:5">${[1,2,3,4,5].map(r => chip({kind:'rank', rank:r})).join('')}</div>
     <div class="go"><button data-act="give" ${sel.clue ? '' : 'disabled'}>Give clue</button><button class="alt" data-act="cancel">Cancel</button></div>`;
@@ -541,6 +541,42 @@ function wirePicker(root, sel, onAction, onChange){
     if (act === 'give') return onAction({type:'clue', target: sel.target, clue: sel.clue});
   });
 }
+/** The move picker as a small pop-up next to the hand or card you tapped. Tap outside it, or ×, to back out. */
+let popCancel = null;
+function removePop(){ $('pickpop')?.remove(); popCancel = null; }
+function showPop(S, viewer, sel, onAction, onChange){
+  removePop();
+  const pop = document.createElement('div');
+  pop.id = 'pickpop'; pop.className = 'ppop'; pop.setAttribute('role', 'dialog');
+  pop.innerHTML = pickerHTML(S, viewer, sel);
+  pop.querySelector('[data-act=cancel]:not(.sm)')?.remove();
+  document.body.append(pop);
+  wirePicker(pop, sel, onAction, onChange);
+  popCancel = () => onAction(null);
+  pop.setAttribute('aria-label', pop.querySelector('h2')?.textContent || 'Move');
+  // Next to the hand (a clue) or the card (your own), below it if it fits, else above.
+  const stage = $('stage');
+  const anchor = sel.type === 'card' ? stage.querySelector(`.card[data-o="${sel.order}"]`)?.closest('.slot') || stage.querySelector(`.card[data-o="${sel.order}"]`)
+    : stage.querySelector(`[data-target="${sel.target}"]`)?.closest('.hand');
+  const r = anchor?.getBoundingClientRect(), w = Math.min(380, innerWidth - 16);
+  pop.style.width = w + 'px';
+  const h = pop.offsetHeight;
+  if (!r) { pop.classList.add('docked'); return; }
+  let left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+  let top = r.bottom + 8;
+  if (top + h > innerHeight - 8) top = r.top - h - 8;
+  if (top < 8) { pop.classList.add('docked'); return; }
+  pop.style.left = left + 'px'; pop.style.top = (top + scrollY) + 'px';
+  const ax = Math.max(16, Math.min(w - 16, r.left + r.width / 2 - left));
+  pop.style.setProperty('--ax', ax + 'px'); pop.classList.add(top > r.top ? 'below' : 'above');
+}
+// Tapping anywhere outside the pop-up backs out (tapping another hand or card switches to it).
+addEventListener('pointerdown', e => {
+  const pop = $('pickpop'); if (!pop || !popCancel) return;
+  if (pop.contains(e.target) || e.target.closest('[data-target],[data-card]')) return;
+  const f = popCancel; removePop(); f();
+}, true);
+addEventListener('resize', () => { if ($('pickpop')) render(); });
 function wireTable(onTarget, onCard){
   $('stage').querySelectorAll('[data-target]').forEach(b => b.onclick = () => onTarget(+b.dataset.target));
   $('stage').querySelectorAll('[data-card]').forEach(b => b.onclick = () => onCard(+b.dataset.card));
@@ -1081,7 +1117,8 @@ function renderPuzzle(){
   $('stage').innerHTML = tableHTML(S, P.viewer, {marks: marksFor(), canAct: !result, badge: result ? CAT[P.category] : 'Your move', minds: ps.minds ? mindsOf(S, P.viewer, !result) : null});
   wireTable(t => { if (!ps.result) { ps.sel = {type:'clue', target:t, clue:null}; ps.report = null; sheetMin = false; render(); } },
             o => { if (!ps.result) { ps.sel = {type:'card', order:o}; ps.report = null; sheetMin = false; render(); } });
-  sheet(!!(sel || result || ps.report));
+  sheet(!!(result || ps.report));
+  if (!sel || result || ps.report) removePop();
 
   if (ps.report) {
     c.innerHTML = `${head}${reportHTML(ps.report)}`;
@@ -1125,12 +1162,7 @@ function renderPuzzle(){
     wirePid(); wireNotes(P);
     return;
   }
-  if (sel) {
-    c.innerHTML = head + pickerHTML(S, P.viewer, sel);
-    wirePicker(c, sel, a => a ? answer(a) : (ps.sel = null, render()), render);
-    wirePid();
-    return;
-  }
+  if (sel) requestAnimationFrame(() => { if (ps?.sel === sel && !ps.result) showPop(S, P.viewer, sel, a => a ? (removePop(), answer(a)) : (ps.sel = null, removePop(), render()), render); });
   const lessonRule = ctx.kind === 'learn' ? `<details><summary>The rule</summary><ul>${lesson.L.rule.map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>` : '';
   c.innerHTML = `${head}<h2>What’s your move?</h2>
     <p class="muted">Tap one of your cards to play or discard it, or tap a teammate’s hand to give a clue.</p>
@@ -1654,13 +1686,10 @@ function renderPlay(){
   wireTable(t => { if (myTurn) { game.sel = {type:'clue', target:t, clue:null}; render(); } },
             o => { if (myTurn) { game.sel = {type:'card', order:o}; render(); } });
   const c = $('coach');
-  sheet(!!game.sel);
+  sheet(false);
   const lines = gameLog();
-  if (game.sel && myTurn) {
-    c.innerHTML = pickerHTML(S, 0, game.sel);
-    wirePicker(c, game.sel, a => a ? playMove(a) : (game.sel = null, render()), render);
-    return;
-  }
+  if (game.sel && myTurn) { const sel = game.sel; requestAnimationFrame(() => { if (game?.sel === sel) showPop(S, 0, sel, a => a ? (removePop(), playMove(a)) : (game.sel = null, removePop(), render()), render); }); }
+  else removePop();
   const hz = humanizer(0);
   const fb = game.feedback;
   const fbHTML = fb ? `<div class="move ${fb.verdict === 'correct' ? 'best' : 'yours'}"><b>Your last move: ${VERDICT[fb.verdict]}</b>${hz(fb.chosen.reason)}${fb.verdict !== 'correct' ? `<br><span class="muted">Best was ${hz(H.describeAction(fb.before, fb.best.action)).replace(/^./, x => x.toLowerCase())}: ${hz(fb.best.reason)}</span>
@@ -1742,6 +1771,7 @@ function renderNav(){
 let sheetMin = false;
 function render(){
   if (!all.length) return;
+  if (!(ps?.sel && !ps.result && (mode === 'puzzles' || ps.ctx.kind === mode)) && !(mode === 'play' && game?.sel)) removePop();
   $('coach').classList.remove('tlmode'); document.body.classList.remove('tlview');
   renderScreen();
   addHandle();
@@ -1833,6 +1863,7 @@ addEventListener('keydown', e => {
   if (e.target.closest('textarea,input,select')) return;
   if (mode === 'puzzles' && ps && !ps.sel && !ps.tl && !activeTL()) { if (e.key === 'ArrowRight') openPuzzle(ps.list, ps.idx + 1, ps.ctx); if (e.key === 'ArrowLeft') openPuzzle(ps.list, ps.idx - 1, ps.ctx); }
   if (e.key === 'Escape' && !$('pop').hidden) return closeHistory();
+  if (e.key === 'Escape' && popCancel) { const f = popCancel; removePop(); return f(); }
   if (e.key === 'Escape' && sheetOn) return closeNoteSheet();
   if (e.key === 'Escape') { if (activeTL()) return timelineControl('close'); if (ps) { ps.sel = null; ps.report = null; } if (game) game.sel = null; render(); }
   if ((e.key === 'n' || e.key === 'N') && ps && (mode === 'puzzles' || ps.ctx.kind === mode)) { e.preventDefault(); return openNoteSheet(!!activeTL() && !atPuzzle()); }
