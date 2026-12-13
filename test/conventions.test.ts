@@ -861,3 +861,11 @@ test('endgame: a second copy redistributes the play when the clued holder has an
   assert.equal(actionKey(top.action), actionKey(acts[55]));
   assert.match(top.reason, /spreads the plays/);
 });
+
+test('4p seed 402 turn 1: the next player\'s playable chop comes before a clue that can wait', () => {
+  const g = createGame({ numPlayers: 4, seed: 402 });
+  const best = recommend(g)[0]!;
+  assert.equal(best.action.type, 'clue');
+  assert.equal((best.action as { target: number }).target, 1);
+  assert.match(best.reason, /can wait: the players before them see it too/);
+});

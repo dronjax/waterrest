@@ -3709,6 +3709,22 @@ export function recommend(state: GameState): ScoredMove[] {
     const owed = moves.find((m) => m.kind === 'bridge' && m.score >= 95);
     if (owed) for (const m of moves) if (m !== owed && m.score >= owed.score) m.score = owed.score - 1;
   }
+  // Now-or-never first: the next player is about to discard a playable card only I can warn them
+  // about. A play clue to someone further on can wait: the players in between see it too and can
+  // give it, while you can't see your own hand to know they'll have anything else to do
+  // (Jordan, 4p seed 402 turn 1: blue to P1 before 1 to P3).
+  if (!OFF.has('nowfirst') && LOOKAHEAD_DEPTH === 0) {
+    moves.sort((x, y) => y.score - x.score);
+    const top = moves[0];
+    const nx = (me + 1) % n;
+    if (top && top.action.type === 'clue' && top.action.target !== nx && top.kind === 'play-clue' && top.score < 93) {
+      const now = moves.find((x) => x.action.type === 'clue' && x.action.target === nx && /otherwise they'd discard it next/.test(x.reason) && x.score >= top.score - 10);
+      if (now) {
+        now.score = top.score + 1;
+        now.reason += ` ${clueName(top.action.clue)} to ${playerName(top.action.target)} can wait: the players before them see it too.`;
+      }
+    }
+  }
   // Spending the last clue: play the next turn forward. If the next player is then left with
   // nothing better than throwing away a last copy, a save beats the clue I was going to give
   // (benchmarks: most lost last copies go this way, e.g. standard 3p seed 5015 move 17).
