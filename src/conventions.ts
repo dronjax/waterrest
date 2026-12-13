@@ -917,7 +917,10 @@ function gentlemanCards(state: GameState): Set<number> {
     if (u === null || !isPlayable(state, u)) continue;
     for (let q = 0; q < state.config.numPlayers; q++) {
       if (q === VIEWER) continue;
-      for (const x of state.hands[q]!) if (!state.knowledge[x]!.clued && sameId(state.cards[x]!, u)) out.add(x);
+      // Only their newest unclued card then: that's the card they'll blind-play. A copy further
+      // back isn't on its way; their newest will be played as it instead (3p seed 5010 turn 21).
+      const newest = OFF.has('gdnewest') ? null : handAt(state, i, q).find((x) => !state.knowledge[x]!.clued && !state.history.slice(0, i).some((e) => e.type === 'clue' && e.touched.includes(x)));
+      for (const x of state.hands[q]!) if (!state.knowledge[x]!.clued && sameId(state.cards[x]!, u) && (newest === null || x === newest)) out.add(x);
     }
   }
   return out;
@@ -3709,6 +3712,29 @@ export function recommend(state: GameState): ScoredMove[] {
     const owed = moves.find((m) => m.kind === 'bridge' && m.score >= 95);
     if (owed) for (const m of moves) if (m !== owed && m.score >= owed.score) m.score = owed.score - 1;
   }
+  // Two seats on, a last copy is about to go and nobody holds a clue: give the player in between
+  // one to save it with. Throw away a card I know isn't needed (known trash, or a card I know
+  // exactly whose other copy is in someone's hand) instead of playing (Jordan, 3p seed 5010 turn 21:
+  // P2 discards its clued blue 4, P1 holds the other, and P0 clues blue to P1: blue 4 plus the blue 5).
+  // Three players only: with more, the extra seats find other ways, and benchmarks drop in 5p rainbow.
+  if (!OFF.has('savechain') && LOOKAHEAD_DEPTH === 0 && state.clueTokens === 0 && n === 3) {
+    const nn = (me + 2) % n;
+    const c = chopOf(state, nn);
+    if (c !== null && isCritical(state, state.cards[c]!) && !isTrash(state, state.cards[c]!) &&
+        !chopIsProtected(state, nn) && !screamedChop(state, nn) && !hasKnownPlay(nn)) {
+      for (const m of moves) {
+        if (m.action.type !== 'discard') continue;
+        const info = mine.get(m.action.cardOrder)!;
+        const exact = info.cands.length === 1 ? info.cands[0]!.id : null;
+        const spare = info.allTrash || (exact !== null && !isCritical(state, exact) &&
+          state.hands.some((h, q) => q !== me && h.some((x) => sameId(state.cards[x]!, exact))));
+        if (!spare) continue;
+        m.score = Math.max(m.score, info.allTrash ? 89 : 88);
+        m.reason += ` With no clues, nobody can save the ${cardName(state.cards[c]!)} on ${playerName(nn)}'s chop: this gives ${playerName((me + 1) % n)} the clue to do it` +
+          (info.allTrash ? '.' : `, and the other ${cardName(exact!)} is still in play.`);
+      }
+    }
+  }
   // Now-or-never first: the next player is about to discard a playable card only I can warn them
   // about. A play clue to someone further on can wait: the players in between see it too and can
   // give it, while you can't see your own hand to know they'll have anything else to do
@@ -3722,6 +3748,33 @@ export function recommend(state: GameState): ScoredMove[] {
       if (now) {
         now.score = top.score + 1;
         now.reason += ` ${clueName(top.action.clue)} to ${playerName(top.action.target)} can wait: the players before them see it too.`;
+      }
+    }
+  }
+  // Play the next turn forward: if my move leaves the next player making a misplay I can see,
+  // the best move that doesn't wins (3p seed 5010 turn 22: 5 to P1 saves the blue 5 but P1 then
+  // blind-plays its newest card for the gentleman's discard; blue to P1 saves it and shows the blue 4).
+  if (!OFF.has('nextstrike') && LOOKAHEAD_DEPTH === 0 && n >= 3 && state.drawPile.length > 0) {
+    moves.sort((x, y) => y.score - x.score);
+    const nx = (me + 1) % n;
+    const strikes = (m: ScoredMove): boolean => {
+      LOOKAHEAD_DEPTH++;
+      const prevV = VIEWER, prevC = COMMITTED;
+      try {
+        const after = applyAction(state, m.action);
+        if (after.status !== 'ongoing' || after.currentPlayer !== nx) return false;
+        const r = recommend(after)[0];
+        // A blind play only: a clued misread is the fix rules' job, and changing my move just moves
+        // it to another turn (5p rainbow seed 336).
+        return !!r && r.action.type === 'play' && !isPlayable(after, after.cards[r.action.cardOrder]!) && !after.knowledge[r.action.cardOrder]!.clued;
+      } finally { LOOKAHEAD_DEPTH--; VIEWER = prevV; COMMITTED = prevC; }
+    };
+    const top = moves[0];
+    if (top && top.action.type !== 'play' && strikes(top)) {
+      const alt = moves.slice(1, 8).find((x) => x.score > 40 && x.score >= top.score - 30 && x.action.type !== 'play' && !strikes(x));
+      if (alt) {
+        alt.score = top.score + 1;
+        alt.reason += ` ${top.action.type === 'clue' ? `${clueName(top.action.clue)} to ${playerName(top.action.target)}` : 'The other move'} would leave ${playerName(nx)} misplaying next turn.`;
       }
     }
   }

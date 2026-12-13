@@ -869,3 +869,14 @@ test('4p seed 402 turn 1: the next player\'s playable chop comes before a clue t
   assert.equal((best.action as { target: number }).target, 1);
   assert.match(best.reason, /can wait: the players before them see it too/);
 });
+
+test('3p seed 5010 turns 21-22: discard the spare clued blue 4 so the next player can save the blue 5 (and show the blue 4)', () => {
+  let g = createGame({ numPlayers: 3, seed: 5010 });
+  while (g.history.length < 20) g = applyAction(g, recommend(g)[0]!.action);
+  const d = recommend(g)[0]!;
+  assert.equal(d.action.type, 'discard');
+  assert.match(d.reason, /nobody can save the blue 5 on player 1's chop/);
+  g = applyAction(g, d.action);
+  const c = recommend(g)[0]!;
+  assert.deepEqual(c.action, { type: 'clue', target: 1, clue: { kind: 'suit', suit: 'blue' } });
+});
