@@ -110,6 +110,8 @@ export function knowledgeCandidates(state, order, hidden) {
  */
 /** Experiment switches: WR_OFF=1,3 turns those fixes off (benchmarking only). */
 const OFF = new Set((globalThis.process?.env?.WR_OFF ?? '').split(','));
+/** Rules still being tried, off unless named in WR_ON. */
+const ON = new Set((globalThis.process?.env?.WR_ON ?? '').split(','));
 /** Which inference decided the last cardCandidates call (diagnostics only). */
 export const CAND_TAG = { v: '' };
 const GT_TRASH_OFF = { v: false };
@@ -436,7 +438,10 @@ function cardCandidatesInner(state, order, viewer, notes, hidden = [viewer]) {
         // The giver's own clued cards count when they know exactly what they are.
         const knownToHolder = (o) => (state.knowledge[o].possibleSuits.length === 1 && state.knowledge[o].possibleRanks.length === 1) ||
             // or they later played it as a known play
-            state.history.some((h) => h.type === 'play' && h.success && h.card.order === o);
+            // (but not a card they only knew as "a 1": then they couldn't tell it was this copy when
+            // they gave my clue, 4p seed 301 turn 3: P2 clues P3's green 1 while holding a clued 1)
+            state.history.some((h) => h.type === 'play' && h.success && h.card.order === o) &&
+                (OFF.has('gtgiver') || state.knowledge[o].possibleSuits.length === 1);
         const taken = [...holderOf].filter(([o, q]) => q !== owner && !hidden.includes(q) && (q !== giver || knownToHolder(o)) && o !== order &&
             firstTouch(o) >= 0 && firstTouch(o) < mine).map(([o]) => o);
         // A later clue on a copy elsewhere: its giver saw my clued card and wouldn't duplicate it
@@ -528,7 +533,17 @@ function cardCandidatesInner(state, order, viewer, notes, hidden = [viewer]) {
     // up is saying "that reading is wrong" (g2 move 33: P2 held its purple 2, so P0's leading
     // purple isn't the purple 3).
     const wrong = (id) => delayMessage(state, note, id);
-    const live = narrowed.filter((c) => options.some((a) => sameId(a, c.id)) && !wrong(c.id));
+    // The giver couldn't see their own hand: a copy they've played since may have been this very
+    // card's twin, so that identity, now dead, stays possible (4p seed 301: P2 clues P3's green 1
+    // while holding a clued 1 of its own, plays it, and P3's 1 is the dead copy).
+    const giverP = state.history[note.historyIndex]?.player;
+    const giverPlayed = (id) => !OFF.has('gtgiver') && state.history.slice(note.historyIndex + 1)
+        // 1s only: a clued 1 tells its holder nothing of its suit, where other clued cards usually come
+        // with a reading that pins them (g4: P1's clued 2 was read as the green 2).
+        .some((h) => h.type === 'play' && h.success && h.player === giverP && sameId(h.card, id) && id.rank === 1 &&
+        // A card they already held clued then: they knew they might be doubling it.
+        state.history.slice(0, note.historyIndex).some((e) => e.type === 'clue' && e.touched.includes(h.card.order)));
+    const live = narrowed.filter((c) => (options.some((a) => sameId(a, c.id)) || giverPlayed(c.id)) && !wrong(c.id));
     CAND_TAG.v = 'live';
     if (live.length > 0)
         return live;
@@ -2280,7 +2295,10 @@ export function recommend(state) {
     const playsUnlessIBridge = (p) => state.hands[p].some((o) => {
         const cands = cardCandidates(state, o, p, notes, [p, me]);
         return cands.some((c) => isPlayable(state, c.id)) &&
-            cands.every((c) => isPlayable(state, c.id) || onlyMyBridge(c.id, p));
+            cands.every((c) => isPlayable(state, c.id) || onlyMyBridge(c.id, p)) &&
+            // Same doubt as a known play: another clued copy they can see (seed 5003 turn 13: P1's yellow 2).
+            (OFF.has('dupdoubt2') || !cands.some((c) => state.hands.some((h, q) => q !== p && q !== me &&
+                h.some((x) => x !== o && state.knowledge[x].clued && sameId(state.cards[x], c.id)))));
     });
     /** Is this card already clued somewhere I can see (so cluing it again duplicates)? */
     /** Who already holds this card clued, if anyone I can see. */
@@ -3148,7 +3166,11 @@ export function recommend(state) {
             const dead = r.newlyTouched.find((o) => !isPlayable(state, state.cards[o]) ||
                 // Another copy is already clued, or touched by this same clue: one of them will strike.
                 alreadyClued(state.cards[o], o) >= 0 ||
-                r.newlyTouched.some((x) => x !== o && sameId(state.cards[x], state.cards[o])));
+                // Two copies of a playable 1 in this clue: the second one needs a fix later, best folded
+                // into a clue that also does something (Jordan, seed 5003 turn 1: 1 to P1 over red to P1).
+                // Opt-in (WR_ON=dup1) until the bot reliably gives that fix: without it, the second 1 strikes
+                // (4p seed 402) and benchmarks drop.
+                (!ON.has('dup1') || !isPlayable(state, state.cards[o])) && r.newlyTouched.some((x) => x !== o && sameId(state.cards[x], state.cards[o])));
             if (dead !== undefined) {
                 return { action: a, kind: 'bad-clue', score: -55,
                     reason: `${label} also touches the ${cardName(state.cards[dead])}. In the opening every 1 a 1 clue touches gets played: a strike.` };
@@ -3339,7 +3361,9 @@ export function recommend(state) {
                 score += 6;
                 why.push(`it's a second copy of ${playerName(holder)}'s clued ${focusName}, on purpose: they have another play first, so this spreads the plays and both get made before the game ends`);
             }
-            const extra = r.newlyTouched.filter((o) => o !== r.focus && isPlayable(state, state.cards[o])).length;
+            const extra = r.newlyTouched.filter((o, i) => o !== r.focus && isPlayable(state, state.cards[o]) &&
+                // A second copy of a card this clue already plays isn't another play.
+                !r.newlyTouched.some((x, j) => (x === r.focus || j < i) && x !== o && sameId(state.cards[x], state.cards[o]))).length;
             const junk = r.newlyTouched.filter((o) => o !== r.focus && isTrash(state, state.cards[o])).length;
             // Other touched cards that will become playable (a bridge, or the receiver's own clued cards) are worth a little too.
             const later = r.newlyTouched.filter((o) => {
@@ -3607,7 +3631,8 @@ export function recommend(state) {
                 }
                 if (!usesClue)
                     continue;
-                m.score = Math.max(m.score, 85);
+                // Known trash first: it gives the same clue back for nothing (seed 5001 move 41).
+                m.score = Math.max(m.score, m.kind === 'discard-trash' && !OFF.has('trashfirst') ? 86 : 85);
                 m.reason += ` With no clues, ${playerName(np)} would otherwise have to discard the ${cardName(state.cards[nc])} on their chop, the last copy; this gives them a clue to use instead.`;
             }
         }
@@ -3871,7 +3896,10 @@ export function recommend(state) {
                 const later = !OFF.has('defer') && between === 1 && !CHAIN_FOCUS.has(fixed) && state.clueTokens >= 1;
                 // A fix that also touches a duplicate leaves a card to clean up later: a cleaner fix wins ties.
                 const dupe = m.kind === 'duplicate-clue';
-                m.score = (later ? Math.max(m.score, 54) : 84) - (dupe ? 2 : 0);
+                // A fix that also gets something done beats a bare one (Jordan: a fix clue isn't worth it
+                // unless it gets something else).
+                const own = OFF.has('fixvalue') || m.kind === 'fill-in-clue' || dupe ? 0 : Math.min(10, Math.max(0, Math.round(m.score / 8)));
+                m.score = (later ? Math.max(m.score, 54) : 84 + own) - (dupe ? 2 : 0);
                 if (dupe || m.kind === 'fill-in-clue')
                     m.reason = dupe ? `${clueName(m.action.clue)} to ${playerName(t)} also touches a copy of a card they already hold clued.` : '';
                 m.kind = 'play-clue';
@@ -3888,6 +3916,49 @@ export function recommend(state) {
             for (const m of moves)
                 if (m !== owed && m.score >= owed.score)
                     m.score = owed.score - 1;
+    }
+    // Spending the last clue: play the next turn forward. If the next player is then left with
+    // nothing better than throwing away a last copy, a save beats the clue I was going to give
+    // (benchmarks: most lost last copies go this way, e.g. standard 3p seed 5015 move 17).
+    if (!OFF.has('lastcheck') && LOOKAHEAD_DEPTH === 0 && state.clueTokens === 1) {
+        const nx = (me + 1) % n;
+        moves.sort((x, y) => y.score - x.score);
+        const loses = (m) => {
+            LOOKAHEAD_DEPTH++;
+            const prevV = VIEWER, prevC = COMMITTED;
+            try {
+                const after = applyAction(state, m.action);
+                if (after.status !== 'ongoing')
+                    return null;
+                const r = recommend(after)[0];
+                if (!r || r.action.type !== 'discard')
+                    return null;
+                const card = after.cards[r.action.cardOrder];
+                return isCritical(after, card) && !isTrash(after, card) ? r.action.cardOrder : null;
+            }
+            finally {
+                LOOKAHEAD_DEPTH--;
+                VIEWER = prevV;
+                COMMITTED = prevC;
+            }
+        };
+        for (let i = 0; i < Math.min(3, moves.length); i++) {
+            const m = moves[i];
+            if (m.action.type !== 'clue' || m.kind === 'save')
+                break;
+            const lost = loses(m);
+            if (lost === null)
+                break;
+            // The best move that doesn't leave them that discard: a save, or a clue that also covers it
+            // (seed 5001 move 40: the purple clue plays the purple 5 off their chop).
+            const save = moves.slice(i + 1, i + 6).find((x) => x.score > 40 && (x.action.type === 'clue' || x.action.type === 'play') && loses(x) === null);
+            if (!save)
+                break;
+            if (save.score <= m.score)
+                save.score = m.score + 1;
+            save.reason += ` ${m.action.type === 'clue' ? `It's the last clue: ${clueName(m.action.clue)} to ${playerName(m.action.target)} instead` : 'The alternative'} leaves ${playerName(nx)} nothing better than discarding the ${cardName(state.cards[lost])}.`;
+            break;
+        }
     }
     return moves.sort((x, y) => y.score - x.score);
 }
