@@ -2871,7 +2871,13 @@ export function recommend(state: GameState): ScoredMove[] {
       if (misTell) {
         return { action: a, kind: 'bad-clue', score: -30, reason: `${who} would read it as trash, and that tells the holder of the ${cardName(tellAfter!)} to blind-play their newest card, which isn't it.` };
       }
-      if (allTrash && distance === 1 && tc !== null && !r.newlyTouched.includes(tc) && !hasKnownPlay(t) && !chopIsProtected(state, t) &&
+      // Not when they already hold a card they know is trash: they'd throw that before their chop
+      // anyway (3p seed 5020 turn 26: P2 already knew its two purples were dead).
+      const knowsTrash = !OFF.has('hastrash') && state.hands[t]!.some((o) => {
+        const c = knowledgeCandidates(state, o, [t]);
+        return c.length > 0 && c.every((x) => isTrash(state, x.id));
+      });
+      if (allTrash && !knowsTrash && distance === 1 && tc !== null && !r.newlyTouched.includes(tc) && !hasKnownPlay(t) && !chopIsProtected(state, t) &&
           (isCritical(state, state.cards[tc]!) || exposedChop(state, t)) && !isTrash(state, state.cards[tc]!)) {
         return {
           action: a,

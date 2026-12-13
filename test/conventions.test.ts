@@ -880,3 +880,9 @@ test('3p seed 5010 turns 21-22: discard the spare clued blue 4 so the next playe
   const c = recommend(g)[0]!;
   assert.deepEqual(c.action, { type: 'clue', target: 1, clue: { kind: 'suit', suit: 'blue' } });
 });
+
+test('3p seed 5020 turn 26: no trash clue for someone who already knows they hold trash', () => {
+  let g = createGame({ numPlayers: 3, seed: 5020 });
+  while (g.history.length < 25) g = applyAction(g, recommend(g)[0]!.action);
+  assert.notEqual(recommend(g)[0]!.kind, 'trash-clue');
+});
