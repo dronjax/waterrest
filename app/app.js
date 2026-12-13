@@ -209,9 +209,76 @@ function wireNotes(P){
   document.querySelectorAll('[data-notes]').forEach(a => a.onclick = () => { scrollToNotes = true; });
   const t = $('noteText'); if (!t) return;
   let timer = null;
-  t.oninput = () => { clearTimeout(timer); timer = setTimeout(() => { setNote(P, t.value); $('noteSaved').textContent = t.value.trim() ? 'Saved.' : 'Note removed.'; $('noteCount').textContent = noteCount(); }, 300); };
+  t.oninput = () => { clearTimeout(timer); timer = setTimeout(() => { setNote(P, t.value); $('noteSaved').textContent = t.value.trim() ? 'Saved.' : 'Note removed.'; $('noteCount').textContent = noteCount(); const sh = $('sheetText'); if (sh) sh.value = t.value; }, 300); };
   t.onblur = () => { clearTimeout(timer); setNote(P, t.value); };
 }
+
+// The note panel: a small floating sheet you can keep open while stepping through the history, to
+// note a move as you see it. It edits the same note as the box under the puzzle.
+const NOTE_TAGS = ['Answer looks wrong', 'Another move is as good', 'Unclear or ambiguous', 'Too easy', 'Good puzzle', 'Reason text is off'];
+let sheetOn = false;
+/** The move the timeline shows now, as plain text for a note: "Move 23 (P2 clues red to P0)". */
+function noteMoveRef(){
+  const T = ps?.tl;
+  if (!T || T.kind !== 'puzzle') return 'Puzzle position';
+  if (T.k === T.start && !ps.result) return 'Puzzle position';
+  if (T.k === 0) return 'The deal';
+  return `Move ${T.k} (${plainHz(T.viewer)(T.lines[T.k - 1])})`;
+}
+function openNoteSheet(addMove){
+  if (!ps) return;
+  sheetOn = true; updateNoteSheet();
+  if (addMove) noteAppend(`${noteMoveRef()}: `);
+  else { const t = $('sheetText'); t?.focus(); t?.setSelectionRange(t.value.length, t.value.length); }
+}
+function closeNoteSheet(){ sheetOn = false; $('notesheet')?.remove(); }
+/** Adds text on a line of its own at the end of the note, saves, and puts the cursor after it. */
+function noteAppend(text){
+  const t = $('sheetText'); if (!t || !ps) return;
+  $('notesheet')?.classList.remove('folded');
+  const v = t.value.replace(/\s+$/, '');
+  t.value = (v ? v + '\n' : '') + text;
+  saveSheet(); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
+}
+function saveSheet(){
+  const t = $('sheetText'); if (!t || !ps) return;
+  setNote(ps.P, t.value);
+  const box = $('noteText'); if (box && box !== t) box.value = t.value;
+  const st = $('sheetSaved'); if (st) st.textContent = t.value.trim() ? 'Saved' : 'Empty';
+  const nc = $('noteCount'); if (nc) nc.textContent = noteCount();
+  const sc = $('sheetCount'); if (sc) sc.textContent = noteCount();
+  document.querySelectorAll('[data-note]').forEach(b => b.classList.toggle('noted', !!noteOf(ps.P.id)));
+}
+/** Draws or refreshes the panel (after any redraw or move step) so it follows the timeline. */
+function updateNoteSheet(){
+  let el = $('notesheet');
+  if (!sheetOn || !ps || !(mode === 'puzzles' || ps.ctx.kind === mode)) { el?.remove(); if (!ps) sheetOn = false; return; }
+  const ref = noteMoveRef();
+  if (el && el.dataset.pid === ps.P.id) { const b = $('sheetMove'); if (b) b.innerHTML = `＋ ${esc(ref)}`; return; }
+  el?.remove();
+  el = document.createElement('section');
+  el.id = 'notesheet'; el.dataset.pid = ps.P.id; el.setAttribute('aria-label', 'Note on this puzzle');
+  el.innerHTML = `<div class="shead"><b>✎ ${esc(ps.P.code)}</b><span class="muted small" id="sheetSaved">${noteOf(ps.P.id) ? 'Saved' : 'Saved as you type'}</span>
+      <button class="ib sm" id="sheetFold" aria-label="Fold the note" aria-expanded="true">▴</button><button class="ib sm" id="sheetClose" aria-label="Close the note">×</button></div>
+    <button class="nchip mv" id="sheetMove" title="Add the move on screen to the note">＋ ${esc(ref)}</button>
+    <div class="tags">${NOTE_TAGS.map(t => `<button class="nchip" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <textarea id="sheetText" rows="3" placeholder="Step through the history and tap ＋ to note the move you're on.">${esc(noteOf(ps.P.id)?.text ?? '')}</textarea>
+    <p class="muted small foot">Puzzles noted: <span id="sheetCount">${noteCount()}</span> · <a href="#progress" class="link" data-notes>export all</a></p>`;
+  document.body.append(el);
+  const t = $('sheetText'); let timer = null;
+  // Folded, it's one line: the ＋ button stays, so you can step through moves with the board in view.
+  const fold = (on) => { el.classList.toggle('folded', on); $('sheetFold').textContent = on ? '▾' : '▴'; $('sheetFold').setAttribute('aria-expanded', String(!on)); };
+  $('sheetFold').onclick = () => fold(!el.classList.contains('folded'));
+  t.oninput = () => { clearTimeout(timer); timer = setTimeout(saveSheet, 250); };
+  t.onblur = () => { clearTimeout(timer); saveSheet(); if (innerWidth < 900) setTimeout(() => { if (!el.contains(document.activeElement)) fold(true); }, 150); };
+  t.onfocus = () => fold(false);
+  $('sheetClose').onclick = closeNoteSheet;
+  $('sheetMove').onclick = () => noteAppend(`${noteMoveRef()}: `);
+  el.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => noteAppend(`${b.dataset.tag}. `));
+  el.querySelectorAll('[data-notes]').forEach(a => a.onclick = () => { scrollToNotes = true; closeNoteSheet(); });
+}
+const noteBtn = (label) => `<button class="ib${ps && noteOf(ps.P.id) ? ' noted' : ''}" data-note aria-label="${label}" title="${label}">✎</button>`;
+function wireNoteBtns(root){ root.querySelectorAll('[data-note]').forEach(b => b.onclick = () => openNoteSheet(!!activeTL() && !atPuzzle())); }
 
 const solvedCount = () => Object.values(prog.done).filter(v => v === 'correct').length;
 const ratingOf = P => puzzleRatings.get(P.id) ?? {r: H.baseRating(P.difficulty), n: 0};
@@ -614,7 +681,7 @@ function histStripHTML(){
   return `<div class="hstrip">
       <button class="ib big" data-h="prev" aria-label="Step back through the moves">‹</button>
       <div class="htext"><small>History · move ${N} of ${N}<span class="hint"> · ‹ steps back</span></small><b>${hz(T.lines[N - 1])}</b>${whyHTML(T, N - 1)}</div>
-      <button class="ib" data-h="watch" aria-label="Watch the game from the deal" title="Watch from the deal">▶</button>
+      <button class="ib" data-h="watch" aria-label="Watch the game from the deal" title="Watch from the deal">▶</button>${noteBtn('Note on this puzzle (N)')}
     </div>`;
 }
 /** On phones the history strip is pinned to the bottom of the screen, next to the table: no scrolling. */
@@ -628,8 +695,8 @@ function updateHbar(){
   bar.hidden = false;
   bar.innerHTML = `<button class="ib big" data-h="prev" aria-label="Step back through the moves">‹</button>
     <button class="htext" data-h="prev" aria-label="Step back"><small>Move ${N} of ${N} · last move</small><b>${hz(T.lines[N - 1])}</b></button>
-    <button class="ib" data-h="watch" aria-label="Watch the game from the deal">▶</button>`;
-  wireStrip(bar);
+    <button class="ib" data-h="watch" aria-label="Watch the game from the deal">▶</button>${noteBtn('Note on this puzzle')}`;
+  wireStrip(bar); wireNoteBtns(bar);
 }
 function wireStrip(root){
   root.querySelectorAll('[data-h=prev],[data-h=watch]').forEach(b => b.onclick = () => b.dataset.h === 'prev' ? timelineControl('prev') : openTimeline(0, true));
@@ -703,10 +770,11 @@ function timelineBar(){
         <button class="ib main" data-t="auto" aria-label="${T.timer ? 'Pause' : 'Play'}">${T.timer ? '❚❚' : '▶'}</button>
         <button class="ib" data-t="start" aria-label="${jump}">⤓</button>
         <button class="ib" data-t="list" aria-label="All moves and the discard pile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4" cy="6" r="1.4" fill="currentColor"/><circle cx="4" cy="12" r="1.4" fill="currentColor"/><circle cx="4" cy="18" r="1.4" fill="currentColor"/></svg></button>
+        ${T.kind === 'puzzle' ? noteBtn('Note this move') : ''}
         <button class="ib" data-t="close" aria-label="Close the timeline">×</button>
       </div>${tlTogglesHTML(true)}</div>`;
   const c = $('coach');
-  wireTlToggles(c);
+  wireTlToggles(c); wireNoteBtns(c);
   // The reason is clamped to two lines on a phone; tap it to read it all.
   c.querySelectorAll('.tlwhy').forEach(w => w.onclick = () => w.classList.toggle('full'));
   c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => b.dataset.t === 'list' ? openHistory() : timelineControl(b.dataset.t));
@@ -723,12 +791,12 @@ function timelineCoach(head){
     <div class="tlbar flat">
       <div class="tlnav"><button class="ib big" data-t="prev" aria-label="Previous move">‹</button><div class="tltext"><b id="tlMove"></b><small id="tlText"></small></div><button class="ib big" data-t="next" aria-label="Next move">›</button></div>
       <input type="range" id="tlRange" min="0" max="${N}" step="1" aria-label="Move number">
-      <div class="tlbtns"><button class="ib main" data-t="auto" aria-label="Play">▶</button><button class="ib" data-t="start" aria-label="${T.kind === 'puzzle' ? 'Jump to the puzzle position' : 'Jump to now'}">⤓</button></div>
+      <div class="tlbtns"><button class="ib main" data-t="auto" aria-label="Play">▶</button><button class="ib" data-t="start" aria-label="${T.kind === 'puzzle' ? 'Jump to the puzzle position' : 'Jump to now'}">⤓</button>${T.kind === 'puzzle' ? noteBtn('Note this move (N)') : ''}</div>
     </div>${tlTogglesHTML()}
     <ol class="log tl"><li><button class="tlmove" data-k="0">0. The deal</button></li>${items}</ol>
     <div class="go"><button class="alt" data-t="close">${closeText}</button></div>`;
   const c = $('coach');
-  wireTlToggles(c);
+  wireTlToggles(c); wireNoteBtns(c);
   c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => timelineControl(b.dataset.t));
   c.querySelectorAll('[data-k]').forEach(b => b.onclick = () => timelineControl('seek', +b.dataset.k));
   $('tlRange').oninput = e => timelineControl('seek', +e.target.value);
@@ -785,6 +853,7 @@ function timelineRefresh(from){
   timelineStage();
   if (phone()) timelineBar(); else timelineCoachState();
   updateFab();
+  updateNoteSheet();
   if (from != null && from === T.k - 1) animateMove(T.states[from], T.states[T.k], rects);
   else document.querySelectorAll('.ghost').forEach(g => g.remove());
 }
@@ -1026,7 +1095,7 @@ function renderPuzzle(){
     ${lessonRule}${contextHTML(S, P.viewer, ps.log, true, true)}${notesBoxHTML(P)}`;
   c.querySelectorAll('[data-x]').forEach(b => b.onclick = () => resultAction(b.dataset.x));
   const w = c.querySelector('[data-h="why"]'); if (w) w.onclick = () => { setTlPref('why'); render(); };
-  wireStrip(c);
+  wireStrip(c); wireNoteBtns(c);
   wirePid(); wireNotes(P);
 }
 
@@ -1615,6 +1684,7 @@ function render(){
   addHandle();
   updateFab();
   updateHbar();
+  updateNoteSheet();
 }
 /** On phones an open panel gets a handle to shrink it out of the way, and to bring it back. */
 function addHandle(){
@@ -1694,7 +1764,9 @@ addEventListener('keydown', e => {
   if (e.target.closest('textarea,input,select')) return;
   if (mode === 'puzzles' && ps && !ps.sel && !ps.tl && !activeTL()) { if (e.key === 'ArrowRight') openPuzzle(ps.list, ps.idx + 1, ps.ctx); if (e.key === 'ArrowLeft') openPuzzle(ps.list, ps.idx - 1, ps.ctx); }
   if (e.key === 'Escape' && !$('pop').hidden) return closeHistory();
+  if (e.key === 'Escape' && sheetOn) return closeNoteSheet();
   if (e.key === 'Escape') { if (activeTL()) return timelineControl('close'); if (ps) { ps.sel = null; ps.report = null; } if (game) game.sel = null; render(); }
+  if ((e.key === 'n' || e.key === 'N') && ps && (mode === 'puzzles' || ps.ctx.kind === mode)) { e.preventDefault(); return openNoteSheet(!!activeTL() && !atPuzzle()); }
   if (activeTL()) { if (e.key === 'ArrowRight') { e.preventDefault(); timelineControl('next'); } if (e.key === 'ArrowLeft') { e.preventDefault(); timelineControl('prev'); } }
 });
 

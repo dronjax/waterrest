@@ -36,6 +36,20 @@ button{cursor:pointer}
 .actbar{position:sticky;bottom:calc(-1 * max(16px,env(safe-area-inset-bottom)));display:flex;gap:8px;margin:10px -18px -16px;padding:10px 18px max(12px,env(safe-area-inset-bottom));background:var(--deep);border-top:1px solid var(--edge);z-index:2}
 .go.actbar{flex-wrap:nowrap;gap:6px}.go.actbar button{flex:1 1 auto;min-width:0;padding:0 10px;font-size:15px;min-height:44px;white-space:nowrap}.go.actbar button:first-child{flex:1.4 1 auto}
 #players{flex:0 1 auto}@media(max-width:600px){.nav #filter{flex:1 1 0}.nav #players{flex:0 1 118px;padding:0 8px}}
+
+#notesheet{position:fixed;z-index:9;right:16px;bottom:16px;width:min(380px,calc(100vw - 32px));padding:8px 10px;border-radius:14px;background:var(--deep);border:1px solid var(--moon);box-shadow:0 10px 34px #000c;display:grid;gap:6px}
+#notesheet .shead{display:flex;align-items:center;gap:6px}#notesheet .shead b{flex:1;font-size:14px}#notesheet .ib.sm{flex:none;width:34px;min-height:32px;padding:0;font-size:15px}
+#notesheet textarea{min-height:72px;font-size:16px;margin:0}
+#notesheet .tags{display:flex;flex-wrap:wrap;gap:5px}
+#notesheet .nchip{font:inherit;font-size:12.5px;line-height:1.2;padding:5px 10px;border-radius:99px;border:1px solid var(--edge);background:#ffffff0d;color:inherit;cursor:pointer;white-space:nowrap}
+#notesheet .nchip:hover{border-color:var(--moon)}
+#notesheet .nchip.mv{justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;border-color:#ff9d4a;color:#ffc58f;font-weight:700}
+#notesheet p{margin:0}
+#notesheet.folded .tags,#notesheet.folded textarea,#notesheet.folded .foot{display:none}
+#notesheet.folded{grid-template-columns:minmax(0,1fr) auto auto;align-items:center}#notesheet.folded #sheetFold{grid-column:2;grid-row:1}#notesheet.folded #sheetClose{grid-column:3;grid-row:1}#notesheet.folded .shead{display:contents}#notesheet.folded .shead b,#notesheet.folded #sheetSaved{display:none}
+#notesheet.folded #sheetMove{grid-column:1;grid-row:1}
+.ib.noted{color:#ffc58f;border-color:#ff9d4a}
+@media(max-width:899px){#notesheet{top:max(8px,env(safe-area-inset-top));bottom:auto;left:8px;right:8px;width:auto}}
 </style>
 <style>
 /* Search, notes, reasons in the timeline */
@@ -52,8 +66,8 @@ details.notes textarea{margin-top:6px;min-height:72px}
 .tlwhy{display:block;margin-top:3px;font-size:13px;font-weight:500;color:var(--dim)}
 .tlwhy b{color:var(--moon);font-weight:700}
 .tl .tlmove .tlwhy{margin-left:1.4em;text-align:left}.tl .tlmove.cur .tlwhy{color:#24485a}.tl .tlmove.cur .tlwhy b{color:#0b2230}
-.hstrip{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;margin:10px 0 4px;padding:8px;border:1px solid var(--edge);border-radius:14px;background:#0b223088}.hstrip .ib{flex:none;width:46px}.hstrip .htext{min-width:0}.hstrip .htext small{display:block;color:var(--dim);font-size:12px}.hstrip .htext>b{display:block;font-size:15px}#fab[hidden]{display:none!important}
-#hbar{position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));z-index:7;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px;border-radius:16px;background:var(--deep);border:1px solid var(--moon);box-shadow:0 8px 30px #000b}
+.hstrip{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px;margin:10px 0 4px;padding:8px;border:1px solid var(--edge);border-radius:14px;background:#0b223088}.hstrip .ib{flex:none;width:46px}.hstrip .htext{min-width:0}.hstrip .htext small{display:block;color:var(--dim);font-size:12px}.hstrip .htext>b{display:block;font-size:15px}#fab[hidden]{display:none!important}
+#hbar{position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));z-index:7;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:6px;border-radius:16px;background:var(--deep);border:1px solid var(--moon);box-shadow:0 8px 30px #000b}
 #hbar[hidden]{display:none}#hbar .ib{flex:none;width:48px;min-height:44px}
 #hbar .htext{all:unset;cursor:pointer;min-width:0}#hbar .htext small{display:block;color:var(--dim);font-size:12px}#hbar .htext b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip{min-height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--edge);background:transparent;font-size:13px;font-weight:700;color:var(--dim)}.chip[aria-pressed=true]{border-color:var(--moon);color:var(--moon)}.coach .chip,.coach .chip[aria-pressed]{background:transparent;box-shadow:none}

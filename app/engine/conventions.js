@@ -256,7 +256,12 @@ function cardCandidatesInner(state, order, viewer, notes, hidden = [viewer]) {
     // What didn't happen: the player right before me had a clue to spend and didn't save my
     // chop, so my chop isn't a last copy (they'd have saved it).
     if (owner >= 0 && (owner === viewer || hidden.includes(owner)) && order === chopOf(state, owner) && notSavedByPrevious(state, owner, order)) {
-        const safe = base.filter((c) => !isCritical(state, c.id) || isTrash(state, c.id));
+        // Not a card that only became a last copy through their own move: they just threw away the
+        // other copy (blind to it), so when they chose, mine wasn't a last copy yet (3p seed 5018 turns
+        // 22-23: P0 discards a red 4, P1 then throws the other one off its chop).
+        const last = state.history[state.history.length - 1];
+        const justLost = !OFF.has('justlost') && last && last.type !== 'clue' && (last.type === 'discard' || !last.success) ? last.card : null;
+        const safe = base.filter((c) => !isCritical(state, c.id) || isTrash(state, c.id) || (justLost !== null && sameId(c.id, justLost)));
         // It only rules out last copies for discarding: it never turns an unclued card into a
         // known play (g2: P0's chop read as "only the green 2" and was the last rainbow 5).
         const makesPlay = safe.every((c) => isPlayable(state, c.id)) && !base.every((c) => isPlayable(state, c.id));
@@ -947,8 +952,11 @@ function gentlemanCards(state) {
         for (let q = 0; q < state.config.numPlayers; q++) {
             if (q === VIEWER)
                 continue;
+            // Only their newest unclued card then: that's the card they'll blind-play. A copy further
+            // back isn't on its way; their newest will be played as it instead (3p seed 5010 turn 21).
+            const newest = OFF.has('gdnewest') ? null : handAt(state, i, q).find((x) => !state.knowledge[x].clued && !state.history.slice(0, i).some((e) => e.type === 'clue' && e.touched.includes(x)));
             for (const x of state.hands[q])
-                if (!state.knowledge[x].clued && sameId(state.cards[x], u))
+                if (!state.knowledge[x].clued && sameId(state.cards[x], u) && (newest === null || x === newest))
                     out.add(x);
         }
     }
@@ -2975,7 +2983,13 @@ export function recommend(state) {
             if (misTell) {
                 return { action: a, kind: 'bad-clue', score: -30, reason: `${who} would read it as trash, and that tells the holder of the ${cardName(tellAfter)} to blind-play their newest card, which isn't it.` };
             }
-            if (allTrash && distance === 1 && tc !== null && !r.newlyTouched.includes(tc) && !hasKnownPlay(t) && !chopIsProtected(state, t) &&
+            // Not when they already hold a card they know is trash: they'd throw that before their chop
+            // anyway (3p seed 5020 turn 26: P2 already knew its two purples were dead).
+            const knowsTrash = !OFF.has('hastrash') && state.hands[t].some((o) => {
+                const c = knowledgeCandidates(state, o, [t]);
+                return c.length > 0 && c.every((x) => isTrash(state, x.id));
+            });
+            if (allTrash && !knowsTrash && distance === 1 && tc !== null && !r.newlyTouched.includes(tc) && !hasKnownPlay(t) && !chopIsProtected(state, t) &&
                 (isCritical(state, state.cards[tc]) || exposedChop(state, t)) && !isTrash(state, state.cards[tc])) {
                 return {
                     action: a,
@@ -3917,10 +3931,107 @@ export function recommend(state) {
                 if (m !== owed && m.score >= owed.score)
                     m.score = owed.score - 1;
     }
+    // Two seats on, a last copy is about to go and nobody holds a clue: give the player in between
+    // one to save it with. Throw away a card I know isn't needed (known trash, or a card I know
+    // exactly whose other copy is in someone's hand) instead of playing (Jordan, 3p seed 5010 turn 21:
+    // P2 discards its clued blue 4, P1 holds the other, and P0 clues blue to P1: blue 4 plus the blue 5).
+    // Three players only: with more, the extra seats find other ways, and benchmarks drop in 5p rainbow.
+    if (!OFF.has('savechain') && LOOKAHEAD_DEPTH === 0 && state.clueTokens === 0 && n === 3) {
+        const nn = (me + 2) % n;
+        const c = chopOf(state, nn);
+        if (c !== null && isCritical(state, state.cards[c]) && !isTrash(state, state.cards[c]) &&
+            !chopIsProtected(state, nn) && !screamedChop(state, nn) && !hasKnownPlay(nn)) {
+            for (const m of moves) {
+                if (m.action.type !== 'discard')
+                    continue;
+                const info = mine.get(m.action.cardOrder);
+                const exact = info.cands.length === 1 ? info.cands[0].id : null;
+                const spare = info.allTrash || (exact !== null && !isCritical(state, exact) &&
+                    state.hands.some((h, q) => q !== me && h.some((x) => sameId(state.cards[x], exact))));
+                if (!spare)
+                    continue;
+                m.score = Math.max(m.score, info.allTrash ? 89 : 88);
+                m.reason += ` With no clues, nobody can save the ${cardName(state.cards[c])} on ${playerName(nn)}'s chop: this gives ${playerName((me + 1) % n)} the clue to do it` +
+                    (info.allTrash ? '.' : `, and the other ${cardName(exact)} is still in play.`);
+            }
+        }
+    }
+    // Now-or-never first: the next player is about to discard a playable card only I can warn them
+    // about. A play clue to someone further on can wait: the players in between see it too and can
+    // give it, while you can't see your own hand to know they'll have anything else to do
+    // (Jordan, 4p seed 402 turn 1: blue to P1 before 1 to P3).
+    if (!OFF.has('nowfirst') && LOOKAHEAD_DEPTH === 0) {
+        moves.sort((x, y) => y.score - x.score);
+        const top = moves[0];
+        const nx = (me + 1) % n;
+        if (top && top.action.type === 'clue' && top.action.target !== nx && top.kind === 'play-clue' && top.score < 93) {
+            const now = moves.find((x) => x.action.type === 'clue' && x.action.target === nx && /otherwise they'd discard it next/.test(x.reason) && x.score >= top.score - 10);
+            if (now) {
+                now.score = top.score + 1;
+                now.reason += ` ${clueName(top.action.clue)} to ${playerName(top.action.target)} can wait: the players before them see it too.`;
+            }
+        }
+        // Same idea with a useful (not last-copy) card on their chop when they have nothing to play:
+        // with clues to spare they'd still throw it, and only I can stop that, while the clue further
+        // on keeps (Jordan, 3p seed 5037 turn 1: yellow to P1, playing the yellow 1 and keeping the
+        // yellow 2, before 1 to P2).
+        const c = chopOf(state, nx);
+        if (!OFF.has('nowchop') && top && top.action.type === 'clue' && top.action.target !== nx && top.kind === 'play-clue' && !/\bfix/.test(top.reason) &&
+            top.score <= 95 && state.clueTokens >= 5 && c !== null && !isTrash(state, state.cards[c]) && !hasKnownPlay(nx) &&
+            !chopIsProtected(state, nx) && !state.hands.some((h, q) => q !== nx && h.some((x) => state.knowledge[x].clued && sameId(state.cards[x], state.cards[c])))) {
+            const now = moves.find((x) => x.action.type === 'clue' && x.action.target === nx && x.kind === 'play-clue' &&
+                x.score >= top.score - 15 && clueTouches(state, nx, x.action.clue).includes(c));
+            if (now) {
+                now.score = top.score + 1;
+                now.reason += ` It keeps the ${cardName(state.cards[c])} off their chop, which only I can do now; ${clueName(top.action.clue)} to ${playerName(top.action.target)} can wait: the players before them see it too.`;
+            }
+        }
+    }
+    // Play the next turn forward: if my move leaves the next player making a misplay I can see,
+    // the best move that doesn't wins (3p seed 5010 turn 22: 5 to P1 saves the blue 5 but P1 then
+    // blind-plays its newest card for the gentleman's discard; blue to P1 saves it and shows the blue 4).
+    if (!OFF.has('nextstrike') && LOOKAHEAD_DEPTH === 0 && n >= 3 && state.drawPile.length > 0) {
+        moves.sort((x, y) => y.score - x.score);
+        const nx = (me + 1) % n;
+        const strikes = (m) => {
+            LOOKAHEAD_DEPTH++;
+            const prevV = VIEWER, prevC = COMMITTED;
+            try {
+                const after = applyAction(state, m.action);
+                if (after.status !== 'ongoing' || after.currentPlayer !== nx)
+                    return false;
+                const r = recommend(after)[0];
+                // A blind play only: a clued misread is the fix rules' job, and changing my move just moves
+                // it to another turn (5p rainbow seed 336).
+                return !!r && r.action.type === 'play' && !isPlayable(after, after.cards[r.action.cardOrder]) && !after.knowledge[r.action.cardOrder].clued;
+            }
+            finally {
+                LOOKAHEAD_DEPTH--;
+                VIEWER = prevV;
+                COMMITTED = prevC;
+            }
+        };
+        const top = moves[0];
+        if (top && top.action.type !== 'play' && strikes(top)) {
+            const alt = moves.slice(1, 8).find((x) => x.score > 40 && x.score >= top.score - 30 && x.action.type !== 'play' && !strikes(x));
+            if (alt) {
+                alt.score = top.score + 1;
+                alt.reason += ` ${top.action.type === 'clue' ? `${clueName(top.action.clue)} to ${playerName(top.action.target)}` : 'The other move'} would leave ${playerName(nx)} misplaying next turn.`;
+            }
+        }
+    }
     // Spending the last clue: play the next turn forward. If the next player is then left with
     // nothing better than throwing away a last copy, a save beats the clue I was going to give
     // (benchmarks: most lost last copies go this way, e.g. standard 3p seed 5015 move 17).
-    if (!OFF.has('lastcheck') && LOOKAHEAD_DEPTH === 0 && state.clueTokens === 1) {
+    // Not only the last clue: with clues to spare, my move can still take away what keeps them off
+    // their chop (3p seed 5021 turn 19: yellow to P2 uses the bluff P1 would have given instead).
+    // Any unclued last copy in their hand counts, not just today's chop: my clue can move the chop
+    // onto it (3p seed 5037 turn 4: purple to P1 moves the chop onto the red 5, thrown next turn).
+    const nxP = (me + 1) % n;
+    const nxAtRisk = !OFF.has('anyclue') && state.clueTokens >= 1 && !screamedChop(state, nxP) &&
+        state.hands[nxP].some((o) => !state.knowledge[o].clued && isCritical(state, state.cards[o]) && !isTrash(state, state.cards[o])) &&
+        (OFF.has('anycrit') ? (() => { const c = chopOf(state, nxP); return c !== null && isCritical(state, state.cards[c]) && !chopIsProtected(state, nxP); })() : true);
+    if (!OFF.has('lastcheck') && LOOKAHEAD_DEPTH === 0 && (state.clueTokens === 1 || nxAtRisk)) {
         const nx = (me + 1) % n;
         moves.sort((x, y) => y.score - x.score);
         const loses = (m) => {
@@ -3951,12 +4062,18 @@ export function recommend(state) {
                 break;
             // The best move that doesn't leave them that discard: a save, or a clue that also covers it
             // (seed 5001 move 40: the purple clue plays the purple 5 off their chop).
-            const save = moves.slice(i + 1, i + 6).find((x) => x.score > 40 && (x.action.type === 'clue' || x.action.type === 'play') && loses(x) === null);
+            // A save for them first (whatever its score: it was only low because it looked like it could wait).
+            const touchesLost = (x) => x.action.type === 'clue' && x.action.target === nx &&
+                clueTouches(state, nx, x.action.clue).includes(lost);
+            const save = moves.find((x) => x.kind === 'save' && x.action.type === 'clue' && x.action.target === nx && loses(x) === null) ??
+                // Or any clue that touches the card they'd lose (seed 5037 turn 4: 5 to P1, read as a stall, marks the red 5).
+                (OFF.has('touchlost') ? undefined : moves.find((x) => x.kind !== 'bad-clue' && touchesLost(x) && loses(x) === null)) ??
+                moves.slice(i + 1, i + 6).find((x) => x.score > 40 && loses(x) === null);
             if (!save)
                 break;
             if (save.score <= m.score)
                 save.score = m.score + 1;
-            save.reason += ` ${m.action.type === 'clue' ? `It's the last clue: ${clueName(m.action.clue)} to ${playerName(m.action.target)} instead` : 'The alternative'} leaves ${playerName(nx)} nothing better than discarding the ${cardName(state.cards[lost])}.`;
+            save.reason += ` ${m.action.type === 'clue' ? `${state.clueTokens === 1 ? "It's the last clue: " : 'Played forward, '}${clueName(m.action.clue)} to ${playerName(m.action.target)} instead` : 'The alternative'} leaves ${playerName(nx)} nothing better than discarding the ${cardName(state.cards[lost])}.`;
             break;
         }
     }
