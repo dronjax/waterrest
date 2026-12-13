@@ -42,11 +42,16 @@ button{cursor:pointer}
 #notesheet .nchip:hover{border-color:var(--moon)}
 #notesheet .nchip.mv{justify-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;border-color:#ff9d4a;color:#ffc58f;font-weight:700}
 #notesheet p{margin:0}
-#notesheet.folded .tags,#notesheet.folded textarea,#notesheet.folded .foot{display:none}
+#notesheet.folded .tags,#notesheet.folded textarea,#notesheet.folded .foot,#notesheet.folded #sheetJumps{display:none}
 #notesheet.folded{grid-template-columns:minmax(0,1fr) auto auto;align-items:center}#notesheet.folded #sheetFold{grid-column:2;grid-row:1}#notesheet.folded #sheetClose{grid-column:3;grid-row:1}#notesheet.folded .shead{display:contents}#notesheet.folded .shead b,#notesheet.folded #sheetSaved{display:none}
 #notesheet.folded #sheetMove{grid-column:1;grid-row:1}
 .ib.noted{color:#ffc58f;border-color:#ff9d4a}
 @media(max-width:899px){#notesheet{top:max(8px,env(safe-area-inset-top));bottom:auto;left:8px;right:8px;width:auto}}
+.nexport{display:block;margin-top:8px;padding:10px 12px;border-radius:12px;border:1px solid #ff9d4a;background:#ff9d4a1a;color:#ffc58f;font-weight:800;font-size:15px;text-align:center;text-decoration:none}
+.nexport:hover{background:#ff9d4a33}
+.jumps{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px}
+.jumps .nchip,details.notes .nchip{font:inherit;font-size:12.5px;line-height:1.2;padding:5px 10px;border-radius:99px;border:1px solid var(--moon);background:#ffffff0d;color:inherit;cursor:pointer}
+#notesheet .nexport{margin-top:0;padding:8px 10px;font-size:14px}
 </style>
 <style>
 /* Search, notes, reasons in the timeline */

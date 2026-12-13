@@ -189,7 +189,8 @@ function notesMarkdown(){
       `- ${[e.players && `${e.players} players`, e.category, e.difficulty && `difficulty ${e.difficulty}/5`, e.fromTable === null ? null : e.fromTable ? 'from a table game' : 'from bot self-play'].filter(Boolean).join(' · ')}`,
       e.answer ? `- Answer: ${e.answer}` : null,
       `- My move: ${e.myMove ? `${e.myMove} (${e.result})` : 'not answered'}`,
-      `- Note: ${e.note.replace(/\n+/g, ' / ')}`, ''].filter(x => x !== null))].join('\n');
+      // One line per noted move, so each comment stays tied to its turn.
+      ...(e.note.includes('\n') ? ['- Notes:', ...e.note.split(/\n+/).filter(l => l.trim()).map(l => `  - ${l.trim()}`)] : [`- Note: ${e.note}`]), ''].filter(x => x !== null))].join('\n');
 }
 function download(name, text, type){
   const url = URL.createObjectURL(new Blob([text], {type}));
@@ -202,14 +203,17 @@ function notesBoxHTML(P){
   const n = noteOf(P.id), count = noteCount();
   return `<details class="notes" ${n ? 'open' : ''}><summary>My notes${n ? ' ✎' : ''}</summary>
     <textarea id="noteText" rows="3" placeholder="Your thoughts on this puzzle: was the answer right, was it unclear, what did the history show?">${esc(n?.text ?? '')}</textarea>
-    <p class="muted small"><span id="noteSaved">${n ? 'Saved in this browser.' : 'Saved in this browser as you type.'}</span> <a href="#progress" class="link" data-notes>All notes (<span id="noteCount">${count}</span>) · export</a></p></details>`;
+    <div id="noteJumps">${jumpsHTML(n?.text ?? '')}</div>
+    <p class="muted small"><span id="noteSaved">${n ? 'Saved in this browser.' : 'Saved in this browser as you type.'}</span></p>
+    <a href="#progress" class="nexport" data-notes>Export all notes (<span id="noteCount">${count}</span>) →</a></details>`;
 }
 let scrollToNotes = false;
 function wireNotes(P){
   document.querySelectorAll('[data-notes]').forEach(a => a.onclick = () => { scrollToNotes = true; });
   const t = $('noteText'); if (!t) return;
   let timer = null;
-  t.oninput = () => { clearTimeout(timer); timer = setTimeout(() => { setNote(P, t.value); $('noteSaved').textContent = t.value.trim() ? 'Saved.' : 'Note removed.'; $('noteCount').textContent = noteCount(); const sh = $('sheetText'); if (sh) sh.value = t.value; }, 300); };
+  t.oninput = () => { clearTimeout(timer); timer = setTimeout(() => { setNote(P, t.value); $('noteSaved').textContent = t.value.trim() ? 'Saved.' : 'Note removed.'; $('noteCount').textContent = noteCount(); const sh = $('sheetText'); if (sh) sh.value = t.value; refreshJumps($('noteJumps'), t.value); }, 300); };
+  wireJumps(document.querySelector('details.notes') || document);
   t.onblur = () => { clearTimeout(timer); setNote(P, t.value); };
 }
 
@@ -244,9 +248,11 @@ function saveSheet(){
   const t = $('sheetText'); if (!t || !ps) return;
   setNote(ps.P, t.value);
   const box = $('noteText'); if (box && box !== t) box.value = t.value;
+  refreshJumps($('noteJumps'), t.value);
   const st = $('sheetSaved'); if (st) st.textContent = t.value.trim() ? 'Saved' : 'Empty';
   const nc = $('noteCount'); if (nc) nc.textContent = noteCount();
   const sc = $('sheetCount'); if (sc) sc.textContent = noteCount();
+  refreshJumps($('sheetJumps'), t.value);
   document.querySelectorAll('[data-note]').forEach(b => b.classList.toggle('noted', !!noteOf(ps.P.id)));
 }
 /** Draws or refreshes the panel (after any redraw or move step) so it follows the timeline. */
@@ -263,7 +269,8 @@ function updateNoteSheet(){
     <button class="nchip mv" id="sheetMove" title="Add the move on screen to the note">＋ ${esc(ref)}</button>
     <div class="tags">${NOTE_TAGS.map(t => `<button class="nchip" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     <textarea id="sheetText" rows="3" placeholder="Step through the history and tap ＋ to note the move you're on.">${esc(noteOf(ps.P.id)?.text ?? '')}</textarea>
-    <p class="muted small foot">Puzzles noted: <span id="sheetCount">${noteCount()}</span> · <a href="#progress" class="link" data-notes>export all</a></p>`;
+    <div id="sheetJumps">${jumpsHTML(noteOf(ps.P.id)?.text ?? '')}</div>
+    <a href="#progress" class="nexport foot" data-notes>Export all notes (<span id="sheetCount">${noteCount()}</span>) →</a>`;
   document.body.append(el);
   const t = $('sheetText'); let timer = null;
   // Folded, it's one line: the ＋ button stays, so you can step through moves with the board in view.
@@ -276,7 +283,30 @@ function updateNoteSheet(){
   $('sheetMove').onclick = () => noteAppend(`${noteMoveRef()}: `);
   el.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => noteAppend(`${b.dataset.tag}. `));
   el.querySelectorAll('[data-notes]').forEach(a => a.onclick = () => { scrollToNotes = true; closeNoteSheet(); });
+  wireJumps(el);
 }
+/** The moves a note mentions ("Move 17 (...)"), in order, each once. */
+const noteMoves = text => [...new Set([...String(text).matchAll(/\bMove (\d+)\b/g)].map(m => +m[1]))].sort((a, b) => a - b);
+/** Jump buttons for the moves a note mentions: each opens the history at that move. */
+const jumpsHTML = text => { const ms = noteMoves(text); return ms.length ? `<div class="jumps" data-ms="${ms.join(',')}"><span class="muted small">Jump to:</span>${ms.map(k => `<button class="nchip" data-jump="${k}">Move ${k}</button>`).join('')}</div>` : ''; };
+function jumpToMove(k){
+  if (!ps) return;
+  ps.tl ||= puzzleTL();
+  const N = ps.tl.states.length - 1;
+  if (k > N) toast(`Move ${k} comes after the puzzle position: answer first to see it.`);
+  timelineControl('seek', Math.min(k, N));
+}
+/** Redraws a jump row only when the moves changed: redrawing under a tap (the text box losing focus
+ *  as you tap a jump) would swallow the tap. */
+function refreshJumps(el, text){
+  if (!el) return;
+  const ms = noteMoves(text).join(',');
+  if ((el.querySelector('.jumps')?.dataset.ms ?? '') === ms) return;
+  el.innerHTML = jumpsHTML(text); wireJumps(el);
+}
+function wireJumps(root){ root.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => jumpToMove(+b.dataset.jump)); }
+/** A note's text for display, with each "Move N" a link to that move of that puzzle. */
+const noteLinked = (code, text) => esc(text).replace(/\bMove (\d+)\b/g, (m, k) => `<a class="link" href="#${esc(code)}@${k}">${m}</a>`);
 const noteBtn = (label) => `<button class="ib${ps && noteOf(ps.P.id) ? ' noted' : ''}" data-note aria-label="${label}" title="${label}">✎</button>`;
 function wireNoteBtns(root){ root.querySelectorAll('[data-note]').forEach(b => b.onclick = () => openNoteSheet(!!activeTL() && !atPuzzle())); }
 
@@ -1508,7 +1538,7 @@ function renderProgress(){
 }
 function notesSectionHTML(){
   const list = notesEntries();
-  const items = list.map(e => `<li><a href="#${esc(e.code)}" class="code-link">${esc(e.code)}</a> <span class="muted">${esc([e.players && `${e.players}p`, e.category, e.result].filter(Boolean).join(' · '))}</span><p>${esc(e.note)}</p></li>`).join('');
+  const items = list.map(e => `<li><a href="#${esc(e.code)}" class="code-link">${esc(e.code)}</a> <span class="muted">${esc([e.players && `${e.players}p`, e.category, e.result].filter(Boolean).join(' · '))}</span><p>${noteLinked(e.code, e.note).replace(/\n/g, '<br>')}</p></li>`).join('');
   return `<h2 id="notesSection">Puzzle notes</h2>
     <p class="muted">${list.length ? `${list.length} note${list.length === 1 ? '' : 's'}, kept in this browser. Export them to send as feedback: each comes with the puzzle code, the answer and the move you chose.` : 'No notes yet. Open any puzzle and write in “My notes” under it; they collect here for export.'}</p>
     ${list.length ? `<div class="go"><button data-nx="copy">Copy all for feedback</button><button class="alt" data-nx="md">Download .md</button><button class="alt" data-nx="json">Download .json</button><button class="alt" data-nx="clear">Clear notes</button></div>
@@ -1722,19 +1752,24 @@ function route(){
     if (mode === 'play' && !game) loadGame();
   } else {
     mode = 'puzzles';
-    const code = h.toUpperCase();
-    if (byCode.has(code)) { filter = 'all'; openPuzzle(all, all.indexOf(byCode.get(code)), {kind:'browse'}); return; }
+    const [code, at] = h.toUpperCase().split('@');
+    if (byCode.has(code)) {
+      filter = 'all'; openPuzzle(all, all.indexOf(byCode.get(code)), {kind:'browse'});
+      if (at && /^\d+$/.test(at)) jumpToMove(+at);
+      return;
+    }
     // Not in today's set: an older code. Rebuild that exact position from the archive.
-    if (/^WR-[A-Z0-9]{5,6}$/.test(code)) { openArchived(code); return; }
+    if (/^WR-[A-Z0-9]{5,6}$/.test(code)) { openArchived(code, at && /^\d+$/.test(at) ? +at : null); return; }
     const i = filtered().findIndex(p => p.id === h);
     if (i >= 0) { openPuzzle(filtered(), i, {kind:'browse'}); return; }
   }
-  render(); scrollTo({top: 0});
+  const toNotes = scrollToNotes;
+  render(); if (!toNotes) scrollTo({top: 0});
   if (mode === 'play') botTurn();
 }
 
 let archive = null;
-async function openArchived(code){
+async function openArchived(code, at){
   try {
     archive ||= await (await fetch('archive.json')).json();
     const e = archive[code];
@@ -1742,6 +1777,7 @@ async function openArchived(code){
     const P = H.puzzleFromArchive(code, e, {rainbow: H.RAINBOW_VARIANT});
     filter = 'all';
     openPuzzle([P], 0, {kind:'browse'});
+    if (at != null) jumpToMove(at);
   } catch { render(); }
 }
 
