@@ -15,7 +15,7 @@
    COLOUR deep lagoon teal ground (fixed night palette), pale tinted card faces in colour frames, moonlight cream for clues and focus
    TYPE M PLUS Rounded 1c throughout, extra-bold for the name and verdicts
    LAYOUT laptop: stage left, coach panel right; phone: stage stacked, coach panel as a bottom sheet */
-:root{color-scheme:dark;--bg:#0b2230;--deep:#0f2d3e;--water:#123a4f;--edge:#24566f;--ink:#eef7f5;--dim:#9fc3c9;--moon:#ffefc2;--good:#6ee0a0;--ok:#ffd36b;--bad:#ff7b7b;--red:#e5484d;--yellow:#f2c14b;--green:#3fb36b;--blue:#3b82f6;--purple:#a463e0;--rainbow:linear-gradient(135deg,#ffd6d6,#fff1c4,#d7f5df,#d9e6ff,#ecdcff)}
+:root{color-scheme:dark;--bg:#0b2230;--deep:#0f2d3e;--water:#123a4f;--edge:#24566f;--ink:#eef7f5;--dim:#9fc3c9;--moon:#ffefc2;--good:#6ee0a0;--ok:#ffd36b;--bad:#ff7b7b;--red:#e5484d;--yellow:#f2c14b;--green:#3fb36b;--blue:#3b82f6;--purple:#a463e0;--rainbow:linear-gradient(135deg,#eccaca,#ece0b8,#cbe3d2,#cbd8ee,#dccfec)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -59,7 +59,7 @@ button{cursor:pointer}
 .nav .find input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:1px solid var(--edge);background:var(--deep);padding:0 12px;font-size:16px}
 .nav #rand{display:grid;place-items:center}
 @media(max-width:600px){body .nav{flex-wrap:wrap;row-gap:6px}body .nav #filter,body .nav #players{flex:1 1 calc(50% - 4px);min-width:0;padding:0 8px}body .nav .find{flex:1 1 120px}}
-@media(min-width:601px) and (max-width:900px){.nav .find{flex:1 1 100%}}
+@media(min-width:601px) and (max-width:900px){.nav .find{flex:1 1 140px}}
 .muted.small,.small{font-size:13px}
 details.notes{margin-top:14px;border-top:1px solid #ffffff14;padding-top:6px}
 details.notes textarea{margin-top:6px;min-height:72px}
@@ -145,16 +145,20 @@ button.slot:disabled{cursor:default}
 .slot small{font-size:13px;color:var(--dim)}
 .card{width:100%;aspect-ratio:5/7;border-radius:12px;position:relative;display:grid;place-items:center;box-shadow:inset 0 -5px 0 #0001,0 3px 0 #0005;transition:transform .15s}
 .card>svg{width:100%;height:100%}
-.f-red{background:#ffe1df;border:3px solid var(--red)}.f-yellow{background:#fff1c9;border:3px solid var(--yellow)}.f-green{background:#d9f4e2;border:3px solid var(--green)}.f-blue{background:#dbe8ff;border:3px solid var(--blue)}.f-purple{background:#eee0fb;border:3px solid var(--purple)}
+.f-red{background:#eccfcc;border:3px solid var(--red)}.f-yellow{background:#ece0b9;border:3px solid var(--yellow)}.f-green{background:#c9e3d1;border:3px solid var(--green)}.f-blue{background:#cad7ef;border:3px solid var(--blue)}.f-purple{background:#dccfec;border:3px solid var(--purple)}
 .f-rainbow{border:3px solid transparent;background:var(--rainbow) padding-box,linear-gradient(135deg,#e5484d,#f2c14b,#3fb36b,#3b82f6,#a463e0) border-box}
 .card.back{background:repeating-radial-gradient(ellipse at 50% 120%,#1a4c63 0 4px,#164359 4px 9px);color:var(--ink)}
 .card.back.k-red{box-shadow:inset 0 0 0 4px var(--red)}.card.back.k-yellow{box-shadow:inset 0 0 0 4px var(--yellow)}.card.back.k-green{box-shadow:inset 0 0 0 4px var(--green)}.card.back.k-blue{box-shadow:inset 0 0 0 4px var(--blue)}.card.back.k-purple{box-shadow:inset 0 0 0 4px var(--purple)}.card.back.k-rainbow{box-shadow:inset 0 0 0 4px #d9c8ff}
-.back .ghost{position:absolute;inset:18% 14%;opacity:.35}
+.back .ghost{position:absolute;inset:18% 14%;opacity:.35;z-index:0}
 .back .kn{position:relative;font-size:clamp(24px,5vw,32px);font-weight:800;line-height:1;text-shadow:0 2px 6px #0008}
 .card .pips{position:absolute;left:6%;right:6%;bottom:7%;display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
 .card .pips i{width:7px;height:7px;border-radius:50%}
 .card .ranks{position:absolute;top:7%;left:0;right:0;text-align:center;font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--dim)}
-.card.clued::after{content:"";position:absolute;top:-5px;left:30%;right:30%;height:6px;border-radius:3px;background:var(--moon);box-shadow:0 0 8px var(--moon)}
+.card.clued{outline:2px solid var(--moon);outline-offset:2px}
+.cmarks{position:absolute;top:-9px;left:0;right:0;display:flex;justify-content:center;gap:3px;z-index:2;pointer-events:none}
+.cm{display:grid;place-items:center;min-width:17px;height:17px;border-radius:99px;font:800 11px/1 system-ui;font-style:normal;box-shadow:0 0 0 2px #0b2230}
+.cm.col{width:17px;background:var(--c)}
+.cm.num{padding:0 4px;background:var(--moon);color:#0b2230}
 .card.hit,.card.sel{transform:translateY(-8px);outline:3px solid var(--moon);outline-offset:2px}
 .card.ans{outline:3px solid var(--good);outline-offset:3px}
 .card.mine:not(.ans){outline:3px dashed var(--bad);outline-offset:3px}
@@ -348,7 +352,7 @@ body:has(.coach.tlmode){padding-bottom:150px}
   .mind{font-size:11px;max-width:none}
   .me{margin-top:8px;padding-top:8px}
   .me .slot small{font-size:12px;line-height:1}
-  .card.clued::after{top:-4px;height:5px}
+  .cmarks{top:-8px}.cm{min-width:15px;height:15px;font-size:10px}.cm.col{width:15px}
   .card.ans::before,.card.mine:not(.ans)::before{width:22px;height:22px;top:-10px;right:-8px;font-size:13px}
   .caption{margin-top:8px;padding:8px 10px;font-size:14px}
   .fab{display:none!important}
@@ -357,6 +361,30 @@ body:has(.coach.tlmode){padding-bottom:150px}
   .status>span{flex:none}.status .tokens{display:none}.trashbtn+.histbtn{margin-left:6px}
 }
 @media(max-width:600px){.badges{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.badge-tile{padding:10px 6px}.badge-tile span{display:none}.badge-tile b{font-size:14px}.medal{width:52px;height:52px}.prog{width:90%}}
+
+/* Clue picker: every colour on one line, every number on one line. */
+.chips.row{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
+.chips.row .chip{min-width:0;padding:4px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips.row .chip.c{font-size:13px;letter-spacing:-.2px}@media(max-width:380px){.chips.row .chip.c{font-size:11.5px}}
+/* Nav: the search box sits behind a button on small screens. */
+#findBtn{display:none}
+@media(max-width:600px){
+  .toprow .brand{display:none}
+  body .nav{flex-wrap:nowrap;gap:5px}
+  body .nav>label{display:none}
+  body .nav #filter{flex:1 1 0;width:0;min-width:0;padding:0 6px}
+  body .nav #players{flex:0 0 62px;width:62px;padding:0 2px}
+  body .nav button{width:38px;min-height:42px;flex:none}
+  #findBtn{display:grid;place-items:center}
+  body .nav .find{display:none}
+  body .nav.searching .find{display:flex;flex:1 1 auto}
+  body .nav.searching>select,body .nav.searching #prev,body .nav.searching #next,body .nav.searching #rand{display:none}
+}
+/* Bigger cards where there's room for them. */
+@media(min-width:640px){.slot{flex-basis:96px}.spot .card{width:min(100%,80px)}}
+/* After answering, the buttons share the width two by two on a phone. */
+@media(max-width:600px){.coach .go>button{flex:1 1 calc(50% - 5px);min-width:0}}
+
 </style>
 
 <main class="wrap">

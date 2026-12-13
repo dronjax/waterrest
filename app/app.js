@@ -427,11 +427,26 @@ function knowText(S, o){
 }
 
 // ------------------------------------------------------------------ table
+/** The clues that touched a card, in order, each once: shown as small tags on its top edge, so
+ *  you can tell a colour clue from a number clue at a glance. */
+function clueMarks(S, o){
+  if (!S.knowledge[o]?.clued) return '';
+  const seen = new Set(), tags = [];
+  for (const h of S.history) {
+    if (h.type !== 'clue' || !h.touched.includes(o)) continue;
+    const key = h.clue.kind === 'suit' ? 's:' + h.clue.suit : 'r:' + h.clue.rank;
+    if (seen.has(key)) continue; seen.add(key);
+    tags.push(h.clue.kind === 'suit'
+      ? `<i class="cm col" style="--c:${h.clue.suit === 'rainbow' ? 'conic-gradient(#e5484d,#f2c14b,#3fb36b,#3b82f6,#a463e0,#e5484d)' : HEX[h.clue.suit]}" title="${esc(h.clue.suit)} clue"></i>`
+      : `<i class="cm num" title="${h.clue.rank} clue">${h.clue.rank}</i>`);
+  }
+  return tags.length ? `<span class="cmarks" aria-hidden="true">${tags.join('')}</span>` : '';
+}
 function face(S, o, cls){
   const c = S.cards[o], k = S.knowledge[o];
   // Last copy: everything else of it is discarded (public knowledge), so it must not be lost.
   const last = H.isCritical(S, c) && !H.isTrash(S, c);
-  return `<span class="card f-${c.suit} ${k.clued ? 'clued' : ''} ${last ? 'last' : ''} ${cls}" data-o="${o}" role="img" aria-label="${esc(H.cardName(c))}${k.clued ? ', clued' : ''}${last ? ', last copy' : ''}">${animals(c.suit, c.rank, o)}${last ? '<i class="lastmark" aria-hidden="true">!</i>' : ''}</span>`;
+  return `<span class="card f-${c.suit} ${k.clued ? 'clued' : ''} ${last ? 'last' : ''} ${cls}" data-o="${o}" role="img" aria-label="${esc(H.cardName(c))}${k.clued ? ', clued' : ''}${last ? ', last copy' : ''}">${animals(c.suit, c.rank, o)}${clueMarks(S, o)}${last ? '<i class="lastmark" aria-hidden="true">!</i>' : ''}</span>`;
 }
 function back(S, o, cls){
   const k = S.knowledge[o];
@@ -442,7 +457,7 @@ function back(S, o, cls){
   const pips = k.possibleSuits.length < S.config.suits.length && !one ? `<span class="pips">${k.possibleSuits.map(s => `<i style="background:${HEX[s]}"></i>`).join('')}</span>` : '';
   const ranks = !rank && k.possibleRanks.length < 5 ? `<span class="ranks">${k.possibleRanks.join(' ')}</span>` : '';
   const label = `${one ?? 'unknown colour'}, ${rank || 'unknown number'}${k.clued ? ', clued' : ''}`;
-  return `<span class="card back ${one ? 'k-' + one : ''} ${k.clued ? 'clued' : ''} ${cls}" data-o="${o}" role="img" aria-label="${esc(label)}">${ghost}${kn}${ranks}${pips}</span>`;
+  return `<span class="card back ${one ? 'k-' + one : ''} ${k.clued ? 'clued' : ''} ${cls}" data-o="${o}" role="img" aria-label="${esc(label)}">${ghost}${kn}${ranks}${pips}${clueMarks(S, o)}</span>`;
 }
 
 /** Draws a table from `viewer`'s seat. opts: marks {ans, mine, hit, sel}, reveal (show your own cards), canAct, badge, caption, labels. */
@@ -513,8 +528,8 @@ function pickerHTML(S, viewer, sel){
     : S.config.suits.includes('rainbow') ? ' Rainbow (the jellyfish) is its own colour, and every rainbow card is unique.' : '';
   return `<h2>Clue P${t}</h2>
     <p class="muted">${none ? 'No clue tokens left.' : sel.clue ? `${esc(name[0].toUpperCase() + name.slice(1))} touches slot${touched.length > 1 ? 's' : ''} ${touched.join(', ')}.` : 'Name a colour or a number. Options that touch nothing are greyed out.' + rb}</p>
-    <div class="chips">${H.clueableSuits(S.config).map(s => chip({kind:'suit', suit:s})).join('')}</div>
-    <div class="chips">${[1,2,3,4,5].map(r => chip({kind:'rank', rank:r})).join('')}</div>
+    <div class="chips row" style="--n:${H.clueableSuits(S.config).length}">${H.clueableSuits(S.config).map(s => chip({kind:'suit', suit:s})).join('')}</div>
+    <div class="chips row" style="--n:5">${[1,2,3,4,5].map(r => chip({kind:'rank', rank:r})).join('')}</div>
     <div class="go"><button data-act="give" ${sel.clue ? '' : 'disabled'}>Give clue</button><button class="alt" data-act="cancel">Cancel</button></div>`;
 }
 function wirePicker(root, sel, onAction, onChange){
@@ -1077,7 +1092,7 @@ function renderPuzzle(){
     const yours = result.chosen, verdict = result.verdict;
     const best = P.answers.map(a => P.ranking.find(m => H.actionKey(m.action) === H.actionKey(a)));
     const others = P.ranking.filter(m => !P.answers.some(a => H.actionKey(a) === H.actionKey(m.action)) && H.actionKey(m.action) !== H.actionKey(yours.action) && m.kind !== 'fill-in-clue').slice(0, 3);
-    const nextLabel = ctx.kind === 'learn' ? (ps.idx + 1 < ps.list.length ? 'Next practice' : 'Finish lesson') : ctx.kind === 'daily' ? (ps.idx + 1 < ps.list.length ? 'Next puzzle' : 'See results') : 'Next unsolved';
+    const nextLabel = ctx.kind === 'learn' ? (ps.idx + 1 < ps.list.length ? 'Next practice' : 'Finish lesson') : ctx.kind === 'daily' ? (ps.idx + 1 < ps.list.length ? 'Next puzzle' : 'See results') : innerWidth <= 600 ? 'Next' : 'Next unsolved';
     // Compact on phones: the verdict and the key move up top, extras folded away, and the
     // buttons pinned to the bottom of the sheet so they're always in reach.
     const [main, ...alsoRight] = best;
@@ -1333,7 +1348,9 @@ function renderLearn(){
 function buildDaily(){
   const date = today();
   if (prog.daily?.date === date) return prog.daily;
-  const rand = seeded(hashStr(date + (uid || 'local')));
+  // Each browser gets its own mix (a random id kept with your progress); same set all day.
+  let lid = null; try { lid = localStorage.getItem('waterrest-lid') || (localStorage.setItem('waterrest-lid', Math.random().toString(36).slice(2)), localStorage.getItem('waterrest-lid')); } catch {}
+  const rand = seeded(hashStr(date + (lid || 'local')));
   const pool = all.filter(p => prog.done[p.id] !== 'correct');
   const src = pool.length >= 10 ? pool : all;
   // Lean toward weak categories and toward puzzles near your rating.
@@ -1677,10 +1694,11 @@ function renderNav(){
       <optgroup label="Yours">${opts([['review', `Due for review (${dueForReview().length})`], ['mine', `My puzzles (${minePuzzles().length})`]], filter)}</optgroup>
     </select>
     <select id="players" aria-label="Number of players">
-      ${opts([['all','Any players'],['2','2 players'],['3','3 players'],['4','4 players'],['5','5 players']], players)}
+      ${opts(innerWidth <= 600 ? [['all','All p.'],['2','2p'],['3','3p'],['4','4p'],['5','5p']] : [['all','Players'],['2','2 players'],['3','3 players'],['4','4 players'],['5','5 players']], players)}
     </select>
     <button id="prev" aria-label="Previous puzzle">‹</button><button id="next" aria-label="Next puzzle">›</button>
     <button id="rand" aria-label="Random puzzle not solved yet" title="Random puzzle"><svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="9" r="1.6" fill="currentColor"/><circle cx="15" cy="15" r="1.6" fill="currentColor"/><circle cx="15" cy="9" r="1.6" fill="currentColor"/><circle cx="9" cy="15" r="1.6" fill="currentColor"/></svg></button>
+    <button id="findBtn" aria-label="Go to a puzzle by code" title="Go to a puzzle"><svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     <form id="findForm" class="find" role="search"><input id="find" type="search" inputmode="search" autocomplete="off" placeholder="Go to WR-code, id or #" aria-label="Go to a puzzle by code, id or number"></form>`;
   $('filter').onchange = e => {
     filter = e.target.value;
@@ -1699,10 +1717,13 @@ function renderNav(){
   $('prev').onclick = () => openPuzzle(ps.list, ps.idx - 1, ps.ctx);
   $('next').onclick = () => openPuzzle(ps.list, ps.idx + 1, ps.ctx);
   $('rand').onclick = () => { const list = ps?.ctx.kind === 'browse' ? ps.list : filtered(); openPuzzle(list, randomIndex(list), {kind:'browse'}); };
+  // On phones the search box hides behind a button, so the controls fit on one line.
+  $('findBtn').onclick = () => { const n = $('nav'); n.classList.toggle('searching'); if (n.classList.contains('searching')) $('find').focus(); };
+  $('find').onblur = () => setTimeout(() => { if (!$('find')?.value) $('nav')?.classList.remove('searching'); }, 150);
   $('findForm').onsubmit = e => {
     e.preventDefault();
     const q = $('find').value;
-    if (findPuzzle(q)) $('find').value = '';
+    if (findPuzzle(q)) { $('find').value = ''; $('nav')?.classList.remove('searching'); }
     else toast(`No puzzle matches “${esc(q)}”. Try a code like WR-X36644, an id like 4p-rainbow-s7101-t33, or a number.`);
   };
 }
