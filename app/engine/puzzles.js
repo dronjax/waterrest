@@ -5,6 +5,18 @@ import { confirmByPlayout } from './rollout.js';
 import { isCritical } from './analysis.js';
 import { analyzeGame, actionKey, bridgeDuty, cardName, clueName, readClue, recommend, } from './conventions.js';
 import { applyAction, createGame, replay } from './engine.js';
+/** Could this card still be played one day: is every lower card of its suit still around? */
+function reachable(s, id) {
+    if (id.rank <= s.stacks[id.suit])
+        return false;
+    for (let k = s.stacks[id.suit] + 1; k < id.rank; k++) {
+        const copies = s.cards.filter((c) => c.suit === id.suit && c.rank === k).length;
+        const gone = s.history.filter((x) => (x.type === 'discard' || (x.type === 'play' && !x.success)) && x.card.suit === id.suit && x.card.rank === k).length;
+        if (gone >= copies)
+            return false;
+    }
+    return true;
+}
 import { getPlayerView } from './view.js';
 // ---------------------------------------------------------------- helpers
 const DIFFICULTY_BASE = {
@@ -240,7 +252,9 @@ export function generatePuzzles(opts) {
         const actions = history.map((h) => h.type === 'clue' ? { type: 'clue', target: h.target, clue: h.clue } : { type: h.type, cardOrder: h.card.order });
         // Only positions before anyone's first misplay: after a strike the history (and the
         // teammates' reads shown in it) would teach a mistake.
-        const firstMiss = history.findIndex((h) => h.type === 'play' && !h.success);
+        // Nor after a last copy someone could still have played was thrown away: that's a mistake too.
+        const firstMiss = history.findIndex((h, i) => (h.type === 'play' && !h.success) ||
+            (h.type === 'discard' && isCritical(states[i], h.card) && reachable(states[i], h.card)));
         const cutoff = firstMiss < 0 ? Infinity : firstMiss;
         const candidates = states
             .map((s, t) => ({ t, c: t >= minRounds * numPlayers && t < cutoff ? buildCandidate(s, rankings[t], history.slice(t), minGap) : null }))

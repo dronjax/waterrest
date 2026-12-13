@@ -17,6 +17,16 @@ import {
   type ScoredMove,
 } from './conventions.ts';
 import { applyAction, createGame, replay } from './engine.ts';
+/** Could this card still be played one day: is every lower card of its suit still around? */
+function reachable(s: GameState, id: { suit: string; rank: number }): boolean {
+  if (id.rank <= (s.stacks as Record<string, number>)[id.suit]!) return false;
+  for (let k = (s.stacks as Record<string, number>)[id.suit]! + 1; k < id.rank; k++) {
+    const copies = s.cards.filter((c) => c.suit === id.suit && c.rank === k).length;
+    const gone = s.history.filter((x) => (x.type === 'discard' || (x.type === 'play' && !x.success)) && x.card.suit === id.suit && x.card.rank === k).length;
+    if (gone >= copies) return false;
+  }
+  return true;
+}
 import type { Action, GameConfig, GameState, HistoryEntry } from './types.ts';
 import { getPlayerView } from './view.ts';
 
@@ -331,7 +341,9 @@ export function generatePuzzles(opts: GenerateOptions): Puzzle[] {
 
     // Only positions before anyone's first misplay: after a strike the history (and the
     // teammates' reads shown in it) would teach a mistake.
-    const firstMiss = history.findIndex((h) => h.type === 'play' && !h.success);
+    // Nor after a last copy someone could still have played was thrown away: that's a mistake too.
+    const firstMiss = history.findIndex((h, i) => (h.type === 'play' && !h.success) ||
+      (h.type === 'discard' && isCritical(states[i]!, h.card) && reachable(states[i]!, h.card)));
     const cutoff = firstMiss < 0 ? Infinity : firstMiss;
     const candidates = states
       .map((s, t) => ({ t, c: t >= minRounds * numPlayers && t < cutoff ? buildCandidate(s, rankings[t]!, history.slice(t), minGap) : null }))
