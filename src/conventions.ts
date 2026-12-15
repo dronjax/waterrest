@@ -3286,6 +3286,8 @@ export function recommend(state: GameState): ScoredMove[] {
       }).length;
       score += (promised ? 12 : 3) * extra + 4 * later - 6 * junk - 8 * (dupes - softDupes) - 3 * softDupes + 4 * savedToo.length +
         10 * retouched.length;
+      // A clue that pins the card exactly beats one that leaves its colour or number open: a 1 clue
+      // on one card leaves them unsure which 1 it is if another copy turns up (Jordan, WR-S79M8Q).
       if (retouched.length > 0) why.push(`it also tells them the ${retouched.map((o) => cardName(state.cards[o]!)).join(' and ')} they already hold is playable now`);
       if (promised && extra > 0) why.push(`${extra + 1} plays from one clue: in the opening every 1 it touches gets played`);
       // The bridge is the next player's newest card: their blind play also keeps them off a
@@ -3774,7 +3776,14 @@ export function recommend(state: GameState): ScoredMove[] {
     // on keeps (Jordan, 3p seed 5037 turn 1: yellow to P1, playing the yellow 1 and keeping the
     // yellow 2, before 1 to P2).
     const c = chopOf(state, nx);
-    if (!OFF.has('nowchop') && top && top.action.type === 'clue' && top.action.target !== nx && top.kind === 'play-clue' && !/\bfix/.test(top.reason) &&
+    // They won't throw it if they have a useful clue of their own to give: an unclued playable card
+    // in a hand they can see (Jordan, WR-S79M8Q turn 1: P1 has P3's green 1 to clue).
+    // (Only when that chop card is itself playable: it'll get its own play clue soon. A useful card
+    // that isn't playable yet, like seed 5037's yellow 2, still needs keeping now.)
+    const c0 = chopOf(state, nx);
+    const nxBusy = !OFF.has('nxbusy') && c0 !== null && isPlayable(state, state.cards[c0]!) && state.clueTokens >= 2 && state.hands.some((h, q) => q !== me && q !== nx &&
+      h.some((x) => !state.knowledge[x]!.clued && isPlayable(state, state.cards[x]!)));
+    if (!OFF.has('nowchop') && !nxBusy && top && top.action.type === 'clue' && top.action.target !== nx && top.kind === 'play-clue' && !/\bfix/.test(top.reason) &&
         top.score <= 95 && state.clueTokens >= 5 && c !== null && !isTrash(state, state.cards[c]!) && !hasKnownPlay(nx) &&
         !chopIsProtected(state, nx) && !state.hands.some((h, q) => q !== nx && h.some((x) => state.knowledge[x]!.clued && sameId(state.cards[x]!, state.cards[c]!)))) {
       const now = moves.find((x) => x.action.type === 'clue' && x.action.target === nx && x.kind === 'play-clue' &&
@@ -3783,6 +3792,17 @@ export function recommend(state: GameState): ScoredMove[] {
         now.score = top.score + 1;
         now.reason += ` It keeps the ${cardName(state.cards[c]!)} off their chop, which only I can do now; ${clueName(top.action.clue)} to ${playerName(top.action.target)} can wait: the players before them see it too.`;
       }
+    }
+  }
+  // Tie between a colour and a number clue to the same player on the same cards: the colour, which
+  // tells them which card it is (Jordan, WR-S79M8Q: a 1 clue leaves them unsure which 1).
+  if (!OFF.has('exact')) {
+    for (const m of moves) {
+      if (m.action.type !== 'clue' || m.action.clue.kind !== 'rank') continue;
+      const a = m.action, mine2 = clueTouches(state, a.target, a.clue).join(',');
+      const twin = moves.find((x) => x.action.type === 'clue' && x.action.target === a.target && x.action.clue.kind === 'suit' &&
+        x.score === m.score && clueTouches(state, a.target, x.action.clue).join(',') === mine2);
+      if (twin) m.score -= 0.5;
     }
   }
   // Play the next turn forward: if my move leaves the next player making a misplay I can see,

@@ -911,3 +911,10 @@ test('4p rainbow seed 4004: a blind play for an earlier self-finesse is not read
   const o = g.hands[2]![3]!;
   assert.deepEqual(cardCandidates(g, o, 2, analyzeGame(g, 2), [2]).map((c) => cardName(c.id)), ['green 2']);
 });
+
+test('WR-S79M8Q turn 1: no chop save for a next player busy with a clue of their own; a colour beats a 1 clue on the same card', async () => {
+  const { readFileSync } = await import('node:fs');
+  const P = JSON.parse(readFileSync(new URL('../app/puzzles.json', import.meta.url), 'utf8')).find((p: { code: string }) => p.code === 'WR-S79M8Q');
+  const best = recommend(createGame({ ...P.setup }))[0]!;
+  assert.deepEqual(best.action, { type: 'clue', target: 3, clue: { kind: 'suit', suit: 'green' } });
+});

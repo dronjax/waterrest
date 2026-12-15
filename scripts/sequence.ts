@@ -4,6 +4,7 @@
 //
 //   node scripts/sequence.ts --game g2 --from 41 --to 55 [--focus 33] [--captions notes.json] [--out seq.html]
 //   node scripts/sequence.ts --selfplay 4r237 --from 8 --to 23 ...      (bot self-play: players, r = rainbow, seed)
+//   node scripts/sequence.ts --puzzle WR-S79M8Q --from 0 --to 8 ...     (a shipped puzzle's history)
 //
 // --from / --to are action indexes (the board before action N is "turn N+1"). --focus is a card order
 // whose label is drawn in bold. Captions: {"<index>": "text"} shown under that turn's move. The output
@@ -18,7 +19,8 @@ const SUITS = ['red', 'yellow', 'green', 'blue', 'purple', 'rainbow'];
 
 // The game: a table game from games/, or a bot self-play run.
 let players: number, seed: number, rainbow: boolean, moves: { action: Action; note?: string }[];
-const label = arg('selfplay') ? 'Bot' : 'Table note';
+let setup: Parameters<typeof replay>[0] | null = null;
+const label = arg('selfplay') || arg('puzzle') ? 'Bot' : 'Table note';
 if (arg('selfplay')) {
   const m = /^(\d)([rs])(\d+)$/.exec(arg('selfplay')!);
   if (!m) throw new Error('--selfplay like 4r237 (players, r/s, seed)');
@@ -31,6 +33,15 @@ if (arg('selfplay')) {
     moves.push({ action: r.action, note: r.reason.replace(/\.$/, '') });
     g = applyAction(g, r.action);
   }
+} else if (arg('puzzle')) {
+  // A shipped puzzle's history, with the bot's reasons cached for its deal.
+  const P = JSON.parse(readFileSync(new URL('../app/puzzles.json', import.meta.url), 'utf8')).find((p: { code: string }) => p.code === arg('puzzle'));
+  if (!P) throw new Error(`no puzzle ${arg('puzzle')}`);
+  const why = JSON.parse(readFileSync(new URL('../archive/why.json', import.meta.url), 'utf8'));
+  const deal = /^\d+p-[a-z]+-s\d+/.exec(P.id)![0];
+  [players, seed, rainbow] = [P.setup.numPlayers, P.setup.seed, !!P.setup.config?.suits?.includes('rainbow')];
+  setup = P.setup;
+  moves = P.actions.map((action: Action, i: number) => ({ action, note: (why[deal]?.[i]?.[1] ?? '').replace(/\.$/, '') }));
 } else {
   const t = JSON.parse(readFileSync(new URL(`../games/${arg('game')}.json`, import.meta.url), 'utf8'));
   [players, seed, rainbow, moves] = [t.players, t.seed, t.rainbow !== false, t.moves];
@@ -38,7 +49,7 @@ if (arg('selfplay')) {
 const from = +(arg('from') ?? 0), to = +(arg('to') ?? moves.length);
 const focus = arg('focus') !== undefined ? +arg('focus')! : -1;
 const captions: Record<string, string> = arg('captions') ? JSON.parse(readFileSync(arg('captions')!, 'utf8')) : {};
-const at = (n: number): GameState => replay({ numPlayers: players, seed, config: rainbow ? RAINBOW_VARIANT : undefined }, moves.slice(0, n).map((m) => m.action));
+const at = (n: number): GameState => replay(setup ?? { numPlayers: players, seed, config: rainbow ? RAINBOW_VARIANT : undefined }, moves.slice(0, n).map((m) => m.action));
 
 // What a card's holder thinks it is, in a few characters.
 function thinks(g: GameState): Map<number, string> {
