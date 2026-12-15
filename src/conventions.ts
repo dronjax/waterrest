@@ -1033,6 +1033,14 @@ export function bluffOutcome(state: GameState, note: ClueNote, actual?: CardId):
     const u = uniqueTold(state, i);
     if (u !== null && sameId(u, card)) return 'declined';
   }
+  // A blind play an earlier clue to the seat itself called for (a self-finesse: their newest card
+  // then, one below a card that clue touched) answers that clue, not this one (4p seed 4004: P1's
+  // purple 2 for P3's 3 clue isn't P2's bluff on P0's green clue).
+  if (!OFF.has('selfans')) for (let i = 0; i < note.historyIndex; i++) {
+    const e = state.history[i]!;
+    if (e.type !== 'clue' || e.target !== seat || handAt(state, i, seat)[0] !== card.order) continue;
+    if (e.touched.some((x) => state.cards[x]!.suit === card.suit && state.cards[x]!.rank === card.rank + 1)) return 'declined';
+  }
   // Someone who can see the clued card judges by the real card.
   if (actual) return actual.suit === card.suit && actual.rank > card.rank ? 'connected' : 'bluff';
   return note.allowed.some((id) => id.suit === card.suit && id.rank > card.rank) ? 'connected' : 'bluff';

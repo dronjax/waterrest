@@ -902,3 +902,12 @@ test('3p seed 5037 turn 1: keep the next player off a useful chop before a clue 
   assert.deepEqual(best.action, { type: 'clue', target: 1, clue: { kind: 'suit', suit: 'yellow' } });
   assert.equal(recommend(applyAction(g, best.action))[0]!.action.type, 'clue');
 });
+
+test('4p rainbow seed 4004: a blind play for an earlier self-finesse is not read as a bluff answer to a later clue', async () => {
+  const { readFileSync } = await import('node:fs');
+  const P = JSON.parse(readFileSync(new URL('../app/puzzles.json', import.meta.url), 'utf8')).find((p: { code: string }) => p.code === 'WR-S79M8Q');
+  let g = createGame({ ...P.setup });
+  for (const a of P.actions.slice(0, 10)) g = applyAction(g, a);
+  const o = g.hands[2]![3]!;
+  assert.deepEqual(cardCandidates(g, o, 2, analyzeGame(g, 2), [2]).map((c) => cardName(c.id)), ['green 2']);
+});
