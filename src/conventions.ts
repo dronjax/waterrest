@@ -561,6 +561,13 @@ function cardCandidatesInner(
   }
   const note = notes.get(order);
   CAND_TAG.v = 'nonote';
+  // Good touch: a clued card isn't a duplicate unless something says so, so it isn't a copy of a card
+  // that's since been played (Jordan, WR-BBEAG9: P3's purple, clued with the purple 1, is the purple 3,
+  // not a second purple 2).
+  if (!note && ON.has('gtdup') && state.knowledge[order]!.clued) { // opt-in (WR_ON=gtdup): more misplays in self-play, see the commit
+    const fresh = base.filter((c) => c.id.rank > (state.stacks[c.id.suit] ?? 0));
+    if (fresh.length > 0 && fresh.length < base.length) { CAND_TAG.v = 'gtdup'; return fresh; }
+  }
   if (!note) return base;
   if (note.sameAs !== undefined) {
     const gone = state.history.find((h) => h.type !== 'clue' && h.card.order === note.sameAs);
