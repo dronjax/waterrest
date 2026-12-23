@@ -273,6 +273,9 @@ function buildCandidate(
   // Too easy to teach anything: a known play or known trash with no real rival.
   if ((best.kind === 'play' || best.kind === 'discard-trash') && (!firstWrong || firstWrong.score < best.score - 25)) return null;
 
+  // Nor a forced discard: with no clues left, everything else throws away or gambles on a card.
+  if (best.kind === 'discard-chop' && state.clueTokens === 0 && (!firstWrong || firstWrong.score <= 12)) return null;
+
   const verified = verify(state, best, future);
   if (!verified) return null;
 
