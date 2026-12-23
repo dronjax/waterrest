@@ -49,3 +49,16 @@ table games and from bot self-play) served as a web app on GitHub Pages.
 - g3 disagreements are parked (moves 3, 9, 12, 33, 40, 52, 53, 57).
 - Puzzle answers must stay right under the current bot (test: "the current bot still finds every
   answer"); histories are kept as played.
+
+## Good touch (tried, off)
+
+Jordan's rule: assume a clued card isn't a duplicate unless something says so. It's behind `WR_ON=gtdup`.
+Average score against the current bot:
+
+- Reading alone, first version: about -0.4 a game (60 games per setup). It adds strikes from duplicates
+  touched by an earlier clue and later read as "surely the other card".
+- Penalising clues that touch a second copy, without the reading: no gain (-0.1 to -0.2).
+- Reading plus both penalties (second copy 10, dead card 16): +0.15 on seeds 601+, -0.05 on seeds 2001+
+  (100 games per setup), so even. Five-player rainbow lost 0.9 on the second set.
+- The penalties break taught moves (g1 move 56, g4 turn 31, 3p seed 5010), where cluing the second copy
+  is the point. The reading alone breaks no test but stops the bot finding WR-32AJT6 and WR-TGW93D.

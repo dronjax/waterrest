@@ -220,6 +220,12 @@ export function knowledgeCandidates(state: GameState, order: number, hidden: num
 const OFF = new Set(((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.WR_OFF ?? '').split(','));
 /** Rules still being tried, off unless named in WR_ON. */
 const ON = new Set(((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.WR_ON ?? '').split(','));
+// Good touch (Jordan): a clued card isn't a duplicate unless something says so. Opt-in (WR_ON=gtdup):
+// see "Good touch" in CLAUDE.md. The two costs are the giver's side of it: don't clue a second copy,
+// or a dead card that looks live.
+const goodTouch = () => ON.has('gtdup');
+const DUP_COST = 10;
+const JUNK_COST = 16;
 /** Which inference decided the last cardCandidates call (diagnostics only). */
 export const CAND_TAG = { v: '' };
 const GT_TRASH_OFF = { v: false };
@@ -564,8 +570,14 @@ function cardCandidatesInner(
   // Good touch: a clued card isn't a duplicate unless something says so, so it isn't a copy of a card
   // that's since been played (Jordan, WR-BBEAG9: P3's purple, clued with the purple 1, is the purple 3,
   // not a second purple 2).
-  if (!note && ON.has('gtdup') && state.knowledge[order]!.clued) { // opt-in (WR_ON=gtdup): more misplays in self-play, see the commit
-    const fresh = base.filter((c) => c.id.rank > (state.stacks[c.id.suit] ?? 0));
+  if (!note && goodTouch() && state.knowledge[order]!.clued) {
+    // A card already dead when it was first clued stays possible: it was touched as trash, not as a copy.
+    const first = state.history.findIndex((h) => h.type === 'clue' && h.touched.includes(order));
+    const deadThen = (id: CardId) => !state.history.slice(first).some((h) => h.type === 'play' && h.success && sameId(h.card, id));
+    // Nor is it a copy of another clued card of theirs that's already pinned to one identity.
+    const pinned = state.hands[owner]!.filter((x) => x !== order && state.knowledge[x]!.clued && notes.has(x))
+      .map((x) => cardCandidates(state, x, owner, notes, hidden)).filter((c) => c.length === 1).map((c) => c[0]!.id);
+    const fresh = base.filter((c) => (c.id.rank > (state.stacks[c.id.suit] ?? 0) || deadThen(c.id)) && !pinned.some((q) => sameId(q, c.id)));
     if (fresh.length > 0 && fresh.length < base.length) { CAND_TAG.v = 'gtdup'; return fresh; }
   }
   if (!note) return base;
@@ -3440,6 +3452,26 @@ export function recommend(state: GameState): ScoredMove[] {
 
   const moves: ScoredMove[] = legalActions(state).map((a) => {
     const m = scoreAction(a);
+    // Good touch (Jordan): don't clue a useful card twice, in one clue or against a copy already
+    // clued in a hand I see. A save is worth a duplicate; a play or bluff clue rarely is.
+    if (a.type === 'clue' && goodTouch() && m.score > 0 && (m.kind === 'play-clue' || m.kind === 'bluff-clue')) {
+      const fresh = clueTouches(state, a.target, a.clue).filter((o) => !state.knowledge[o]!.clued && !isTrash(state, state.cards[o]!));
+      const twice = fresh.filter((o, i) => fresh.some((x, j) => j < i && sameId(state.cards[x]!, state.cards[o]!)) || alreadyClued(state.cards[o]!, o) >= 0);
+      if (twice.length > 0) {
+        m.score -= DUP_COST * twice.length;
+        m.reason += ` It clues a second copy of the ${cardName(state.cards[twice[0]!]!)}, which good touch avoids.`;
+      }
+    }
+    // Nor a dead card, unless the clue itself shows it's dead: they'd take it for a live one.
+    if (a.type === 'clue' && goodTouch() && m.score > 0 && (m.kind === 'play-clue' || m.kind === 'bluff-clue')) {
+      const dead = clueTouches(state, a.target, a.clue).filter((o) => !state.knowledge[o]!.clued && isTrash(state, state.cards[o]!));
+      const live = dead.length < clueTouches(state, a.target, a.clue).length; // all dead: a trash clue or bluff
+      if (dead.length > 0 && live) {
+        const after = applyAction(state, a);
+        const unclear = dead.filter((o) => { const c = knowledgeCandidates(after, o, [a.target]); return !c.every((x) => isTrash(state, x.id)); });
+        if (unclear.length > 0) { m.score -= JUNK_COST * unclear.length; m.reason += ` It also clues the dead ${cardName(state.cards[unclear[0]!]!)}, which they'd take for a live card.`; }
+      }
+    }
     return { ...m, rules: RULES_FOR[m.kind] };
   });
   // A clue that fits nothing is only harmless if nobody can explain it with their own hidden
