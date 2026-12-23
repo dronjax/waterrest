@@ -10,7 +10,7 @@
 // whose label is drawn in bold. Captions: {"<index>": "text"} shown under that turn's move. The output
 // is a plain HTML fragment (no <html>/<body>), ready for an inline widget; the script prints its size.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { RAINBOW_VARIANT, applyAction, cardName, chopOf, createGame, replay } from '../src/index.ts';
+import { RAINBOW_VARIANT, applyAction, cardName, chopOf, clueTouches, createGame, replay } from '../src/index.ts';
 import { analyzeGame, bridgeDuty, cardCandidates, recommend } from '../src/conventions.ts';
 import type { Action, GameState } from '../src/index.ts';
 
@@ -99,7 +99,7 @@ for (let n = from; n <= to && n <= moves.length; n++) {
     const a = m.action, P = g.currentPlayer;
     if (a.type === 'clue') {
       const v = a.clue.kind === 'rank' ? a.clue.rank : a.clue.suit;
-      hl = g.hands[a.target]!.filter((o) => { const c = g.cards[o]!; return a.clue.kind === 'rank' ? c.rank === a.clue.rank : c.suit === a.clue.suit || c.suit === 'rainbow'; });
+      hl = clueTouches(g, a.target, a.clue);
       mv = `P${P} clues ${v} to P${a.target}, touching ${hl.map((o) => cardName(g.cards[o]!)).join(' and ')}.`;
     } else {
       hl = [a.cardOrder];
